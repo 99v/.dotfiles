@@ -10,10 +10,11 @@
       url = "github:nix-community/nixvim";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    #    sysc-greet = {
-    #      url = "github:Nomadcxx/sysc-greet";
-    #      inputs.nixpkgs.follows = "nixpkgs";
-    #    };
+    # Add Stream Tube here:
+    stream-tube = {
+      url = "github:Avaneesh-Inamdar/Stream-Tube-Desktop";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -33,7 +34,6 @@
           ./configuration.nix
           nixvim.nixosModules.nixvim
           stylix.nixosModules.stylix
-          #sysc-greet.nixosModules.default
         ];
       };
     };

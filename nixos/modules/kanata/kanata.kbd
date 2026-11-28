@@ -16,7 +16,8 @@
 (defalias
   esc (tap-hold-release 200 200 esc (layer-toggle extra))
   ;;mod (tap-hold-release 200 200 spc lmet)
-  mod (multi f13 (tap-hold-release 200 200 spc lmet))
+  ;;mod (multi f13 (tap-hold-release 200 200 spc lmet))
+  mod (tap-hold-release 200 200 (multi f13 spc) lmet)
   num (layer-toggle numpad)
   off (layer-switch disabled)
   on  (layer-switch main)

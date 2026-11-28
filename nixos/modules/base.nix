@@ -33,7 +33,6 @@
 
     initrd = {
       checkJournalingFS = false;
-      systemd.enable = true;
       compressor = "zstd";
       includeDefaultModules = false;
       availableKernelModules = [
@@ -80,7 +79,7 @@
   swapDevices = [
     {
       device = "/var/lib/swapfile";
-      size = 16 * 1024; # 16 GB
+      size = 8 * 1024;
     }
   ];
 

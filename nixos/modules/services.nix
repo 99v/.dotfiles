@@ -5,9 +5,10 @@
 }:
 
 {
+  services.flatpak.enable = true;
   services.openssh.enable = true;
   services.openssh.settings.PermitRootLogin = "no";
-  services.openssh.settings.PasswordAuthentication = false;
+  services.openssh.settings.PasswordAuthentication = true;
   programs.ssh.startAgent = true;
   services.gnome.gcr-ssh-agent.enable = false;
 
