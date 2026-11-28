@@ -9,6 +9,7 @@
     gohufont
     nerd-fonts.gohufont
     nerd-fonts.hack
+    nerd-fonts.monaspace
     source-code-pro
     tamsyn
     terminus_font

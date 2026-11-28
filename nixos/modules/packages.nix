@@ -26,11 +26,35 @@
   ];
 
   environment.systemPackages = with pkgs; [
+    termdown
+    qgis
     wget
+    tcpdump
+    tshark
+    feh
+    brightnessctl
+    cage
+    pango
+    graphicsmagick
+    pulsemixer
+    bluetuith
+    bluetui
+    wireplumber
+    inetutils
+    curlie
+    gping
+    doggo
+    bandwhich
+    nethogs
+    tealdeer
+    iotop-c
+    sniffnet
+    xh
     vim
     dnsutils
     foot
     foot.terminfo
+    freecad
     chafa
     libsixel
     python312Packages.pillow
@@ -46,12 +70,14 @@
     ncurses
     xdg-utils
     rofi
+    copyq
     ncdu
     tmux
     screen
     byobu
     qutebrowser
     firefox
+    vivaldi
     ffmpeg
     google-chrome
     (mpv.override {
@@ -72,6 +98,7 @@
     btop
     telegram-desktop
     qbittorrent
+    tor-browser
     openvpn
     openvpn3
     unzip
@@ -105,6 +132,11 @@
     imv
     libinput
     (inputs.vortix.packages.${pkgs.stdenv.hostPlatform.system}.default)
+    (inputs.stream-tube.packages.${pkgs.stdenv.hostPlatform.system}.default)
+
+    zed-editor
+    nixd # Optional: Nix language server for editing your flake/config in Zed
+
     bibata-cursors
     phinger-cursors
     llama-cpp
@@ -167,7 +199,6 @@
     calf
     swh_lv2
     distrobox
-    tmate
     zellij
     gaiasky
     termshark

@@ -5,7 +5,118 @@
 }:
 
 {
+  programs.bash = {
+    enable = true;
+    vteIntegration = false;
+
+    interactiveShellInit = ''
+              export ATUIN_NOBIND="true"
+              export STARSHIP_ASYNC="1"
+
+              alias ssh="TERM=xterm-256color ssh"
+
+      #      if grep -qv fish /proc/$PPID/comm && [[ $SHLVL == 1 ]]; then
+      #        SHELL=${pkgs.fish}/bin/fish
+      #        exec ${pkgs.fish}/bin/fish
+      #      fi
+
+            if grep -qv zsh /proc/$PPID/comm && [[ $SHLVL == 1 ]]; then
+              SHELL=${pkgs.zsh}/bin/zsh
+              exec ${pkgs.zsh}/bin/zsh
+            fi
+
+    '';
+  };
+
+  programs.nix-ld.enable = true;
+
+  programs.bash.completion.enable = true;
+  #  programs.bash.promptInit = ''
+  #    PS1='\n \[\e[1;34m\]\w/\[\e[0m\]\n\[\e[$(if [ $UID -eq 0 ]; then echo "1;31"; else echo "1;32"; fi)m\] \$ \[\e[0m\]'
+  #  '';
+
+  programs.bash.loginShellInit = ''
+    if [[ -z "$DISPLAY" && -z "$WAYLAND_DISPLAY" && "$(tty)" == "/dev/tty1" ]]; then
+      exec dbus-run-session sway
+    fi
+  '';
+
   programs.fish.enable = true;
+
+  programs.zsh = {
+    enable = true;
+    enableCompletion = true;
+    autosuggestions.enable = true;
+    syntaxHighlighting.enable = true;
+
+    shellAliases = {
+      ssh = "TERM=xterm-256color ssh";
+    };
+
+    interactiveShellInit = ''
+      export STARSHIP_ASYNC="1"
+
+            # 1. Принудительно включаем стандартный режим ввода (отключаем Vi-mode)
+      bindkey -e
+
+      # 2. Убираем задержку ожидания Esc и отключаем одиночный Esc как префикс
+      KEYTIMEOUT=1
+      bindkey -s '\e' ""
+
+      # Atuin продолжает записывать историю из Zsh в общую базу, но не перехватывает Ctrl+R
+      eval "$(atuin init zsh --disable-ctrl-r --disable-up-arrow)"
+
+      # Кастомный виджет fzf для Ctrl+R, берущий общую историю из Atuin
+            atuin-fzf-history-widget() {
+        local selected
+        setopt localoptions noglobsubst noposixbuiltins pipefail no_aliases 2>/dev/null
+        selected=$(atuin search --reverse --format $'\033[33m{time}\033[0m  \033[32m{command}\033[0m' |
+          FZF_DEFAULT_OPTS="--ansi --height ''${FZF_TMUX_HEIGHT:-40%} $FZF_DEFAULT_OPTS --scheme=history --tiebreak=index --bind=ctrl-r:toggle-sort $FZF_CTRL_R_OPTS --query=''${(qqq)LBUFFER} +m" $(__fzfcmd))
+        local ret=$?
+        if [ -n "$selected" ]; then
+          # Отрезаем дату и время в начале строки (первые 21 символ) и вставляем чистую команду
+          LBUFFER="''${selected:21}"
+        fi
+        zle reset-prompt
+        return $ret
+      }
+      zle -N atuin-fzf-history-widget
+
+      # Привязываем виджет после инициализации fzf
+      _atuin_fzf_late_bind() {
+        bindkey '^r' atuin-fzf-history-widget
+        precmd_functions=(''${precmd_functions:#_atuin_fzf_late_bind})
+      }
+            _atuin_fzf_late_bind() {
+        bindkey '^r' atuin-fzf-history-widget
+        bindkey '^[OH' beginning-of-line
+        bindkey '^[OF' end-of-line
+        bindkey '^[[3~' delete-char
+                bindkey '^[[5~' history-beginning-search-backward
+        bindkey '^[[6~' history-beginning-search-forward
+        precmd_functions=(''${precmd_functions:#_atuin_fzf_late_bind})
+      }
+      precmd_functions+=(_atuin_fzf_late_bind)
+
+            typeset -A ZSH_HIGHLIGHT_STYLES
+      ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=red,underline'
+
+            # 1. Включаем интерактивное меню выбора при нажатии Tab (как в Fish)
+      zstyle ':completion:*' menu select
+      zmodload zsh/complist
+
+      # 2. Показывать подсказки и описания для команд/флагов, и группировать их
+      zstyle ':completion:*' verbose yes
+      zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
+      zstyle ':completion:*' group-name ""
+
+      # 3. Умный поиск без учёта регистра при дополнении (например, down -> Downloads)
+      zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
+
+      # 4. Разрешаем Tab открывать меню дополнения даже в пустой строке (вместо вставки отступа)
+      zstyle ':completion:*' insert-tab false
+    '';
+  };
 
   programs.starship = {
     enable = true;
@@ -37,7 +148,7 @@
         staged = "+";
         renamed = "»";
         deleted = "✘";
-        untracked = "";
+        untracked = "?";
         stashed = "";
       };
 
@@ -77,6 +188,7 @@
   programs.atuin = {
     enable = true;
     enableBashIntegration = true;
+    enableZshIntegration = true;
     settings = {
       auto_sync = true;
       update_check = false;
@@ -84,34 +196,6 @@
       filter_mode = "global";
     };
   };
-
-  programs.bash = {
-    enable = true;
-    vteIntegration = false;
-
-    interactiveShellInit = ''
-        export ATUIN_NOBIND="true"
-        export STARSHIP_ASYNC="1"
-
-        alias ssh="TERM=xterm-256color ssh"
-
-            if grep -qv fish /proc/$PPID/comm && [[ $SHLVL == 1 ]]; then
-        SHELL=${pkgs.fish}/bin/fish
-        exec ${pkgs.fish}/bin/fish
-      fi
-    '';
-  };
-
-  programs.bash.completion.enable = true;
-  #  programs.bash.promptInit = ''
-  #    PS1='\n \[\e[1;34m\]\w/\[\e[0m\]\n\[\e[$(if [ $UID -eq 0 ]; then echo "1;31"; else echo "1;32"; fi)m\] \$ \[\e[0m\]'
-  #  '';
-
-  programs.bash.loginShellInit = ''
-    if [[ -z "$DISPLAY" && -z "$WAYLAND_DISPLAY" && "$(tty)" == "/dev/tty1" ]]; then
-      exec dbus-run-session sway
-    fi
-  '';
 
   programs.nixvim = {
     enable = true;
@@ -352,6 +436,6 @@
   };
 
   programs.mtr.enable = true;
-  programs.ccache.enable = true;
+  programs.ccache.enable = false;
   nix.settings.extra-sandbox-paths = [ config.programs.ccache.cacheDir ];
 }
