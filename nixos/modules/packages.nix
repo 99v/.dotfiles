@@ -115,7 +115,7 @@
     flameshot
     swaynotificationcenter
     libnotify
-    autotiling
+    autotiling-rs
     swaybg
     waypipe
     tree
