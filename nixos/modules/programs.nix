@@ -47,7 +47,22 @@
     enable = true;
     enableCompletion = true;
     autosuggestions.enable = true;
-    syntaxHighlighting.enable = true;
+    syntaxHighlighting = {
+      enable = true;
+      styles = {
+        "command" = "fg=green,bold";
+        "builtin" = "fg=green,bold";
+        "alias" = "fg=green,bold";
+        "function" = "fg=green,bold";
+        "precommand" = "fg=yellow,bold";
+        "single-hyphen-option" = "fg=cyan";
+        "double-hyphen-option" = "fg=cyan";
+        "single-quoted-argument" = "fg=yellow";
+        "double-quoted-argument" = "fg=yellow";
+        "path" = "fg=white";
+        "unknown-token" = "fg=red,underline";
+      };
+    };
 
     shellAliases = {
       ssh = "TERM=xterm-256color ssh";
@@ -56,7 +71,7 @@
     interactiveShellInit = ''
       export STARSHIP_ASYNC="1"
 
-            # 1. Принудительно включаем стандартный режим ввода (отключаем Vi-mode)
+      # 1. Принудительно включаем стандартный режим ввода (отключаем Vi-mode)
       bindkey -e
 
       # 2. Убираем задержку ожидания Esc и отключаем одиночный Esc как префикс
@@ -66,11 +81,50 @@
       # Atuin продолжает записывать историю из Zsh в общую базу, но не перехватывает Ctrl+R
       eval "$(atuin init zsh --disable-ctrl-r --disable-up-arrow)"
 
-      # Кастомный виджет fzf для Ctrl+R, берущий общую историю из Atuin
-            atuin-fzf-history-widget() {
+      # Кастомный виджет fzf для Ctrl+R, берущий общую историю из Atuin (в цветах Fish)
+      atuin-fzf-history-widget() {
         local selected
         setopt localoptions noglobsubst noposixbuiltins pipefail no_aliases 2>/dev/null
-        selected=$(atuin search --reverse --format $'\033[33m{time}\033[0m  \033[32m{command}\033[0m' |
+
+                        selected=$(atuin search --reverse --format $'{time}\t{command}' |
+          awk -F'\t' '{
+            cmd = $2
+            sub(/^[ \t]+/, "", cmd)
+            space = index(cmd, " ")
+            if (space > 0) {
+              first = substr(cmd, 1, space - 1)
+              rest  = substr(cmd, space)
+
+              # Если команда начинается с sudo/doas/env — красим префикс в жёлтый, а саму команду в зелёный
+              if (first == "sudo" || first == "doas" || first == "env") {
+                sub(/^[ \t]+/, "", rest)
+                sp2 = index(rest, " ")
+                if (sp2 > 0) {
+                  real_cmd = substr(rest, 1, sp2 - 1)
+                  args = substr(rest, sp2)
+                  prefix = sprintf("\033[1;33m%s \033[1;32m%s\033[0;37m", first, real_cmd)
+                } else {
+                  prefix = sprintf("\033[1;33m%s \033[1;32m%s\033[0m", first, rest)
+                  args = ""
+                }
+              } else {
+                prefix = sprintf("\033[1;32m%s\033[0;37m", first)
+                args = rest
+              }
+
+              if (args != "") {
+                # 1. Флаги (-s, --flag) голубым (cyan)
+                gsub(/[[:space:]]--?[a-zA-Z0-9_-]+/, "\033[0;36m&\033[0;37m", args)
+                # 2. Строки в кавычках жёлтым
+                gsub(/"[^"]*"/, "\033[0;33m&\033[0;37m", args)
+                gsub(/\047[^\047]*\047/, "\033[0;33m&\033[0;37m", args)
+              }
+
+              printf "\033[38;5;246m%s\033[0m  %s%s\033[0m\n", $1, prefix, args
+            } else {
+              printf "\033[38;5;246m%s\033[0m  \033[1;32m%s\033[0m\n", $1, cmd
+            }
+          }' |
           FZF_DEFAULT_OPTS="--ansi --height ''${FZF_TMUX_HEIGHT:-40%} $FZF_DEFAULT_OPTS --scheme=history --tiebreak=index --bind=ctrl-r:toggle-sort $FZF_CTRL_R_OPTS --query=''${(qqq)LBUFFER} +m" $(__fzfcmd))
         local ret=$?
         if [ -n "$selected" ]; then
@@ -82,26 +136,21 @@
       }
       zle -N atuin-fzf-history-widget
 
-      # Привязываем виджет после инициализации fzf
+      # Привязываем виджет и клавиши навигации после инициализации fzf
       _atuin_fzf_late_bind() {
-        bindkey '^r' atuin-fzf-history-widget
-        precmd_functions=(''${precmd_functions:#_atuin_fzf_late_bind})
-      }
-            _atuin_fzf_late_bind() {
         bindkey '^r' atuin-fzf-history-widget
         bindkey '^[OH' beginning-of-line
         bindkey '^[OF' end-of-line
+        bindkey '^[[H' beginning-of-line
+        bindkey '^[[F' end-of-line
         bindkey '^[[3~' delete-char
-                bindkey '^[[5~' history-beginning-search-backward
+        bindkey '^[[5~' history-beginning-search-backward
         bindkey '^[[6~' history-beginning-search-forward
         precmd_functions=(''${precmd_functions:#_atuin_fzf_late_bind})
       }
       precmd_functions+=(_atuin_fzf_late_bind)
 
-            typeset -A ZSH_HIGHLIGHT_STYLES
-      ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=red,underline'
-
-            # 1. Включаем интерактивное меню выбора при нажатии Tab (как в Fish)
+      # 1. Включаем интерактивное меню выбора при нажатии Tab (как в Fish)
       zstyle ':completion:*' menu select
       zmodload zsh/complist
 
@@ -183,6 +232,10 @@
   programs.fzf = {
     fuzzyCompletion = true;
     keybindings = true;
+  };
+
+  environment.variables = {
+    FZF_DEFAULT_OPTS = "--color=bg+:#32302f,fg+:#d4be98,hl:#d8a657,hl+:#ea6962,pointer:#ea6962,info:#928374,prompt:#a9b665,marker:#a9b665";
   };
 
   programs.atuin = {

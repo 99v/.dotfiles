@@ -71,7 +71,7 @@
       };
     };
   };
-  systemd.services."kanata-myKeys" = {
+  systemd.services."kanata-keys" = {
     serviceConfig = {
       Type = lib.mkForce "simple";
       CPUSchedulingPolicy = "idle";
@@ -109,7 +109,7 @@
     extraArgs = [
       "-g"
       "--prefer"
-      "^(.*/)?(electron|qutebrowser|firefox|chromium|nix-daemon)$"
+      "^(.*/)?(electron|qutebrowser|firefox|google-chrome-stable|google-chrome|nix-daemon)$"
       "--avoid"
       "^(.*/)?(sway|dbus|systemd)$"
     ];
