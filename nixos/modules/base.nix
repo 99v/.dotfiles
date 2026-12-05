@@ -59,27 +59,29 @@
       "i915.enable_fbc=1"
       "i915.enable_psr=1"
       "thinkpad_acpi.fan_control=1"
-      "transparent_hugepage=always"
+      "transparent_hugepage=madvise"
       "mem_sleep_default=deep"
     ];
 
     kernelPackages = pkgs.linuxPackages_latest;
     kernel.sysctl = {
-      "vm.swappiness" = 10;
+      "vm.swappiness" = 150;
+      "vm.page-cluster" = 0;
+      "vm.vfs_cache_pressure" = 50;
     };
   };
 
   zramSwap = {
     enable = true;
     algorithm = "zstd";
-    memoryPercent = 30;
+    memoryPercent = 50;
     priority = 100;
   };
 
   swapDevices = [
     {
       device = "/var/lib/swapfile";
-      size = 12 * 1024;
+      size = 16 * 1024;
     }
   ];
 

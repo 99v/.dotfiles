@@ -26,7 +26,13 @@
   ];
 
   environment.systemPackages = with pkgs; [
+    gns3-gui
+    vpcs
+    wireshark
+    dynamips
     termdown
+    fd
+    zsh-fzf-tab
     qgis
     wget
     tcpdump

@@ -18,8 +18,6 @@
     ];
   };
 
-  hardware.ksm.enable = true;
-
   hardware.cpu.x86.msr.enable = true;
 
   hardware.bluetooth.enable = true;

@@ -17,6 +17,8 @@
       "qemu-libvirtd"
       "adbusers"
       "podman"
+      "gns3"
+      "ubridge"
     ];
     packages = with pkgs; [
       kitty

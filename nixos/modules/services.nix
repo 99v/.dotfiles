@@ -5,6 +5,18 @@
 }:
 
 {
+  services.gns3-server = {
+    enable = true;
+    ubridge.enable = true;
+    vpcs.enable = true;
+  };
+
+  systemd.services.gns3-server.path = with pkgs; [
+    dynamips
+    vpcs
+    ubridge
+  ];
+
   services.flatpak.enable = true;
   services.openssh.enable = true;
   services.openssh.settings.PermitRootLogin = "no";
@@ -102,16 +114,20 @@
     events_logger = "file"
   '';
 
+  systemd.oomd.enable = false;
+
   services.earlyoom = {
     enable = true;
-    freeMemThreshold = 5;
-    freeSwapThreshold = 5;
+    enableNotifications = true;
+    freeMemThreshold = 3;
+    freeSwapThreshold = 55;
     extraArgs = [
-      "-g"
+      "-r"
+      "1"
       "--prefer"
-      "^(.*/)?(electron|qutebrowser|firefox|google-chrome-stable|google-chrome|nix-daemon)$"
+      "^(.*/)?(nix-daemon|cc1plus|clang|rustc|cargo|java|node)$"
       "--avoid"
-      "^(.*/)?(sway|dbus|systemd)$"
+      "^(.*/)?(sway|dbus|systemd|Xwayland|pipewire|wireplumber|foot|alacritty|kitty)$"
     ];
   };
 
