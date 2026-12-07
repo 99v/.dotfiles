@@ -30,19 +30,19 @@
     settings = {
       USB_AUTOSUSPEND = 1;
       CPU_BOOST_ON_AC = 1;
-      CPU_BOOST_ON_BAT = 1;
+      CPU_BOOST_ON_BAT = 0;
       CPU_MIN_PERF_ON_AC = 0;
       CPU_MIN_PERF_ON_BAT = 0;
-      CPU_MAX_PERF_ON_AC = 85;
-      CPU_MAX_PERF_ON_BAT = 75;
+      CPU_MAX_PERF_ON_AC = 100;
+      CPU_MAX_PERF_ON_BAT = 80;
       START_CHARGE_THRESH_BAT0 = 72;
       STOP_CHARGE_THRESH_BAT0 = 82;
       PCIE_ASPM_ON_AC = "performance";
-      PCIE_ASPM_ON_BAT = "powersave";
+      PCIE_ASPM_ON_BAT = "powersupersave";
       CPU_SCALING_GOVERNOR_ON_AC = "powersave";
       CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
       CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
-      CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_performance";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
       SOUND_POWER_SAVE_ON_AC = 0;
       SOUND_POWER_SAVE_ON_BAT = 1;
       SOUND_POWER_SAVE_CONTROLLER = "Y";
@@ -53,9 +53,9 @@
 
   services.undervolt = {
     enable = true;
-    coreOffset = -50;
-    gpuOffset = -15;
-    uncoreOffset = -10;
+    coreOffset = -70;
+    gpuOffset = -35;
+    uncoreOffset = -70;
     p1 = {
       limit = 20;
       window = 28;
