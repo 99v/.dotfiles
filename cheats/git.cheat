@@ -1,0 +1,18 @@
+% git, repo
+
+# Переключиться на ветку
+git checkout <branch>
+
+# Влить выбранную ветку в текущую
+git merge <branch>
+
+# Удалить локальную ветку
+git branch -d <branch>
+
+# Отменить последний коммит, оставив изменения в индексе
+git reset --soft HEAD~1
+
+# Компактный граф коммитов
+git log --oneline --graph --decorate -n 15
+
+$ branch: git branch --format='%(refname:short)'

@@ -1,0 +1,21 @@
+% systemd, logs, thinkpad, hardware
+
+# Посмотреть все упавшие системные и пользовательские сервисы
+systemctl --failed; systemctl --user --failed
+
+# Логи системного сервиса в реальном времени
+journalctl -u <unit> -f
+
+# Перезапустить пользовательский индикатор раскладки/батареи
+systemctl --user restart ru-led-indicator
+
+# Посмотреть текущее энергопотребление от батареи (Ватты)
+awk '{print $1*10^-6 " W"}' /sys/class/power_supply/BAT0/power_now
+
+# Статус батареи, лимитов зарядки и профилей TLP
+sudo tlp-stat -b
+
+# Температура и обороты кулера ThinkPad
+cat /proc/acpi/ibm/fan /proc/acpi/ibm/thermal
+
+$ unit: systemctl list-units --type=service --no-legend | awk '{print $1}'
