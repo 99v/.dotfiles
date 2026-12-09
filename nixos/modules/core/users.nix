@@ -19,6 +19,10 @@
       users = [ "user" ];
       commands = [
         {
+          command = "/run/current-system/sw/bin/cat /sys/class/powercap/intel-rapl\\:1/energy_uj";
+          options = [ "NOPASSWD" ];
+        }
+        {
           command = "/run/current-system/sw/bin/tee /proc/acpi/ibm/led";
           options = [ "NOPASSWD" ];
         }

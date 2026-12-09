@@ -187,9 +187,31 @@
     };
   };
 
-  environment.shellAliases = {
-    watts = ''sudo viddy -n 1 'f=/sys/class/powercap/intel-rapl:1/energy_uj; t=/tmp/psys_last; cur=$(cat $f); now=$(date +%s%6N); read prev ptime < $t 2>/dev/null || { prev=$cur; ptime=$now; }; echo "$cur $now" > $t; awk -v c=$cur -v p=$prev -v n=$now -v pt=$ptime "BEGIN { dt=(n-pt)/1e6; if (dt>0 && c>p) printf \"Потребление: %.2f W\n\", ((c-p)/1e6)/dt; else print \"Калибровка...\" }"'';
-  };
+  environment.systemPackages = [
+    (let
+      step = pkgs.writeShellScript "watts-step" ''
+        f="/sys/class/powercap/intel-rapl:1/energy_uj"
+        t="/tmp/psys_last_$USER"
+        cur=$(sudo /run/current-system/sw/bin/cat "$f" 2>/dev/null)
+        now=$(date +%s%6N)
+        if [ -f "$t" ] && [ -n "$cur" ]; then
+          read prev ptime < "$t"
+          echo "$cur $now" > "$t"
+          awk -v c="$cur" -v p="$prev" -v n="$now" -v pt="$ptime" 'BEGIN {
+            dt = (n - pt) / 1e6
+            if (dt > 0 && c >= p) printf "Потребление: %.2f W\n", ((c - p) / 1e6) / dt
+            else print "Калибровка..."
+          }'
+        else
+          echo "$cur $now" > "$t"
+          echo "Калибровка..."
+        fi
+      '';
+    in pkgs.writeShellScriptBin "watts" ''
+      rm -f "/tmp/psys_last_$USER"
+      exec ${pkgs.viddy}/bin/viddy -n 1 ${step}
+    '')
+  ];
 
   services.logind.settings.Login = {
     HandleLidSwitch = "ignore";
