@@ -131,4 +131,58 @@
     ACTION=="add|change", KERNEL=="serio*", ATTR{sensitivity}="250"
     ACTION=="add|change", KERNEL=="serio*", ATTR{speed}="250"
   '';
+
+  systemd.user.services.ru-led-indicator = {
+    description = "Sync ThinkPad power LED with Russian layout and periodic low-battery pulse";
+    wantedBy = [ "default.target" ];
+    path = [ pkgs.sway pkgs.jq pkgs.gnugrep "/run/wrappers" "/run/current-system/sw" ];
+    serviceConfig = {
+      Restart = "always";
+      RestartSec = 2;
+      ExecStart = pkgs.writeShellScript "ru-led-indicator" ''
+        while [ -z "$SWAYSOCK" ]; do
+          export SWAYSOCK=$(ls /run/user/$(id -u)/sway-ipc.*.sock 2>/dev/null | head -n 1)
+          [ -z "$SWAYSOCK" ] && sleep 1
+        done
+
+        set_led() {
+          echo "$1" | sudo /run/current-system/sw/bin/tee /proc/acpi/ibm/led > /dev/null
+        }
+
+        update_layout_led() {
+          if swaymsg -t get_inputs | jq -r '.[] | select(.type=="keyboard") | .xkb_active_layout_name' | grep -qi "russian"; then
+            set_led "0 on"
+          else
+            set_led "0 off"
+          fi
+        }
+
+        battery_loop() {
+          while sleep 10; do
+            low_bat=0
+            for bat in /sys/class/power_supply/BAT*; do
+              [ -d "$bat" ] || continue
+              cap=$(cat "$bat/capacity" 2>/dev/null || echo 100)
+              stat=$(cat "$bat/status" 2>/dev/null || echo "Full")
+              if [ "$stat" = "Discharging" ] && [ "$cap" -lt 15 ]; then
+                low_bat=1
+              fi
+            done
+
+            if [ "$low_bat" -eq 1 ]; then
+              set_led "0 blink"
+              sleep 1.5
+              update_layout_led
+            fi
+          done
+        }
+
+        update_layout_led
+        battery_loop &
+        swaymsg -t subscribe -m '["input"]' | while read -r _; do
+          update_layout_led
+        done
+      '';
+    };
+  };
 }
