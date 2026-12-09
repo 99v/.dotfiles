@@ -135,6 +135,10 @@
       zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
       zstyle ':fzf-tab:complete:(nvim|vim|cat|bat):*' fzf-preview 'bat -n --color=always --line-range :200 $realpath 2>/dev/null || eza -1 --color=always $realpath'
 
+    
+      export NH_FLAKE="$HOME/.dotfiles/nixos"
+      export NAVI_PATH="$HOME/.dotfiles/cheats"
+      eval "$(${pkgs.navi}/bin/navi widget zsh)"
     '';
   };
 

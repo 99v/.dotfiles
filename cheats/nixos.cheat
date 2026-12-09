@@ -1,0 +1,25 @@
+% nixos, nh, system
+
+# Пересобрать систему (с прогресс-баром nom)
+nh os switch -H thinkpad
+
+# Пересобрать систему с выводом мегабайтов
+nh os switch -H thinkpad --no-nom
+
+# Пересобрать с зеркалом SJTU
+nh os switch -H thinkpad --no-nom -- --option substituters "https://sjtu.edu.cn https://nixos.org"
+
+# Обновить flake.lock и пересобрать систему
+nh os switch --update -H thinkpad
+
+# Проверить размер сборки до скачивания
+nix path-info -Sh ~/.dotfiles/nixos#nixosConfigurations.thinkpad.config.system.build.toplevel
+
+# Умная очистка старых поколений и nix store
+nh clean all --keep 3 --keep-since 7d
+
+# Интерактивное дерево зависимостей текущей системы
+nix-tree /run/current-system
+
+# Посмотреть разницу пакетов между двумя поколениями
+nvd diff /nix/var/nix/profiles/system-<old>-link /nix/var/nix/profiles/system-<new>-link
