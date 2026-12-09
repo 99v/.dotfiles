@@ -113,7 +113,7 @@
 
           # 2. Показывать подсказки и описания для команд/флагов, и группировать их
           zstyle ':completion:*' verbose yes
-          zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
+          zstyle ':completion:*:descriptions' format '[%d]'
           zstyle ':completion:*' group-name ""
 
           # 3. Умный поиск без учёта регистра при дополнении (например, down -> Downloads)
