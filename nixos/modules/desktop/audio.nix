@@ -11,7 +11,6 @@
       support32Bit = true;
     };
     pulse.enable = true;
-    jack.enable = true;
     extraConfig.pipewire."92-low-latency" = {
       "context.properties" = {
         "default.clock.rate" = 48000;
@@ -28,8 +27,8 @@
   services.mpd = {
     enable = true;
     user = "user";
-    musicDirectory = "/home/user/Audio";
     settings = {
+      music_directory = "/home/user/Audio";
       audio_output = [
         {
           type = "alsa";
@@ -59,6 +58,7 @@
     mpc
     pulsemixer
     wireplumber
+    pipewire.jack
     easyeffects
     blanket
   ];

@@ -70,8 +70,8 @@
     enable = true;
     sensors = [
       {
-        type = "hwmon";
-        query = "/sys/devices/platform/coretemp.0/hwmon";
+        type = "tpacpi";
+        query = "/proc/acpi/ibm/thermal";
       }
     ];
     levels = [

@@ -1,6 +1,7 @@
-{ ... }:
+{ pkgs, ... }:
 {
   programs.nixvim = {
+    nixpkgs.source = pkgs.path;
     enable = true;
     defaultEditor = true;
     globals.mapleader = " ";
@@ -97,8 +98,8 @@
 
       neo-tree = {
         enable = true;
-        enableGitStatus = true;
-        closeIfLastWindow = true;
+        settings.enable_git_status = true;
+        settings.close_if_last_window = true;
       };
 
       oil = {
