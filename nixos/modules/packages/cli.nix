@@ -62,6 +62,10 @@
     translate-shell
     espeak-ng
     nh
+    python312
+    navi
+    bluetui
+    bluetuith
     nvd
     nix-output-monitor
     nix-tree
