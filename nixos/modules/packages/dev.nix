@@ -4,7 +4,7 @@
   environment.systemPackages = with pkgs; [
     zed-editor
     nixd
-    nixfmt-rfc-style
+    nixfmt
     shfmt
     yamlfmt
     rustc

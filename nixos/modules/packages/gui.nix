@@ -4,6 +4,7 @@
   services.flatpak.enable = true;
 
   environment.systemPackages = with pkgs; [
+    waybar
     # Терминалы, браузеры и лаунчеры
     foot
     foot.terminfo

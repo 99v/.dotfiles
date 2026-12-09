@@ -25,6 +25,16 @@
   services.blueman.enable = true;
 
   services.power-profiles-daemon.enable = false;
+
+  systemd.services.disable-power-led = {
+    description = "Disable ThinkPad power button LED";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "systemd-modules-load.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.bash}/bin/bash -c 'echo \"0 off\" > /proc/acpi/ibm/led || true'";
+    };
+  };
   services.tlp = {
     enable = true;
     settings = {
