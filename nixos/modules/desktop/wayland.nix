@@ -34,7 +34,14 @@
       enable = true;
       xwayland.enable = true;
     };
-    dconf.enable = true;
+    dconf = {
+      enable = true;
+      profiles.user.databases = [{
+        settings."org/gnome/desktop/interface" = {
+          color-scheme = "prefer-dark";
+        };
+      }];
+    };
     seahorse.enable = true;
   };
   security.polkit.enable = true;
