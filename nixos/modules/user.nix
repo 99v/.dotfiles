@@ -19,6 +19,7 @@
       "podman"
       "gns3"
       "ubridge"
+      "wireshark"
     ];
     packages = with pkgs; [
       kitty

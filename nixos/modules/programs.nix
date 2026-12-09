@@ -5,6 +5,12 @@
 }:
 
 {
+
+  programs.wireshark = {
+    enable = true;
+    package = pkgs.wireshark; # По умолчанию ставится консольный wireshark-cli
+  };
+
   programs.bash = {
     enable = true;
     vteIntegration = false;

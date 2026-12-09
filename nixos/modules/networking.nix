@@ -19,5 +19,6 @@
   networking.dhcpcd.enable = false;
   networking.networkmanager.dns = "none";
   networking.firewall.enable = true;
+  networking.nftables.enable = true;
   services.resolved.enable = true;
 }
