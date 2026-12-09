@@ -118,7 +118,21 @@
         };
       };
 
-      which-key.enable = true;
+      which-key = {
+        enable = true;
+        settings.spec = [
+          { __unkeyed-1 = "<leader>c"; group = "Code"; }
+          { __unkeyed-1 = "<leader>f"; group = "Find"; }
+          { __unkeyed-1 = "<leader>g"; group = "Git"; }
+          { __unkeyed-1 = "<leader>x"; group = "Diagnostics"; }
+          { __unkeyed-1 = "<leader>b"; group = "Buffer"; }
+        ];
+      };
+      ts-comments.enable = true;
+
+      nvim-autopairs.enable = true;
+      indent-blankline.enable = true;
+      trouble.enable = true;
 
       lsp = {
         enable = true;
@@ -145,7 +159,7 @@
           mapping = {
             "<C-Space>" = "cmp.mapping.complete()";
             "<CR>" = "cmp.mapping.confirm({ select = true })";
-            "<Tab>" = "cmp.mapping.confirm({ select = true })";
+            "<Tab>" = "cmp.mapping(cmp.mapping.select_next_item(), {'i', 's'})";
             "<S-Tab>" = "cmp.mapping(cmp.mapping.select_prev_item(), {'i', 's'})";
           };
         };
@@ -168,6 +182,21 @@
     };
 
     keymaps = [
+      { mode = "n"; key = "<leader>fb"; action = "<cmd>Telescope buffers<CR>"; options.desc = "Открытые буферы"; }
+      { mode = "n"; key = "<leader>bd"; action = "<cmd>bdelete<CR>"; options.desc = "Закрыть буфер"; }
+      { mode = "n"; key = "<C-h>"; action = "<C-w>h"; options.desc = "Окно влево"; }
+      { mode = "n"; key = "<C-j>"; action = "<C-w>j"; options.desc = "Окно вниз"; }
+      { mode = "n"; key = "<C-k>"; action = "<C-w>k"; options.desc = "Окно вверх"; }
+      { mode = "n"; key = "<C-l>"; action = "<C-w>l"; options.desc = "Окно вправо"; }
+      { mode = "n"; key = "<leader>fb"; action = "<cmd>Telescope buffers<CR>"; options.desc = "Открытые буферы"; }
+      { mode = "n"; key = "<leader>bd"; action = "<cmd>bdelete<CR>"; options.desc = "Закрыть буфер"; }
+      { mode = "n"; key = "gd"; action = "<cmd>lua vim.lsp.buf.definition()<CR>"; options.desc = "Перейти к определению"; }
+      { mode = "n"; key = "K"; action = "<cmd>lua vim.lsp.buf.hover()<CR>"; options.desc = "Документация символа"; }
+      { mode = "n"; key = "<leader>ca"; action = "<cmd>lua vim.lsp.buf.code_action()<CR>"; options.desc = "Code Action"; }
+      { mode = "n"; key = "<leader>cr"; action = "<cmd>lua vim.lsp.buf.rename()<CR>"; options.desc = "Переименовать символ"; }
+      { mode = "n"; key = "<leader>xx"; action = "<cmd>Trouble diagnostics toggle<CR>"; options.desc = "Список ошибок (Trouble)"; }
+      { mode = "n"; key = "<S-h>"; action = "<cmd>bprevious<CR>"; options.desc = "Предыдущий буфер"; }
+      { mode = "n"; key = "<S-l>"; action = "<cmd>bnext<CR>"; options.desc = "Следующий буфер"; }
       {
         mode = "n";
         key = "<leader>e";
