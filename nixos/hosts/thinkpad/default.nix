@@ -9,10 +9,6 @@
   ];
 
   mySystem = {
-    kanata = {
-      enable = true;
-      device = "/dev/input/by-path/platform-i8042-serio-0-event-kbd";
-    };
     virtualization.enable = true;
     netLab.enable = true;
   };
