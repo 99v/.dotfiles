@@ -1,0 +1,53 @@
+{ pkgs, lib, ... }:
+
+{
+  services.xserver.xkb.layout = "us";
+  environment.variables = {
+    WLR_DRM_NO_ATOMIC = "1";
+    XCURSOR_PATH = lib.mkForce [
+      "$HOME/.icons"
+      "$HOME/.local/share/icons"
+      "/run/current-system/sw/share/icons"
+    ];
+  };
+  environment.sessionVariables = {
+    XCURSOR_THEME = "Bibata-Modern-Classic";
+    XCURSOR_SIZE = "24";
+    PATH = [ "$HOME/.cargo/bin" ];
+  };
+  xdg.portal = {
+    enable = true;
+    wlr.enable = true;
+    extraPortals = [
+      pkgs.xdg-desktop-portal-gtk
+      pkgs.xdg-desktop-portal-gnome
+    ];
+    config.common.default = "*";
+  };
+  programs = {
+    sway = {
+      enable = true;
+      wrapperFeatures.gtk = true;
+    };
+    niri.enable = true;
+    hyprland = {
+      enable = true;
+      xwayland.enable = true;
+    };
+    dconf.enable = true;
+    seahorse.enable = true;
+  };
+  security.polkit.enable = true;
+  services = {
+    gnome.gnome-keyring.enable = true;
+    gnome.gcr-ssh-agent.enable = false;
+    dbus.enable = true;
+    udisks2.enable = true;
+    gvfs.enable = true;
+    getty.autologinUser = "user";
+    logind.settings.Login = {
+      HandleLidSwitch = "ignore";
+      HandleLidSwitchDocked = "ignore";
+    };
+  };
+}

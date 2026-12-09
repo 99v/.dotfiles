@@ -1,28 +1,6 @@
-{
-  pkgs,
-  ...
-}:
+{ pkgs, lib, ... }:
 
 {
-  nix = {
-    settings = {
-      experimental-features = [
-        "nix-command"
-        "flakes"
-      ];
-      auto-optimise-store = true;
-      cores = 4;
-      max-jobs = 1;
-      always-allow-substitutes = true;
-    };
-  };
-
-  console = {
-    enable = true;
-    font = "Lat2-Terminus16";
-    keyMap = "us";
-  };
-
   boot = {
     loader = {
       systemd-boot.enable = true;
@@ -30,7 +8,6 @@
       efi.canTouchEfiVariables = true;
       timeout = 0;
     };
-
     initrd = {
       checkJournalingFS = false;
       compressor = "zstd";
@@ -41,9 +18,9 @@
         "nvme"
         "usb_storage"
         "sd_mod"
+        "sdhci_pci"
       ];
     };
-
     kernelModules = [
       "thinkpad_acpi"
       "snd-seq"
@@ -53,7 +30,6 @@
       "ntfs"
       "exfat"
     ];
-
     kernelParams = [
       "i915.enable_guc=2"
       "i915.enable_fbc=1"
@@ -62,7 +38,6 @@
       "transparent_hugepage=madvise"
       "mem_sleep_default=deep"
     ];
-
     kernelPackages = pkgs.linuxPackages_latest;
     kernel.sysctl = {
       "vm.swappiness" = 150;
@@ -70,37 +45,34 @@
       "vm.vfs_cache_pressure" = 50;
     };
   };
-
   zramSwap = {
     enable = true;
     algorithm = "zstd";
     memoryPercent = 50;
     priority = 100;
   };
-
-  swapDevices = [
+  swapDevices = lib.mkForce [
     {
       device = "/var/lib/swapfile";
       size = 16 * 1024;
     }
   ];
-
   services.fstrim.enable = true;
 
-  time.timeZone = "Europe/Moscow";
-
-  i18n.defaultLocale = "en_US.UTF-8";
-  i18n.extraLocaleSettings = {
-    LC_ADDRESS = "ru_RU.UTF-8";
-    LC_IDENTIFICATION = "ru_RU.UTF-8";
-    LC_MEASUREMENT = "ru_RU.UTF-8";
-    LC_MONETARY = "ru_RU.UTF-8";
-    LC_NAME = "ru_RU.UTF-8";
-    LC_NUMERIC = "ru_RU.UTF-8";
-    LC_PAPER = "ru_RU.UTF-8";
-    LC_TELEPHONE = "ru_RU.UTF-8";
-    LC_TIME = "ru_RU.UTF-8";
+  systemd.oomd.enable = false;
+  services.earlyoom = {
+    enable = true;
+    enableNotifications = true;
+    freeMemThreshold = 3;
+    freeSwapThreshold = 55;
+    extraArgs = [
+      "-r"
+      "1"
+      "--prefer"
+      "^(.*/)?(nix-daemon|cc1plus|clang|rustc|cargo|java|node)$"
+      "--avoid"
+      "^(.*/)?(sway|dbus|systemd|Xwayland|pipewire|wireplumber|foot|alacritty|kitty)$"
+    ];
   };
-
-  environment.variables.EDITOR = "vim";
+  services.systembus-notify.enable = true;
 }

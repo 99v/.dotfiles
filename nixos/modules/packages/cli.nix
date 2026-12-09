@@ -1,0 +1,81 @@
+{ pkgs, ... }:
+
+{
+  environment.systemPackages = with pkgs; [
+    fd
+    zsh-fzf-tab
+    wget
+    inetutils
+    curlie
+    gping
+    doggo
+    tealdeer
+    tldr
+    iotop-c
+    iotop
+    xh
+    vim
+    dnsutils
+    chafa
+    libsixel
+    file
+    yazi
+    poppler
+    fontconfig
+    imagemagick
+    viu
+    ncurses
+    xdg-utils
+    ncdu
+    tmux
+    screen
+    byobu
+    zellij
+    yt-dlp
+    sshuttle
+    nix-search-cli
+    fastfetch
+    fetch
+    dmidecode
+    lm_sensors
+    viddy
+    btop
+    bottom
+    unzip
+    p7zip
+    openvpn
+    openvpn3
+    wireguard-tools
+    tree
+    glib
+    git
+    tig
+    delta
+    broot
+    ranger
+    android-tools
+    scrcpy
+    udiskie
+    speedtest-cli
+    socat
+    sshpass
+    translate-shell
+    espeak-ng
+    nh
+    nvd
+    nix-output-monitor
+    nix-tree
+    jq
+    bat
+    pv
+    eza
+    nerdfetch
+    termdown
+    terminaltexteffects
+    (runCommand "wtf-only" { } ''
+      mkdir -p $out/bin $out/share
+      cp -d ${bsdgames}/bin/wtf $out/bin/
+      cp -rd ${bsdgames}/share/misc $out/share/
+    '')
+  ];
+}

@@ -1,7 +1,4 @@
-{
-  pkgs,
-  ...
-}:
+{ pkgs, ... }:
 
 {
   users.users.user = {
@@ -12,18 +9,9 @@
       "video"
       "wheel"
       "input"
-      "libvirtd"
-      "kvm"
-      "qemu-libvirtd"
       "adbusers"
-      "podman"
-      "gns3"
-      "ubridge"
-      "wireshark"
     ];
-    packages = with pkgs; [
-      kitty
-    ];
+    packages = with pkgs; [ kitty ];
   };
 
   security.sudo.extraRules = [

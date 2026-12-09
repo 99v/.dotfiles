@@ -17,7 +17,6 @@
     nerd-fonts.iosevka
     nerd-fonts.symbols-only # Fallback symbols for any non-patched font
     nerd-fonts.comic-shanns-mono
-    nerd-fonts.jetbrains-mono
     nerd-fonts.terminess-ttf
     nerd-fonts.gohufont
     nerd-fonts.hack
