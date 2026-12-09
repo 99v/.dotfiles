@@ -4,6 +4,7 @@
   services.xserver.xkb.layout = "us";
   environment.variables = {
     WLR_DRM_NO_ATOMIC = "1";
+    EDITOR = "nvim";
     XCURSOR_PATH = lib.mkForce [
       "$HOME/.icons"
       "$HOME/.local/share/icons"

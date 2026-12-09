@@ -26,6 +26,7 @@
 
   services.power-profiles-daemon.enable = false;
 
+
   systemd.services.disable-power-led = {
     description = "Disable ThinkPad power button LED";
     wantedBy = [ "multi-user.target" ];
@@ -184,5 +185,14 @@
         done
       '';
     };
+  };
+
+  environment.shellAliases = {
+    watts = ''sudo viddy -n 1 'f=/sys/class/powercap/intel-rapl:1/energy_uj; t=/tmp/psys_last; cur=$(cat $f); now=$(date +%s%6N); read prev ptime < $t 2>/dev/null || { prev=$cur; ptime=$now; }; echo "$cur $now" > $t; awk -v c=$cur -v p=$prev -v n=$now -v pt=$ptime "BEGIN { dt=(n-pt)/1e6; if (dt>0 && c>p) printf \"Потребление: %.2f W\n\", ((c-p)/1e6)/dt; else print \"Калибровка...\" }"'';
+  };
+
+  services.logind.settings.Login = {
+    HandleLidSwitch = "ignore";
+    HandleLidSwitchDocked = "ignore";
   };
 }
