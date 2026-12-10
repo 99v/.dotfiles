@@ -6,7 +6,7 @@ if [ -f "$t" ] && [ -n "$cur" ]; then
   read prev ptime < "$t"
   echo "$cur $now" > "$t"
   awk -v c="$cur" -v p="$prev" -v n="$now" -v pt="$ptime" 'BEGIN {
-    dt = (n - pt) / 1e6
+    dt = (n - pt) / 1e9
     if (dt > 0 && c >= p) printf "Потребление: %.2f W\n", ((c - p) / 1e6) / dt
     else print "Калибровка..."
   }'

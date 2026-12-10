@@ -54,4 +54,10 @@
     gvfs.enable = true;
     getty.autologinUser = "user";
   };
+  systemd.user.services.udiskie = {
+    description = "udiskie automounter";
+    wantedBy = [ "graphical-session.target" "default.target" ];
+    serviceConfig.ExecStart = "${pkgs.udiskie}/bin/udiskie";
+  };
+  security.pam.services.login.enableGnomeKeyring = true;
 }

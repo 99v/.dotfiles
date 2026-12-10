@@ -6,9 +6,6 @@
 
   nixpkgs.overlays = [
     (final: prev: {
-      llama-cpp = prev.llama-cpp.override { openclSupport = true; };
-    })
-    (final: prev: {
       inherit (prev.lixPackageSets.stable)
         nixpkgs-review
         nix-eval-jobs

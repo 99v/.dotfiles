@@ -9,6 +9,7 @@
     yamlfmt
     rustc
     cargo
+    llama-cpp
     go
     gcc
     gnumake

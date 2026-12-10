@@ -16,3 +16,6 @@ git reset --soft HEAD~1
 git log --oneline --graph --decorate -n 15
 
 $ branch: git branch --format='%(refname:short)'
+
+# Интерактивный выбор изменённых файлов через fzf с diff/bat предпросмотром
+git status -s | awk '{print $2}' | fzf -m --preview 'git diff --color=always {} 2>/dev/null || bat --color=always {}'

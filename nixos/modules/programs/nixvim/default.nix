@@ -11,6 +11,7 @@
     nixpkgs.source = pkgs.path;
     enable = true;
     defaultEditor = true;
+    extraPackages = with pkgs; [ ripgrep fd ];
     globals.mapleader = " ";
 
     opts = {
