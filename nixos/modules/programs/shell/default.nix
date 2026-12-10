@@ -11,11 +11,6 @@
 
               alias ssh="TERM=xterm-256color ssh"
 
-      #      if grep -qv fish /proc/$PPID/comm && [[ $SHLVL == 1 ]]; then
-      #        SHELL=${pkgs.fish}/bin/fish
-      #        exec ${pkgs.fish}/bin/fish
-      #      fi
-
             if grep -qv zsh /proc/$PPID/comm && [[ $SHLVL == 1 ]]; then
               SHELL=${pkgs.zsh}/bin/zsh
               exec ${pkgs.zsh}/bin/zsh
@@ -35,12 +30,11 @@
     fi
   '';
 
-  programs.fish.enable = true;
   programs.starship = {
     enable = true;
     interactiveOnly = true;
     settings = {
-      format = " $username$hostname$directory$git_branch$git_status$nix_shell$cmd_duration$line_break$character";
+      format = " $username$hostname$cmd_duration$directory$git_branch$git_status$nix_shell$line_break$character";
       add_newline = true;
       scan_timeout = 10;
 
@@ -78,7 +72,7 @@
 
       cmd_duration = {
         min_time = 2000;
-        format = "took [$duration]($style) ";
+        format = "[\\[$duration\\]]($style) ";
         style = "bold yellow";
       };
 
