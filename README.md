@@ -19,7 +19,7 @@
     │       ├── boot.nix        # Ядро, загрузчик systemd-boot, ZRAM и earlyoom
     │       ├── hardware.nix    # Файловые системы и аппаратные модули
     │       ├── thinkpad.nix    # Питание, TLP/throttled и трекпоинт
-    │       └── scripts/        # ru-led-indicator.py и watts-step.sh
+    │       └── scripts/        # thinkpad-led-daemon.py и watts-step.sh
     └── modules/
         ├── default.nix         # Агрегатор системных модулей
         ├── core/               # Базовая система
