@@ -64,6 +64,7 @@
 
   services.undervolt = {
     enable = true;
+    temp = 85;
     coreOffset = -70;
     gpuOffset = -35;
     uncoreOffset = -70;
