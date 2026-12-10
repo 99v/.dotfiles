@@ -140,10 +140,10 @@
       export NH_FLAKE="$HOME/.dotfiles/nixos"
       export NAVI_PATH="$HOME/.dotfiles/cheats"
       eval "$(${pkgs.navi}/bin/navi widget zsh)"
-      export FZF_DEFAULT_COMMAND="fd --type f --strip-cwd-prefix --hidden --follow --exclude .git --exclude .cache"
-      export FZF_CTRL_T_COMMAND="fd --strip-cwd-prefix --hidden --follow --exclude .git --exclude .cache --exclude .local/share/Trash --exclude '*.tmp'"
+      export FZF_DEFAULT_COMMAND="fd --type f --strip-cwd-prefix --hidden --follow --exclude .git --exclude .cache --exclude .local/share --exclude .mozilla --exclude .cargo --exclude .npm --exclude GNS3 --exclude node_modules"
+      export FZF_CTRL_T_COMMAND="fd --strip-cwd-prefix --hidden --follow --exclude .git --exclude .cache --exclude .local/share --exclude .mozilla --exclude .cargo --exclude .npm --exclude GNS3 --exclude node_modules --exclude .local/share/Trash --exclude '*.tmp'"
       export FZF_CTRL_T_OPTS="--preview 'bat -n --color=always --line-range :200 {} 2>/dev/null || eza -1 --icons --color=always {}'"
-      export FZF_ALT_C_COMMAND="fd --type d --strip-cwd-prefix --hidden --follow --exclude .git --exclude .cache"
+      export FZF_ALT_C_COMMAND="fd --type d --strip-cwd-prefix --hidden --follow --exclude .git --exclude .cache --exclude .local/share --exclude .mozilla --exclude .cargo --exclude .npm --exclude GNS3 --exclude node_modules"
       export FZF_ALT_C_OPTS="--preview 'eza -T -L 2 --icons --color=always {}'"
     '';
   };
