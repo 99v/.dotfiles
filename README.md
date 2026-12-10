@@ -18,7 +18,8 @@
     │       ├── default.nix     # Точка входа хоста
     │       ├── boot.nix        # Ядро, загрузчик systemd-boot, ZRAM и earlyoom
     │       ├── hardware.nix    # Файловые системы и аппаратные модули
-    │       └── thinkpad.nix    # Питание, TLP/throttled, трекпоинт и LED-скрипты
+    │       ├── thinkpad.nix    # Питание, TLP/throttled и трекпоинт
+    │       └── scripts/        # ru-led-indicator.sh и watts-step.sh
     └── modules/
         ├── default.nix         # Агрегатор системных модулей
         ├── core/               # Базовая система
