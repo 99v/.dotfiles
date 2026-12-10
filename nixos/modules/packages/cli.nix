@@ -4,6 +4,7 @@
   environment.systemPackages = with pkgs; [
     fd
     jq
+    glow
     zsh-fzf-tab
     wget
     inetutils
@@ -70,6 +71,7 @@
     nix-output-monitor
     nix-tree
     jq
+    glow
     bat
     pv
     eza
