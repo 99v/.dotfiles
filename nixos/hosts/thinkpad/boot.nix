@@ -64,7 +64,7 @@
     enable = true;
     enableNotifications = true;
     freeMemThreshold = 3;
-    freeSwapThreshold = 55;
+    freeSwapThreshold = 20;
     extraArgs = [
       "-r"
       "1"
