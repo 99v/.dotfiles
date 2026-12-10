@@ -22,6 +22,17 @@
     };
 
     shellAliases = {
+      lg = "lazygit";
+      ls = "eza --icons --group-directories-first";
+      ll = "eza -la --icons --group-directories-first --git";
+      lt = "eza -T -L 2 --icons --group-directories-first";
+      cat = "bat --paging=never";
+      gs = "git status -sb";
+      gd = "git diff";
+      gp = "git push";
+      gl = "git log --oneline --graph --decorate -n 15";
+      nrs = "nh os switch -H thinkpad";
+      nrb = "nh os build -H thinkpad";
       ssh = "TERM=xterm-256color ssh";
     };
 
