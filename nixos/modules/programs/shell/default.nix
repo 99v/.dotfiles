@@ -34,8 +34,8 @@
     enable = true;
     interactiveOnly = true;
     settings = {
-      format = " $username$hostname$cmd_duration$directory$git_branch$git_status$nix_shell$line_break$character";
-      add_newline = true;
+      format = " $cmd_duration$line_break $username$hostname$directory$git_branch$git_status$nix_shell$line_break$character";
+      add_newline = false;
       scan_timeout = 10;
 
       directory = {
@@ -55,7 +55,7 @@
         conflicted = "!";
         ahead = "⇡";
         behind = "⇣";
-        diverged = "⇕";
+        diverged = "⇅";
         modified = "*";
         staged = "+";
         renamed = "»";
@@ -72,7 +72,7 @@
 
       cmd_duration = {
         min_time = 2000;
-        format = "[\\[$duration\\]]($style) ";
+        format = "[$duration]($style)\n";
         style = "bold yellow";
       };
 
