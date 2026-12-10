@@ -156,6 +156,8 @@
         local sys_prompt="$1"
         local user_content="$2"
         local temp="${"3:-0.2"}"
+        [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
+        trap 'pkill -USR1 -f thinkpad-led-daemon 2>/dev/null' RETURN INT TERM
         jq -n --arg sys "$sys_prompt" --arg usr "$user_content" '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: 0.2}' |
         curl -s http://127.0.0.1:8080/v1/chat/completions -H "Content-Type: application/json" -d @- |
         jq -r '.choices[0].message.content // .error.message // "Error: llama-server unavailable"'
@@ -186,24 +188,30 @@
       }
 
       _ai_cmd_widget() {
-              [ -z "$BUFFER" ] && return
-              local prompt="$BUFFER"
-              BUFFER="# генерирую команду..."
-              zle -R
-              local cmd=$(jq -n --arg content "$prompt" '{messages: [{role: "system", content: "Return ONLY a single valid Linux Zsh command. No markdown code blocks, no backticks, no explanations."}, {role: "user", content: $content}], temperature: 0.1}' |
-                curl -s http://127.0.0.1:8080/v1/chat/completions -H "Content-Type: application/json" -d @- |
-                jq -r '.choices[0].message.content // empty' | sed 's/^```[a-z]*//; s/```$//' | tr -d '
-      ')
-              if [ -n "$cmd" ]; then
-                BUFFER="$cmd"
-                CURSOR=''${#BUFFER}
-              else
-                BUFFER="$prompt"
-              fi
-              zle redisplay
-            }
-            zle -N _ai_cmd_widget
-            bindkey '^A' _ai_cmd_widget
+        [ -z "$BUFFER" ] && return
+        local prompt="$BUFFER"
+        BUFFER="# генерирую команду..."
+        zle -R
+        [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
+        local url="http://localhost:8080/v1/chat/completions"
+        local cmd=$(jq -n --arg content "$prompt" '{messages: [{role: "system", content: "Return ONLY a single valid Linux Zsh command. No markdown code blocks, no backticks, no explanations."}, {role: "user", content: $content}], temperature: 0.1}' |
+          curl -s "$url" -H "Content-Type: application/json" -d @- |
+          jq -r '.choices[0].message.content // empty | gsub("`"; "")' |
+          sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' |
+          head -n 1)
+        pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
+        if [ -n "$cmd" ]; then
+          BUFFER="$cmd"
+          CURSOR=''${#BUFFER}
+        else
+          BUFFER="$prompt"
+        fi
+        zle redisplay
+      }
+      zle -N _ai_cmd_widget
+      bindkey '^A' _ai_cmd_widget
+      _ai_bind() { bindkey '^A' _ai_cmd_widget; }
+      precmd_functions+=(_ai_bind)
     '';
   };
 
