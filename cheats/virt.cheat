@@ -1,0 +1,44 @@
+% podman, containers
+
+# Интерактивный вход в запущенный контейнер
+podman exec -it <container> /bin/sh
+
+# Удалить все остановленные контейнеры, неиспользуемые образы и сети
+podman system prune -af
+
+# Посмотреть логи контейнера в реальном времени (последние 100 строк)
+podman logs -f --tail 100 <container>
+
+# Проброс локальной папки в одноразовый контейнер с удалением после выхода
+podman run --rm -it -v "$PWD":/work -w /work <image> /bin/sh
+
+$ container: podman ps --format '{{.Names}}'
+$ image: podman images --format '{{.Repository}}:{{.Tag}}'
+
+% distrobox
+
+# Создать новый контейнер Distrobox (например, Arch или Ubuntu для софта)
+distrobox create --name <name> --image <distro_image>
+
+# Войти в контейнер Distrobox
+distrobox enter <box_name>
+
+# Экспортировать GUI-приложение из контейнера в меню хоста
+distrobox-export --app <app_name>
+
+$ box_name: distrobox list --no-color | awk -F'|' 'NR>1 {gsub(/ /, "", $2); print $2}'
+$ distro_image: echo -e "archlinux:latest\nubuntu:24.04\ndebian:stable-slim\nfedora:latest"
+
+% libvirt, virsh
+
+# Список всех виртуальных машин (включая выключенные)
+virsh --connect qemu:///system list --all
+
+# Запустить / мягко выключить / принудительно вырубить ВМ
+virsh --connect qemu:///system <vm_action> <vm_name>
+
+# Посмотреть IP-адреса и аренды DHCP виртуальной сети default
+virsh --connect qemu:///system net-dhcp-leases default
+
+$ vm_action: echo -e "start\nshutdown\ndestroy\nreboot"
+$ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'

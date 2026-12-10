@@ -1,0 +1,36 @@
+% search, ripgrep, fd
+
+# Найти текст во всех файлах (включая скрытые), игнорируя .git
+rg -uu --hidden --glob '!.git' "<pattern>"
+
+# Найти файлы больше указанного размера (например, +100M или +1G)
+fd --type f --size +<size>
+
+# Найти и удалить все файлы по маске (с предварительным просмотром)
+fd -H "<glob_pattern>" -X rm -iv
+
+$ size: echo -e "50M\n100M\n500M\n1G"
+
+% archives, tar, zstd
+
+# Распаковать любой tar-архив (.tar.gz, .tar.xz, .tar.zst) в текущую папку
+tar -xvf <archive>
+
+# Упаковать директорию в быстрый и компактный .tar.zst
+tar --zstd -cvf <dir_name>.tar.zst <dir_name>
+
+# Посмотреть содержимое архива без распаковки
+tar -tvf <archive>
+
+$ archive: fd -e tar -e gz -e xz -e zst -e tgz
+$ dir_name: fd --type d --max-depth 1
+
+% json, jq
+
+# Красиво отформатировать JSON и подсветить ключи
+jq '.' <json_file>
+
+# Вывести все ключи верхнего уровня JSON-объекта
+jq 'keys' <json_file>
+
+$ json_file: fd -e json

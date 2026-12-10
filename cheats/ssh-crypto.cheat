@@ -1,0 +1,21 @@
+% ssh, tunnels
+
+# Локальный проброс порта (доступ к удалённому сервису через localhost:<local_port>)
+ssh -N -L <local_port>:127.0.0.1:<remote_port> <user>@<host>
+
+# Динамический SOCKS5-прокси через SSH на локальный порт 1080
+ssh -N -D 1080 <user>@<host>
+
+# Сгенерировать современный Ed25519 SSH-ключ с комментарием
+ssh-keygen -t ed25519 -C "<comment>"
+
+# Скопировать публичный ключ на удалённый сервер
+ssh-copy-id -i ~/.ssh/id_ed25519.pub <user>@<host>
+
+% tls, openssl
+
+# Проверить срок действия и издателя SSL-сертификата сайта
+echo | openssl s_client -servername <domain> -connect <domain>:443 2>/dev/null | openssl x509 -noout -dates -issuer -subject
+
+# Сгенерировать случайный надёжный пароль/токен в base64 (32 байта)
+openssl rand -base64 32
