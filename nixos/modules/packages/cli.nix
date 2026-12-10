@@ -3,6 +3,7 @@
 {
   environment.systemPackages = with pkgs; [
     fd
+    jq
     zsh-fzf-tab
     wget
     inetutils

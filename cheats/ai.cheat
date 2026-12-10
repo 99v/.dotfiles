@@ -1,0 +1,27 @@
+% ai, llama, llm, zsh
+
+# Суммаризировать текущий git diff перед коммитом
+git diff | ais
+
+# Суммаризировать последние логи конкретного systemd-сервиса
+journalctl -u <service> -n 40 --no-pager | ais
+
+# Понять причину ошибки сборки NixOS (последние 30 строк)
+nixos-rebuild build --flake ./nixos#thinkpad 2>&1 | tail -n 30 | ais
+
+# Расшифровать вывод сетевых интерфейсов и VLAN-бриджей
+ip -d link show | ais
+
+# Получить краткое описание структуры репозитория и flake.nix
+{ echo "=== СТРУКТУРА ==="; find nixos -maxdepth 4 -not -path '*/.*'; echo "=== FLAKE ==="; cat nixos/flake.nix; } | ais
+
+# Пофайлово суммаризировать все Nix-модули проекта
+for f in nixos/flake.nix nixos/hosts/thinkpad/*.nix nixos/modules/**/*.nix; do echo "### $f"; head -n 60 "$f" | ais; done
+
+# Задать произвольный вопрос локальной LLM из консоли
+ais "<prompt>"
+
+# Сгенерировать команду прямо в строку ввода Zsh (набрать текст -> нажать Ctrl+O)
+echo "Напиши задачу словами в терминале и нажми Ctrl+O"
+
+$ service: systemctl list-units --type=service --state=running --no-legend | awk '{print $1}'

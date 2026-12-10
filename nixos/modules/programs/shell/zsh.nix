@@ -37,120 +37,173 @@
     };
 
     interactiveShellInit = ''
-          export STARSHIP_ASYNC="1"
+                export STARSHIP_ASYNC="1"
 
-          # 1. Принудительно включаем стандартный режим ввода (отключаем Vi-mode)
-          bindkey -e
+                # 1. Принудительно включаем стандартный режим ввода (отключаем Vi-mode)
+                bindkey -e
 
-          # 2. Убираем задержку ожидания Esc и отключаем одиночный Esc как префикс
-          KEYTIMEOUT=1
-          bindkey -s '\e' ""
+                # 2. Убираем задержку ожидания Esc и отключаем одиночный Esc как префикс
+                KEYTIMEOUT=1
+                bindkey -s '\e' ""
 
-          # Atuin продолжает записывать историю из Zsh в общую базу, но не перехватывает Ctrl+R
-          eval "$(atuin init zsh --disable-ctrl-r --disable-up-arrow)"
+                # Atuin продолжает записывать историю из Zsh в общую базу, но не перехватывает Ctrl+R
+                eval "$(atuin init zsh --disable-ctrl-r --disable-up-arrow)"
 
-          # Кастомный виджет fzf для Ctrl+R, берущий общую историю из Atuin (в цветах Fish)
-          atuin-fzf-history-widget() {
-            local selected
-            setopt localoptions noglobsubst noposixbuiltins pipefail no_aliases 2>/dev/null
+                # Кастомный виджет fzf для Ctrl+R, берущий общую историю из Atuin (в цветах Fish)
+                atuin-fzf-history-widget() {
+                  local selected
+                  setopt localoptions noglobsubst noposixbuiltins pipefail no_aliases 2>/dev/null
 
-                            selected=$(atuin search --reverse --format $'{time}\t{command}' |
-              awk -F'\t' '{
-                if ($1 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}/) next
-                cmd = $2
-                sub(/^[ \t]+/, "", cmd)
-                space = index(cmd, " ")
-                if (space > 0) {
-                  first = substr(cmd, 1, space - 1)
-                  rest  = substr(cmd, space)
+                                  selected=$(atuin search --reverse --format $'{time}\t{command}' |
+                    awk -F'\t' '{
+                      if ($1 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}/) next
+                      cmd = $2
+                      sub(/^[ \t]+/, "", cmd)
+                      space = index(cmd, " ")
+                      if (space > 0) {
+                        first = substr(cmd, 1, space - 1)
+                        rest  = substr(cmd, space)
 
-                  # Если команда начинается с sudo/doas/env — красим префикс в жёлтый, а саму команду в зелёный
-                  if (first == "sudo" || first == "doas" || first == "env") {
-                    sub(/^[ \t]+/, "", rest)
-                    sp2 = index(rest, " ")
-                    if (sp2 > 0) {
-                      real_cmd = substr(rest, 1, sp2 - 1)
-                      args = substr(rest, sp2)
-                      prefix = sprintf("\033[1;33m%s \033[1;32m%s\033[0;37m", first, real_cmd)
-                    } else {
-                      prefix = sprintf("\033[1;33m%s \033[1;32m%s\033[0m", first, rest)
-                      args = ""
-                    }
-                  } else {
-                    prefix = sprintf("\033[1;32m%s\033[0;37m", first)
-                    args = rest
-                  }
+                        # Если команда начинается с sudo/doas/env — красим префикс в жёлтый, а саму команду в зелёный
+                        if (first == "sudo" || first == "doas" || first == "env") {
+                          sub(/^[ \t]+/, "", rest)
+                          sp2 = index(rest, " ")
+                          if (sp2 > 0) {
+                            real_cmd = substr(rest, 1, sp2 - 1)
+                            args = substr(rest, sp2)
+                            prefix = sprintf("\033[1;33m%s \033[1;32m%s\033[0;37m", first, real_cmd)
+                          } else {
+                            prefix = sprintf("\033[1;33m%s \033[1;32m%s\033[0m", first, rest)
+                            args = ""
+                          }
+                        } else {
+                          prefix = sprintf("\033[1;32m%s\033[0;37m", first)
+                          args = rest
+                        }
 
-                  if (args != "") {
-                    # 1. Флаги (-s, --flag) голубым (cyan)
-                    gsub(/[[:space:]]--?[a-zA-Z0-9_-]+/, "\033[0;36m&\033[0;37m", args)
-                    # 2. Строки в кавычках жёлтым
-                    gsub(/"[^"]*"/, "\033[0;33m&\033[0;37m", args)
-                    gsub(/\047[^\047]*\047/, "\033[0;33m&\033[0;37m", args)
-                  }
+                        if (args != "") {
+                          # 1. Флаги (-s, --flag) голубым (cyan)
+                          gsub(/[[:space:]]--?[a-zA-Z0-9_-]+/, "\033[0;36m&\033[0;37m", args)
+                          # 2. Строки в кавычках жёлтым
+                          gsub(/"[^"]*"/, "\033[0;33m&\033[0;37m", args)
+                          gsub(/\047[^\047]*\047/, "\033[0;33m&\033[0;37m", args)
+                        }
 
-                  printf "\033[38;5;246m%s\033[0m  %s%s\033[0m\n", $1, prefix, args
-                } else {
-                  printf "\033[38;5;246m%s\033[0m  \033[1;32m%s\033[0m\n", $1, cmd
+                        printf "\033[38;5;246m%s\033[0m  %s%s\033[0m\n", $1, prefix, args
+                      } else {
+                        printf "\033[38;5;246m%s\033[0m  \033[1;32m%s\033[0m\n", $1, cmd
+                      }
+                    }' |
+                    FZF_DEFAULT_OPTS="--ansi --height ''${FZF_TMUX_HEIGHT:-40%} $FZF_DEFAULT_OPTS --scheme=history --tiebreak=index --bind=ctrl-r:toggle-sort $FZF_CTRL_R_OPTS --query=''${(qqq)LBUFFER} +m" $(__fzfcmd))
+                  local ret=$?
+                  if [ -n "$selected" ]; then
+                    # Отрезаем дату и время в начале строки (первые 21 символ) и вставляем чистую команду
+                    LBUFFER="''${selected:21}"
+                  fi
+                  zle reset-prompt
+                  return $ret
                 }
-              }' |
-              FZF_DEFAULT_OPTS="--ansi --height ''${FZF_TMUX_HEIGHT:-40%} $FZF_DEFAULT_OPTS --scheme=history --tiebreak=index --bind=ctrl-r:toggle-sort $FZF_CTRL_R_OPTS --query=''${(qqq)LBUFFER} +m" $(__fzfcmd))
-            local ret=$?
-            if [ -n "$selected" ]; then
-              # Отрезаем дату и время в начале строки (первые 21 символ) и вставляем чистую команду
-              LBUFFER="''${selected:21}"
-            fi
-            zle reset-prompt
-            return $ret
-          }
-          zle -N atuin-fzf-history-widget
+                zle -N atuin-fzf-history-widget
 
-          # Привязываем виджет и клавиши навигации после инициализации fzf
-          _atuin_fzf_late_bind() {
-            bindkey '^r' atuin-fzf-history-widget
-            bindkey '^[OH' beginning-of-line
-            bindkey '^[OF' end-of-line
-            bindkey '^[[H' beginning-of-line
-            bindkey '^[[F' end-of-line
-            bindkey '^[[3~' delete-char
-            bindkey '^[[5~' history-beginning-search-backward
-            bindkey '^[[6~' history-beginning-search-forward
-            precmd_functions=(''${precmd_functions:#_atuin_fzf_late_bind})
-          }
-          precmd_functions+=(_atuin_fzf_late_bind)
+                # Привязываем виджет и клавиши навигации после инициализации fzf
+                _atuin_fzf_late_bind() {
+                  bindkey '^r' atuin-fzf-history-widget
+                  bindkey '^[OH' beginning-of-line
+                  bindkey '^[OF' end-of-line
+                  bindkey '^[[H' beginning-of-line
+                  bindkey '^[[F' end-of-line
+                  bindkey '^[[3~' delete-char
+                  bindkey '^[[5~' history-beginning-search-backward
+                  bindkey '^[[6~' history-beginning-search-forward
+                  precmd_functions=(''${precmd_functions:#_atuin_fzf_late_bind})
+                }
+                precmd_functions+=(_atuin_fzf_late_bind)
 
-          # 1. Включаем интерактивное меню выбора при нажатии Tab (как в Fish)
-          zstyle ':completion:*' menu select
-          zmodload zsh/complist
+                # 1. Включаем интерактивное меню выбора при нажатии Tab (как в Fish)
+                zstyle ':completion:*' menu select
+                zmodload zsh/complist
 
-          # 2. Показывать подсказки и описания для команд/флагов, и группировать их
-          zstyle ':completion:*' verbose yes
-          zstyle ':completion:*:descriptions' format '[%d]'
-          zstyle ':completion:*' group-name ""
+                # 2. Показывать подсказки и описания для команд/флагов, и группировать их
+                zstyle ':completion:*' verbose yes
+                zstyle ':completion:*:descriptions' format '[%d]'
+                zstyle ':completion:*' group-name ""
 
-          # 3. Умный поиск без учёта регистра при дополнении (например, down -> Downloads)
-          zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
+                # 3. Умный поиск без учёта регистра при дополнении (например, down -> Downloads)
+                zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
 
-          # 4. Разрешаем Tab открывать меню дополнения даже в пустой строке (вместо вставки отступа)
-          zstyle ':completion:*' insert-tab false
+                # 4. Разрешаем Tab открывать меню дополнения даже в пустой строке (вместо вставки отступа)
+                zstyle ':completion:*' insert-tab false
 
-            # Load fzf-tab (must come after compinit, before syntax-highlighting/autosuggestions)
-      source ${pkgs.zsh-fzf-tab}/share/fzf-tab/fzf-tab.plugin.zsh
+                  # Load fzf-tab (must come after compinit, before syntax-highlighting/autosuggestions)
+            source ${pkgs.zsh-fzf-tab}/share/fzf-tab/fzf-tab.plugin.zsh
 
-      # Use your Gruvbox FZF_DEFAULT_OPTS inside fzf-tab
-      zstyle ':fzf-tab:*' use-fzf-default-opts yes
+            # Use your Gruvbox FZF_DEFAULT_OPTS inside fzf-tab
+            zstyle ':fzf-tab:*' use-fzf-default-opts yes
 
-      # Disable default zsh menu sort when using git checkout
-      zstyle ':completion:*:git-checkout:*' sort false
+            # Disable default zsh menu sort when using git checkout
+            zstyle ':completion:*:git-checkout:*' sort false
 
-      # Live previews when tab-completing cd, nvim, cat, etc.
-      zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
-      zstyle ':fzf-tab:complete:(nvim|vim|cat|bat):*' fzf-preview 'bat -n --color=always --line-range :200 $realpath 2>/dev/null || eza -1 --color=always $realpath'
+            # Live previews when tab-completing cd, nvim, cat, etc.
+            zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
+            zstyle ':fzf-tab:complete:(nvim|vim|cat|bat):*' fzf-preview 'bat -n --color=always --line-range :200 $realpath 2>/dev/null || eza -1 --color=always $realpath'
 
-    
-      export NH_FLAKE="$HOME/.dotfiles/nixos"
-      export NAVI_PATH="$HOME/.dotfiles/cheats"
-      eval "$(${pkgs.navi}/bin/navi widget zsh)"
+          
+            export NH_FLAKE="$HOME/.dotfiles/nixos"
+            export NAVI_PATH="$HOME/.dotfiles/cheats"
+            eval "$(${pkgs.navi}/bin/navi widget zsh)"
+            # Локальный AI помощник (llama-server :8080)
+      _ai_query() {
+        local sys_prompt="$1"
+        local user_content="$2"
+        local temp="${"3:-0.2"}"
+        jq -n --arg sys "$sys_prompt" --arg usr "$user_content" '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: 0.2}' |
+        curl -s http://127.0.0.1:8080/v1/chat/completions -H "Content-Type: application/json" -d @- |
+        jq -r '.choices[0].message.content // .error.message // "Error: llama-server unavailable"'
+      }
+
+      ais() {
+        local pipe_data=""
+        [ ! -t 0 ] && pipe_data=$(cat)
+        local prompt="$*"
+        [ -z "$pipe_data" ] && [ -z "$prompt" ] && return 1
+        local full="$prompt"
+        [ -n "$pipe_data" ] && full="$(printf "%s
+
+%s" "$prompt" "$pipe_data")"
+        _ai_query "Be concise and direct. Summarize the provided text, logs, or command output using clear technical English." "$full" 0.2
+      }
+
+      ai() {
+        local pipe_data=""
+        [ ! -t 0 ] && pipe_data=$(cat)
+        local prompt="$*"
+        [ -z "$pipe_data" ] && [ -z "$prompt" ] && return 1
+        local full="$prompt"
+        [ -n "$pipe_data" ] && full="$(printf "%s
+
+%s" "$prompt" "$pipe_data")"
+        _ai_query "You are an experienced Linux, NixOS, and network engineer. Provide clear, structured, and accurate technical answers in English." "$full" 0.4
+      }
+
+      _ai_cmd_widget() {
+              [ -z "$BUFFER" ] && return
+              local prompt="$BUFFER"
+              BUFFER="# генерирую команду..."
+              zle -R
+              local cmd=$(jq -n --arg content "$prompt" '{messages: [{role: "system", content: "Return ONLY a single valid Linux Zsh command. No markdown code blocks, no backticks, no explanations."}, {role: "user", content: $content}], temperature: 0.1}' |
+                curl -s http://127.0.0.1:8080/v1/chat/completions -H "Content-Type: application/json" -d @- |
+                jq -r '.choices[0].message.content // empty' | sed 's/^```[a-z]*//; s/```$//' | tr -d '
+      ')
+              if [ -n "$cmd" ]; then
+                BUFFER="$cmd"
+                CURSOR=''${#BUFFER}
+              else
+                BUFFER="$prompt"
+              fi
+              zle redisplay
+            }
+            zle -N _ai_cmd_widget
+            bindkey '^A' _ai_cmd_widget
     '';
   };
 
