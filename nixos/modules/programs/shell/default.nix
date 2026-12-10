@@ -105,6 +105,11 @@
 
   environment.variables = {
     FZF_DEFAULT_OPTS = "--color=bg+:#32302f,fg+:#d4be98,hl:#d8a657,hl+:#ea6962,pointer:#ea6962,info:#928374,prompt:#a9b665,marker:#a9b665";
+    FZF_DEFAULT_COMMAND = "fd --type f --strip-cwd-prefix --hidden --follow --exclude .git --exclude .cache";
+    FZF_CTRL_T_COMMAND = "fd --strip-cwd-prefix --hidden --follow --exclude .git --exclude .cache --exclude .local/share/Trash --exclude '*.tmp'";
+    FZF_CTRL_T_OPTS = "--preview 'bat -n --color=always --line-range :200 {} 2>/dev/null || eza -1 --icons --color=always {}'";
+    FZF_ALT_C_COMMAND = "fd --type d --strip-cwd-prefix --hidden --follow --exclude .git --exclude .cache";
+    FZF_ALT_C_OPTS = "--preview 'eza -T -L 2 --icons --color=always {}'";
   };
 
   programs.atuin = {
@@ -116,6 +121,11 @@
       update_check = false;
       search_mode = "fuzzy";
       filter_mode = "global";
+      history_filter = [
+        "(?s).*\\n.*"
+        "^#"
+        "^python3 -c"
+      ];
     };
   };
 
