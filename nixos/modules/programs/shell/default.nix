@@ -40,7 +40,7 @@
     enable = true;
     interactiveOnly = true;
     settings = {
-      format = " $username$hostname$directory$git_branch$git_status$nix_shell$line_break$character";
+      format = " $username$hostname$directory$git_branch$git_status$nix_shell$cmd_duration$line_break$character";
       add_newline = true;
       scan_timeout = 10;
 
@@ -74,6 +74,12 @@
         symbol = "❄️ ";
         format = "[$symbol]($style)";
         style = "bold blue";
+      };
+
+      cmd_duration = {
+        min_time = 2000;
+        format = "took [$duration]($style) ";
+        style = "bold yellow";
       };
 
       username = {
