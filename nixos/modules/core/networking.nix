@@ -4,20 +4,48 @@
   networking = {
     hostName = "system";
     useNetworkd = true;
-    networkmanager.enable = false;
     dhcpcd.enable = false;
-    firewall.enable = true;
+    firewall = {
+      enable = true;
+      trustedInterfaces = [
+        "br+"
+        "tap+"
+        "veth+"
+        "virbr+"
+      ];
+    };
     nftables.enable = true;
     wireless.iwd = {
       enable = true;
       settings = {
-        General = {
-          EnableNetworkConfiguration = true;
-          NameResolvingService = "systemd";
-        };
+        General.EnableNetworkConfiguration = false;
         Settings.AutoConnect = true;
-        Network.RoutePriorityOffset = 300;
       };
+    };
+  };
+
+  systemd.network.networks = {
+    "10-unmanaged-labs" = {
+      matchConfig.Name = "br* tap* veth* virbr*";
+      linkConfig.Unmanaged = "yes";
+    };
+    "20-wireless" = {
+      matchConfig.Type = "wlan";
+      networkConfig = {
+        DHCP = "yes";
+        IPv6AcceptRA = true;
+      };
+      dhcpV4Config.RouteMetric = 300;
+      ipv6AcceptRAConfig.RouteMetric = 300;
+    };
+    "30-wired" = {
+      matchConfig.Type = "ether";
+      networkConfig = {
+        DHCP = "yes";
+        IPv6AcceptRA = true;
+      };
+      dhcpV4Config.RouteMetric = 100;
+      ipv6AcceptRAConfig.RouteMetric = 100;
     };
   };
 
