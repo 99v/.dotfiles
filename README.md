@@ -1,73 +1,76 @@
-# .dotfiles (NixOS)
+# NixOS Dotfiles (ThinkPad)
 
-Модульная конфигурация **NixOS (Flakes)** для ноутбука ThinkPad, построенная с использованием [Lix](https://lix.systems), [Nixvim](https://github.com) и Wayland-окружения (Sway / Niri / Hyprland).
-
-## Структура репозитория
+## Архитектура репозитория
 
 ```text
 .dotfiles/
-├── cheats/                  # Интерактивные шпаргалки для navi
-│   ├── git.cheat
-│   ├── nixos.cheat
-│   └── system.cheat
+├── cheats/                     # Интерактивные шпаргалки (navi)
+│   ├── git.cheat               # Ветки, origin, stash и откаты
+│   ├── net.cheat               # nftables, ss, tcpdump, termshark, iperf3
+│   ├── nixos.cheat             # Сборка, обновление флейка, поиск пакетов и gc
+│   ├── system.cheat            # networkctl, iwctl, kanata, логи и питание
+│   └── virt.cheat              # Podman, Distrobox и Libvirt/virsh
 └── nixos/
-    ├── flake.nix            # Точка входа Flake и внешние зависимости
-    ├── flake.lock           # Зафиксированные ревизии входов
+    ├── flake.nix               # Входы (nixpkgs, nixvim, kanata, etc.) и outputs
+    ├── flake.lock              # Зафиксированные версии зависимостей
     ├── hosts/
-    │   └── thinkpad/        # Конфигурация конкретного хоста
-    │       ├── default.nix  # Профиль хоста и включение фича-модулей
-    │       ├── boot.nix     # Загрузчик systemd-boot, ZRAM, swapfile, earlyoom
-    │       ├── hardware.nix # Разметка дисков и базовые модули ядра
-    │       └── thinkpad.nix # TLP, undervolt, thinkfan, i915, Bluetooth, libinput
+    │   └── thinkpad/           # Конфигурация конкретного железа
+    │       ├── default.nix     # Точка входа хоста
+    │       ├── boot.nix        # Ядро, загрузчик systemd-boot, ZRAM и earlyoom
+    │       ├── hardware.nix    # Файловые системы и аппаратные модули
+    │       └── thinkpad.nix    # Питание, TLP/throttled, трекпоинт и LED-скрипты
     └── modules/
-        ├── default.nix      # Агрегатор всех системных модулей
-        ├── core/            # Базовая система
-        │   ├── locale.nix   # Часовой пояс, раскладка и локали
-        │   ├── networking.nix # systemd-networkd, iwd, nftables firewall, SSH
-        │   ├── nix.nix      # Настройки Lix/Nix, оверлеи и nix-ld
-        │   └── users.nix    # Пользователь, группы и правила sudo
-        ├── desktop/         # Графика и мультимедиа
-        │   ├── audio.nix    # PipeWire (low-latency + JACK), MPD + FIFO
-        │   ├── fonts.nix    # Шрифты (Nerd Fonts, bitmap) и fontconfig
-        │   └── wayland.nix  # Композиторы, XDG Portals, курсоры, autologin
-        ├── packages/        # Списки пакетов по назначению
-        │   ├── cli.nix      # Консольные утилиты (yazi, zellij, btop, nh, navi и др.)
-        │   ├── dev.nix      # Инструменты разработки, LSP и форматтеры
-        │   └── gui.nix      # Графические приложения, браузеры, медиа и CAD
-        └── programs/        # Настроенные программы и сервисы
-            ├── kanata/      # Переназначение клавиш на уровне ввода (Home Row / слои)
-            │   ├── default.nix
-            │   └── kanata.kbd
-            ├── net-lab.nix  # Сетевая лаборатория (GNS3, Dynamips, VPCS, Wireshark)
-            ├── nixvim.nix   # Декларативный Neovim (Catppuccin, LSP, Telescope, Oil, Flash)
-            ├── shell/       # Оболочки и окружение терминала
-            │   ├── default.nix # Bash, Starship, Atuin, fzf
-            │   └── zsh.nix  # Zsh, fzf-tab, подсветка синтаксиса, виджеты истории
-            └── virtualization.nix # Libvirt/KVM, virt-manager, Podman, Distrobox
+        ├── default.nix         # Агрегатор системных модулей
+        ├── core/               # Базовая система
+        │   ├── locale.nix      # Локаль, раскладки и часовой пояс
+        │   ├── networking.nix  # systemd-networkd, iwd, resolved, nftables
+        │   ├── nix.nix         # Настройки Nix/Lix, оверлеи и nix-ld
+        │   └── users.nix       # Пользователь и точечные правила sudo NOPASSWD
+        ├── desktop/            # Графическая подсистема
+        │   ├── audio.nix       # PipeWire и MPD (прямой вывод ALSA)
+        │   ├── fonts.nix       # Системные, моноширинные и растровые шрифты
+        │   └── wayland.nix     # Sway, Hyprland, Niri, XDG-порталы и курсоры
+        ├── packages/           # Наборы пакетов по назначению
+        │   ├── cli.nix         # Современные CLI-утилиты (eza, bat, fd, rg, etc.)
+        │   ├── dev.nix         # Инструменты разработки и Python-окружение
+        │   └── gui.nix         # Графические приложения и утилиты Wayland
+        └── programs/           # Декларативная настройка программ
+            ├── kanata/         # Ремаппинг клавиатуры на уровне evdev
+            ├── shell/          # Zsh, Bash, Starship, Atuin, fzf и navi
+            ├── net-lab.nix     # Сетевые лаборатории (GNS3, Wireshark, tcpdump)
+            ├── nixvim.nix      # Neovim на базе NixVim (LSP, Telescope, Treesitter)
+            └── virtualization.nix # Libvirt/KVM, Podman и Distrobox
 ```
 
-## Ключевые особенности
+## Команды управления (`nh` / `nix`)
 
-* **Ядро и пакетный менеджер:** Используется альтернативная реализация `Lix` и актуальное ядро `linuxPackages_latest`.
-* **Оптимизация ThinkPad:** Настроены профили энергосбережения `TLP`, андервольтинг CPU/GPU, управление кулером через `thinkfan` (`tpacpi`), глубокий сон (`mem_sleep_default=deep`), а также связка `zram` + `swapfile` под контролем `earlyoom`.
-* **Сеть и лаборатория:** Сетевой стек работает без NetworkManager на связке `systemd-networkd` + `iwd` + `systemd-resolved` и фаерволе `nftables`. Модуль `netLab` разворачивает сервер `GNS3` и настраивает `Wireshark` для захвата трафика без прав `root`.
-* **Терминал и клавиатура:** Низкоуровневый ремаппинг клавиатуры через `kanata` (слои навигации и numpad), интерактивная история команд `atuin` + `fzf` в Zsh и шпаргалки `navi` по `Ctrl+G`.
-
-## Основные команды
+Переменная `NH_FLAKE="$HOME/.dotfiles/nixos"` экспортирована в Zsh, поэтому путь к флейку указывать не требуется:
 
 ```bash
-# Применить конфигурацию (через nh с прогресс-баром nom)
+# Применить конфигурацию системы
 nh os switch -H thinkpad
 
-# Применить конфигурацию с выводом объёмов загрузки
-nh os switch -H thinkpad --no-nom
+# Собрать конфигурацию без активации (тестовая сборка)
+nh os build -H thinkpad
 
-# Обновить зависимости (flake.lock) и пересобрать систему
+# Обновить все входы flake.lock и пересобрать систему
 nh os switch --update -H thinkpad
 
-# Очистить старые поколения и мусор в /nix/store (оставить последние 3)
-nh clean all --keep 3 --keep-since 7d
+# Обновить только один конкретный input в flake.lock (например, nixpkgs или nixvim)
+nix flake update nixpkgs --flake ~/.dotfiles/nixos
 
-# Проверить граф зависимостей текущей системы
-nix-tree /run/current-system
+# Развёртывание на чистой системе (без установленного nh)
+sudo nixos-rebuild switch --flake ~/.dotfiles/nixos#thinkpad
+
+# Проверить синтаксис и оценку флейка без сборки
+nix flake check ~/.dotfiles/nixos --no-build
+
+# Посмотреть список всех поколений системы
+nh os info
+
+# Сравнить изменения пакетов между текущей системой и тестовой сборкой (result)
+nvd diff /run/current-system result
+
+# Очистить старые поколения (оставить последние 3) и запустить сборку мусора
+nh clean all --keep 3
 ```
