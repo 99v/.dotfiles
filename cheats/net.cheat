@@ -1,0 +1,21 @@
+% net, firewall, lab, debug
+
+# Посмотреть активные правила фаервола nftables
+sudo nft list ruleset
+
+# Показать все открытые порты и слушающие процессы
+sudo ss -tulpn
+
+# Захват трафика на интерфейсе в реальном времени (tcpdump)
+sudo tcpdump -i <iface> -nn -v
+
+# Запустить TUI-анализатор трафика (termshark)
+termshark -i <iface>
+
+# Проверить маршрутизацию и потери пакетов до хоста (mtr)
+mtr <host>
+
+# Замер скорости канала (клиент iperf3)
+iperf3 -c <host>
+
+$ iface: ip -o link show | awk -F': ' '{print $2}'
