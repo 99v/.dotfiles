@@ -39,7 +39,7 @@
             ├── kanata/         # Ремаппинг клавиатуры на уровне evdev
             ├── shell/          # Zsh, Bash, Starship, Atuin, fzf и navi
             ├── net-lab.nix     # Сетевые лаборатории (GNS3, Wireshark, tcpdump)
-            ├── nixvim.nix      # Neovim на базе NixVim (LSP, Telescope, Treesitter)
+            ├── nixvim/             # Neovim (default, plugins, lsp, keymaps)
             └── virtualization.nix # Libvirt/KVM, Podman и Distrobox
 ```
 
