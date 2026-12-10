@@ -11,6 +11,7 @@
     ./desktop/fonts.nix
     ./programs/shell
     ./programs/nixvim
+    ./programs/ai.nix
     ./programs/kanata
     ./programs/virtualization.nix
     ./programs/net-lab.nix

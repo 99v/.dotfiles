@@ -139,34 +139,5 @@
         };
       };
 
-    codecompanion = {
-      enable = true;
-      settings = {
-        adapters = {
-          http = {
-            llama = {
-              __raw = ''
-                function()
-                  return require("codecompanion.adapters").extend("openai_compatible", {
-                    env = {
-                      url = "http://127.0.0.1:8080",
-                      api_key = "sk-local",
-                      chat_url = "/v1/chat/completions",
-                    },
-                    schema = {
-                      model = { default = "qwen2.5-coder-3b" },
-                    },
-                  })
-                end
-              '';
-            };
-          };
-        };
-        interactions = {
-          chat = { adapter = "llama"; };
-          inline = { adapter = "llama"; };
-        };
-      };
-    };
   };
 }

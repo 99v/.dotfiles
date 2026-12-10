@@ -84,23 +84,5 @@
         options.desc = "Flash Treesitter";
       }
 
-    {
-      mode = [ "n" "v" ];
-      key = "<leader>aa";
-      action = "<cmd>CodeCompanionChat Toggle<CR>";
-      options.desc = "AI: Toggle Chat";
-    }
-    {
-      mode = "v";
-      key = "<leader>as";
-      action = ":CodeCompanion Summarize the selected text or code concisely<CR>";
-      options.desc = "AI: Summarize selection";
-    }
-    {
-      mode = "v";
-      key = "<leader>ae";
-      action = ":CodeCompanion Explain what this code or config does<CR>";
-      options.desc = "AI: Explain selection";
-    }
   ];
 }

@@ -40,16 +40,4 @@
     };
   };
 
-  programs.nixvim.autoCmd = [
-    {
-      event = "User";
-      pattern = "CodeCompanionRequestStarted";
-      command = "silent !sh -c '[ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led'";
-    }
-    {
-      event = "User";
-      pattern = "CodeCompanionRequestFinished";
-      command = "silent !pkill -USR1 -f thinkpad-led-daemon 2>/dev/null || true";
-    }
-  ];
 }

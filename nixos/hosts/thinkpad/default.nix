@@ -14,5 +14,5 @@
   };
 
   system.stateVersion = "25.11";
+  mySystem.ai.enable = true;
 }
-

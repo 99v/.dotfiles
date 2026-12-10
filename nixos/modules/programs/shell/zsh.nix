@@ -190,7 +190,16 @@
       _ai_cmd_widget() {
         [ -z "$BUFFER" ] && return
         local prompt="$BUFFER"
-        BUFFER="# генерирую команду..."
+        local phrases=(
+          "thinking hard..."
+          "cooking up a command..."
+          "parsing flags..."
+          "brewing bash magic..."
+          "consulting the man pages..."
+          "wiring pipes..."
+          "crunching tokens..."
+        )
+        BUFFER="# ''${phrases[$((RANDOM % ''${#phrases[@]} + 1))]}" 
         zle -R
         [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
         local url="http://localhost:8080/v1/chat/completions"
