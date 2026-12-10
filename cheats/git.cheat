@@ -19,3 +19,8 @@ $ branch: git branch --format='%(refname:short)'
 
 # Интерактивный выбор изменённых файлов через fzf с diff/bat предпросмотром
 git status -s | awk '{print $2}' | fzf -m --preview 'git diff --color=always {} 2>/dev/null || bat --color=always {}'
+
+# Commit using Conventional Commits with interactive type selection
+git commit -m "<cc_type>(<scope>): <description>"
+
+$ cc_type: printf "feat\tNew feature, module, package, or keybind\nfix\tBug fix, typo, or broken behavior\nrefactor\tCode restructuring without changing behavior\nstyle\tFormatting, colors, prompt layout, or theme tweaks\nchore\tMaintenance: dead code cleanup, flake.lock updates\ndocs\tDocumentation only (README.md, AI.md, cheats/)\nperf\tPerformance, RAM usage, or thermal optimization\n" | awk -F'\t' '{printf "%-10s | %s\n", $1, $2}' --- --column 1 --delimiter '\s*\|'
