@@ -10,7 +10,7 @@
     ./desktop/audio.nix
     ./desktop/fonts.nix
     ./programs/shell
-    ./programs/nixvim.nix
+    ./programs/nixvim
     ./programs/kanata
     ./programs/virtualization.nix
     ./programs/net-lab.nix
