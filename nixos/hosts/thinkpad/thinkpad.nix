@@ -137,14 +137,23 @@
     "z /proc/acpi/ibm/led 0664 root users -"
   ];
 
+  systemd.services.thinkpad-led-resume = {
+    description = "Restore ThinkPad LED permissions and resync layout after sleep";
+    after = [ "sleep.target" ];
+    wantedBy = [ "sleep.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.bash}/bin/bash -c 'chgrp users /proc/acpi/ibm/led; chmod 0664 /proc/acpi/ibm/led; pkill -USR1 -f ru-led-indicator.py || true'";
+    };
+  };
+
   systemd.user.services.ru-led-indicator = {
     description = "Sync ThinkPad power LED with Russian layout and periodic low battery pulse";
     wantedBy = [ "default.target" ];
-    path = [ pkgs.sway pkgs.jq pkgs.coreutils ];
     serviceConfig = {
       Restart = "always";
       RestartSec = 2;
-      ExecStart = "${pkgs.dash}/bin/dash ${pkgs.writeText "ru-led-indicator.sh" (builtins.readFile ./scripts/ru-led-indicator.sh)}";
+      ExecStart = "${pkgs.python3.withPackages (ps: [ ps.i3ipc ])}/bin/python3 ${./scripts/ru-led-indicator.py}";
     };
   };
 
