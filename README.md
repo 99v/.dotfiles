@@ -7,7 +7,9 @@
 ```text
 .dotfiles/
 ├── cheats/                  # Интерактивные шпаргалки для navi
-│   └── nixos.cheat
+│   ├── git.cheat
+│   ├── nixos.cheat
+│   └── system.cheat
 └── nixos/
     ├── flake.nix            # Точка входа Flake и внешние зависимости
     ├── flake.lock           # Зафиксированные ревизии входов
@@ -55,10 +57,10 @@
 
 ```bash
 # Применить конфигурацию (через nh с прогресс-баром nom)
-nh os switch ~/.dotfiles/nixos -H thinkpad
+nh os switch -H thinkpad
 
 # Применить конфигурацию с выводом объёмов загрузки
-nh os switch ~/.dotfiles/nixos -H thinkpad --no-nom
+nh os switch -H thinkpad --no-nom
 
 # Обновить зависимости (flake.lock) и пересобрать систему
 nh os switch --update -H thinkpad
