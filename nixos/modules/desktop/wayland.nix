@@ -53,9 +53,5 @@
     udisks2.enable = true;
     gvfs.enable = true;
     getty.autologinUser = "user";
-    logind.settings.Login = {
-      HandleLidSwitch = "ignore";
-      HandleLidSwitchDocked = "ignore";
-    };
   };
 }

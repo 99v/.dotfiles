@@ -24,8 +24,6 @@
     '';
   };
 
-  programs.nix-ld.enable = true;
-
   programs.bash.completion.enable = true;
   #  programs.bash.promptInit = ''
   #    PS1='\n \[\e[1;34m\]\w/\[\e[0m\]\n\[\e[$(if [ $UID -eq 0 ]; then echo "1;31"; else echo "1;32"; fi)m\] \$ \[\e[0m\]'

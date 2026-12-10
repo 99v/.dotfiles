@@ -188,8 +188,6 @@
       { mode = "n"; key = "<C-j>"; action = "<C-w>j"; options.desc = "Окно вниз"; }
       { mode = "n"; key = "<C-k>"; action = "<C-w>k"; options.desc = "Окно вверх"; }
       { mode = "n"; key = "<C-l>"; action = "<C-w>l"; options.desc = "Окно вправо"; }
-      { mode = "n"; key = "<leader>fb"; action = "<cmd>Telescope buffers<CR>"; options.desc = "Открытые буферы"; }
-      { mode = "n"; key = "<leader>bd"; action = "<cmd>bdelete<CR>"; options.desc = "Закрыть буфер"; }
       { mode = "n"; key = "gd"; action = "<cmd>lua vim.lsp.buf.definition()<CR>"; options.desc = "Перейти к определению"; }
       { mode = "n"; key = "K"; action = "<cmd>lua vim.lsp.buf.hover()<CR>"; options.desc = "Документация символа"; }
       { mode = "n"; key = "<leader>ca"; action = "<cmd>lua vim.lsp.buf.code_action()<CR>"; options.desc = "Code Action"; }
