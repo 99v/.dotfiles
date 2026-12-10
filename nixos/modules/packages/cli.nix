@@ -62,7 +62,6 @@
     translate-shell
     espeak-ng
     nh
-    python312
     navi
     bluetui
     bluetuith

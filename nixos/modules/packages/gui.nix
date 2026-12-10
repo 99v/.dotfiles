@@ -90,7 +90,6 @@
     clinfo
     vulkan-tools
     stress-ng
-    libinput
 
     # Кастомные флейк-пакеты
     inputs.vortix.packages.${pkgs.stdenv.hostPlatform.system}.default

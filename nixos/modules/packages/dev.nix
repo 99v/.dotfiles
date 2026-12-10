@@ -15,6 +15,6 @@
     pkg-config
     linuxHeaders
     lazygit
-    python312Packages.pillow
+    (python312.withPackages (ps: [ ps.pillow ]))
   ];
 }
