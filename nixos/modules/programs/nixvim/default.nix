@@ -1,3 +1,4 @@
+# NixVim entry point: core options, leader key, and colorscheme
 { pkgs, ... }:
 {
   imports = [

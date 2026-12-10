@@ -1,3 +1,4 @@
+# Neovim plugins, UI components, and completion settings
 { ... }:
 {
   programs.nixvim.plugins = {

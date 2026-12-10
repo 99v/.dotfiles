@@ -1,3 +1,4 @@
+# Language Server Protocol (LSP) servers configuration
 { ... }:
 {
   programs.nixvim.plugins.lsp = {
