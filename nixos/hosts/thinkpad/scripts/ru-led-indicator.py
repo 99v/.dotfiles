@@ -9,6 +9,14 @@ LED_PATH = "/proc/acpi/ibm/led"
 last_state = None
 lock = threading.Lock()
 
+def find_sway_socket() -> str:
+    uid = os.getuid()
+    while True:
+        socks = sorted(glob.glob(f"/run/user/{uid}/sway-ipc.*.sock"), key=os.path.getmtime, reverse=True)
+        for s in socks:
+            if os.path.exists(s):
+                return s
+        time.sleep(1)
 
 def set_led(state: str, force: bool = False) -> None:
     global last_state
@@ -22,20 +30,18 @@ def set_led(state: str, force: bool = False) -> None:
         except OSError:
             pass
 
-
 def sync_layout(i3: i3ipc.Connection, force: bool = False) -> None:
     try:
         inputs = i3.get_inputs()
     except Exception:
         return
     is_ru = any(
-        inp.type == "keyboard"
-        and "hda intel" not in (inp.name or "").lower()
-        and "russian" in (getattr(inp, "xkb_active_layout_name", "") or "").lower()
+        inp.ipc_data.get("type") == "keyboard"
+        and "hda intel" not in inp.ipc_data.get("name", "").lower()
+        and "russian" in inp.ipc_data.get("xkb_active_layout_name", "").lower()
         for inp in inputs
     )
     set_led("0 on" if is_ru else "0 off", force=force)
-
 
 def battery_loop(i3: i3ipc.Connection) -> None:
     while True:
@@ -57,11 +63,11 @@ def battery_loop(i3: i3ipc.Connection) -> None:
             time.sleep(1.5)
             sync_layout(i3, force=True)
 
-
 def main() -> None:
     while True:
         try:
-            i3 = i3ipc.Connection()
+            sock = find_sway_socket()
+            i3 = i3ipc.Connection(socket_path=sock)
             break
         except Exception:
             time.sleep(1)
@@ -77,7 +83,6 @@ def main() -> None:
 
     i3.on(i3ipc.Event.INPUT, on_input)
     i3.main()
-
 
 if __name__ == "__main__":
     main()

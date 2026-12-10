@@ -143,7 +143,7 @@
     wantedBy = [ "sleep.target" ];
     serviceConfig = {
       Type = "oneshot";
-      ExecStart = "${pkgs.bash}/bin/bash -c 'chgrp users /proc/acpi/ibm/led; chmod 0664 /proc/acpi/ibm/led; pkill -USR1 -f ru-led-indicator.py || true'";
+      ExecStart = "${pkgs.bash}/bin/bash -c 'chgrp users /proc/acpi/ibm/led; chmod 0664 /proc/acpi/ibm/led; ${pkgs.procps}/bin/pkill -USR1 -f ru-led-indicator.py || true'";
     };
   };
 
