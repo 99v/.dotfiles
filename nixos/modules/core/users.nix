@@ -23,10 +23,6 @@
           options = [ "NOPASSWD" ];
         }
         {
-          command = "/run/current-system/sw/bin/tee /proc/acpi/ibm/led";
-          options = [ "NOPASSWD" ];
-        }
-        {
           command = "/run/current-system/sw/bin/btop";
           options = [
             "NOPASSWD"

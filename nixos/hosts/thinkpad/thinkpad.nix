@@ -133,25 +133,35 @@
     ACTION=="add|change", KERNEL=="serio*", ATTR{speed}="250"
   '';
 
+  systemd.tmpfiles.rules = [
+    "z /proc/acpi/ibm/led 0664 root users -"
+  ];
+
   systemd.user.services.ru-led-indicator = {
-    description = "Sync ThinkPad power LED with Russian layout and periodic low-battery pulse";
+    description = "Sync ThinkPad power LED with Russian layout and periodic low battery pulse";
     wantedBy = [ "default.target" ];
-    path = [ pkgs.sway pkgs.jq pkgs.gnugrep "/run/wrappers" "/run/current-system/sw" ];
+    path = [ pkgs.sway pkgs.jq pkgs.coreutils ];
     serviceConfig = {
       Restart = "always";
       RestartSec = 2;
-      ExecStart = pkgs.writeShellScript "ru-led-indicator" ''
+      ExecStart = "${pkgs.dash}/bin/dash ${pkgs.writeText "ru-led-indicator.sh" ''
+        LED="/proc/acpi/ibm/led"
+        last_state=""
+
         while [ -z "$SWAYSOCK" ]; do
-          export SWAYSOCK=$(ls /run/user/$(id -u)/sway-ipc.*.sock 2>/dev/null | head -n 1)
+          for s in /run/user/$(id -u)/sway-ipc.*.sock; do
+            [ -S "$s" ] && export SWAYSOCK="$s" && break
+          done
           [ -z "$SWAYSOCK" ] && sleep 1
         done
 
         set_led() {
-          echo "$1" | sudo /run/current-system/sw/bin/tee /proc/acpi/ibm/led > /dev/null
+          [ "$1" = "$last_state" ] && return
+          printf "%s\n" "$1" > "$LED" 2>/dev/null && last_state="$1"
         }
 
         update_layout_led() {
-          if swaymsg -t get_inputs | jq -r '.[] | select(.type=="keyboard") | .xkb_active_layout_name' | grep -qi "russian"; then
+          if swaymsg -t get_inputs 2>/dev/null | jq -e '[.[] | select(.type=="keyboard" and (.name | test("HDA Intel"; "i") | not)) | .xkb_active_layout_name] | any(test("Russian"; "i"))' >/dev/null 2>&1; then
             set_led "0 on"
           else
             set_led "0 off"
@@ -159,19 +169,22 @@
         }
 
         battery_loop() {
-          while sleep 10; do
+          while sleep 15; do
             low_bat=0
             for bat in /sys/class/power_supply/BAT*; do
               [ -d "$bat" ] || continue
-              cap=$(cat "$bat/capacity" 2>/dev/null || echo 100)
-              stat=$(cat "$bat/status" 2>/dev/null || echo "Full")
+              cap=100
+              stat="Full"
+              [ -r "$bat/capacity" ] && read -r cap < "$bat/capacity"
+              [ -r "$bat/status" ] && read -r stat < "$bat/status"
               if [ "$stat" = "Discharging" ] && [ "$cap" -lt 15 ]; then
                 low_bat=1
               fi
             done
 
             if [ "$low_bat" -eq 1 ]; then
-              set_led "0 blink"
+              printf "0 blink\n" > "$LED" 2>/dev/null
+              last_state="0 blink"
               sleep 1.5
               update_layout_led
             fi
@@ -180,10 +193,13 @@
 
         update_layout_led
         battery_loop &
-        swaymsg -t subscribe -m '["input"]' | while read -r _; do
-          update_layout_led
+
+        stdbuf -oL swaymsg -m -t subscribe '["input"]' | while IFS= read -r line; do
+          case "$line" in
+            *"xkb_layout"*) update_layout_led ;;
+          esac
         done
-      '';
+      ''}";
     };
   };
 
