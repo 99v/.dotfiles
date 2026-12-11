@@ -18,7 +18,7 @@
       zle -R
 
       case "$key" in
-        z|$'\C-z'|' '|$'\0')
+        z|я|Z|Я|$'\C-z'|' '|$'\0')
           if [[ -n $(jobs) ]]; then
             BUFFER="fg"
             zle accept-line
@@ -26,7 +26,7 @@
             zle -M "Нет фоновых задач"
           fi
           ;;
-        j)
+        j|о|J|О)
           if [[ -z $(jobs) ]]; then
             zle -M "Нет фоновых задач"
             return
@@ -40,7 +40,7 @@
           fi
           zle reset-prompt
           ;;
-        k)
+        k|л|K|Л)
           if [[ -z $(jobs) ]]; then
             zle -M "Нет фоновых задач"
             return
@@ -54,10 +54,10 @@
           fi
           zle reset-prompt
           ;;
-        s) BUFFER="git status -sb"; zle accept-line ;;
-        d) BUFFER="git diff"; zle accept-line ;;
-        l) BUFFER="git log --oneline --graph -n 10"; zle accept-line ;;
-        b)
+        s|ы|S|Ы) BUFFER="git status -sb"; zle accept-line ;;
+        d|в|D|В) BUFFER="git diff"; zle accept-line ;;
+        l|д|L|Д) BUFFER="git log --oneline --graph -n 10"; zle accept-line ;;
+        b|и|B|И)
           local branch
           branch=$(git branch --all --format='%(refname:short)' 2>/dev/null | fzf --height=30% --reverse --prompt="Checkout branch > ")
           if [[ -n "$branch" ]]; then
@@ -66,14 +66,14 @@
           fi
           zle reset-prompt
           ;;
-        m)
+        m|ь|M|Ь)
           BUFFER="git push origin refactor && git checkout main && git merge refactor && git push origin main && git checkout refactor"
           zle accept-line
           ;;
-        n) BUFFER="nrs"; zle accept-line ;;
-        c) BUFFER="cd ~/.dotfiles"; zle accept-line ;;
-        i) BUFFER="ip -c -br a"; zle accept-line ;;
-        p) BUFFER="ss -tulpn"; zle accept-line ;;
+        n|т|N|Т) BUFFER="nrs"; zle accept-line ;;
+        c|с|C|С) BUFFER="cd ~/.dotfiles"; zle accept-line ;;
+        i|ш|I|Ш) BUFFER="ip -c -br a"; zle accept-line ;;
+        p|з|P|З) BUFFER="ss -tulpn"; zle accept-line ;;
         '?') zle -M "$menu" ;;
         *) zle -M "Отменено" ;;
       esac
