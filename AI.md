@@ -12,7 +12,7 @@
 mySystem.ai = {
   enable = true;
   port = 8080;
-  modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-3b-instruct-q4_k_m.gguf";
+  modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
 };
 ```
 

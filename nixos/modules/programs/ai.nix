@@ -28,7 +28,7 @@ in
       description = "Local llama.cpp server";
       wantedBy = [ "default.target" ];
       serviceConfig = {
-        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -t 4 -c 16384 --jinja";
+        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -t 4 -c 4096 --jinja";
         Restart = "on-failure";
         RestartSec = 5;
       };
@@ -40,11 +40,14 @@ in
         local sys_prompt="$1"
         local user_content="$2"
         [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
-        local res=$(jq -n --arg sys "$sys_prompt" --arg usr "$user_content" '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: 0.2}' |
-          curl -s "${baseUrl}/v1/chat/completions" -H "Content-Type: application/json" -d @- |
-          jq -r '.choices[0].message.content // .error.message // "Error: llama-server unavailable"')
+        trap 'pkill -USR1 -f thinkpad-led-daemon 2>/dev/null; trap - INT; return 130' INT
+        jq -n --arg sys "$sys_prompt" --arg usr "$user_content" '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: 0.2, max_tokens: 1024, repeat_penalty: 1.15, frequency_penalty: 0.3, stream: true}' |
+          curl -sN "${baseUrl}/v1/chat/completions" -H "Content-Type: application/json" -d @- |
+          sed -u -n 's/^data: //p' |
+          jq -Rrj --unbuffered 'select(. != "[DONE]") | fromjson? | .choices[0].delta.content // empty' 2>/dev/null
+        echo ""
+        trap - INT
         pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
-        echo "$res"
       }
 
       ais() {
@@ -64,7 +67,7 @@ in
         [ -z "$pipe_data" ] && [ -z "$prompt" ] && return 1
         local full="$prompt"
         [ -n "$pipe_data" ] && full="$(printf "%s\n\n%s" "$prompt" "$pipe_data")"
-        _ai_query "You are an experienced Linux, NixOS, and network engineer. Provide clear, structured, and accurate technical answers in English." "$full" 0.4
+        _ai_query "You are a senior Linux, NixOS, and network engineer. Be concise and direct: give the exact answer, commands, or config first without verbose step-by-step lectures." "$full" 0.4
       }
 
       _ai_cmd_widget() {

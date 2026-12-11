@@ -5,6 +5,7 @@
     fd
     jq
     glow
+    ipcalc
     zsh-fzf-tab
     wget
     inetutils
@@ -72,6 +73,7 @@
     nix-tree
     jq
     glow
+    ipcalc
     bat
     pv
     eza

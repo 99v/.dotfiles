@@ -14,5 +14,8 @@
   };
 
   system.stateVersion = "25.11";
-  mySystem.ai.enable = true;
+  mySystem.ai = {
+    enable = true;
+    modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
+  };
 }
