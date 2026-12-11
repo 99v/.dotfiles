@@ -264,7 +264,55 @@
       bindkey '^A' _ai_cmd_widget
       _ai_bind() { bindkey '^A' _ai_cmd_widget; }
       precmd_functions+=(_ai_bind)
-    '';
+  
+    # --- Лидер-префикс Ctrl+Space (как в tmux) ---
+    _zleader() {
+      local key
+      zle -R "Ctrl+Space > [z] fg  [j] jobs  [k] kill | [s] status  [d] diff  [l] log | [n] nrs  [c] ~/.dotfiles  [?] help"
+      read -k 1 key || return
+      zle -R ""
+      case "$key" in
+        z|$'\C-z'|' '|$'\0')
+          if [[ -n $(jobs) ]]; then
+            BUFFER="fg"
+            zle accept-line
+          else
+            zle -M "Нет фоновых задач"
+          fi
+          ;;
+        j)
+          local job_line
+          job_line=$(jobs -l | fzf --height=30% --reverse --prompt="Jobs (Enter = fg) > ")
+          if [[ -n "$job_line" ]]; then
+            local job_id=$(echo "$job_line" | sed -E 's/^\[([0-9]+)\].*/%\1/')
+            BUFFER="fg $job_id"
+            zle accept-line
+          fi
+          zle reset-prompt
+          ;;
+        k)
+          local job_line
+          job_line=$(jobs -l | fzf --height=30% --reverse --prompt="Kill job > ")
+          if [[ -n "$job_line" ]]; then
+            local job_id=$(echo "$job_line" | sed -E 's/^\[([0-9]+)\].*/%\1/')
+            BUFFER="kill $job_id"
+            zle accept-line
+          fi
+          zle reset-prompt
+          ;;
+        s) BUFFER="git status -sb"; zle accept-line ;;
+        d) BUFFER="git diff"; zle accept-line ;;
+        l) BUFFER="git log --oneline --graph -n 10"; zle accept-line ;;
+        n) BUFFER="nrs"; zle accept-line ;;
+        c) BUFFER="cd ~/.dotfiles"; zle accept-line ;;
+        '?') zle -M "Ctrl+Space: [z] fg  [j] jobs  [k] kill | [s] status  [d] diff  [l] log | [n] nrs  [c] ~/.dotfiles" ;;
+        *) zle -M "Отменено" ;;
+      esac
+    }
+    zle -N _zleader
+    bindkey -M emacs '^@' _zleader
+    bindkey -M viins '^@' _zleader
+  '';
   };
 
 }
