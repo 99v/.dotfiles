@@ -34,7 +34,7 @@
     enable = true;
     interactiveOnly = true;
     settings = {
-      format = " \${env_var.STARSHIP_ERR_CODE}\${env_var.STARSHIP_TIME}\${env_var.STARSHIP_FAST_ERR}$line_break $username$hostname$directory$git_branch$git_status$nix_shell$line_break$character";
+      format = " \${env_var.STARSHIP_ERR_CODE}\${env_var.STARSHIP_TIME}\${env_var.STARSHIP_FAST_ERR}$line_break $username$hostname$directory$git_branch$git_status$nix_shell$jobs$line_break$character";
       add_newline = false;
       scan_timeout = 10;
 
@@ -68,6 +68,14 @@
         symbol = "❄️ ";
         format = "[$symbol]($style)";
         style = "bold blue";
+      };
+
+      jobs = {
+        symbol = "+";
+        style = "bold purple";
+        format = "[$symbol$number]($style)";
+        symbol_threshold = 1;
+        number_threshold = 2;
       };
 
       cmd_duration = {

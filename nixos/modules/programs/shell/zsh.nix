@@ -38,17 +38,42 @@
 
     interactiveShellInit = ''
       zmodload zsh/datetime
-      _timer_preexec() { _CMD_START=$EPOCHSECONDS; }
+      unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR
+    _timer_preexec() { _CMD_START=$EPOCHSECONDS; }
       _timer_precmd() {
         local rc=$?
         unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR
         if [ -n "$_CMD_START" ]; then
           local diff=$(( EPOCHSECONDS - _CMD_START ))
+          local err_label="$rc"
+          case $rc in
+            1)   err_label="1:ERR" ;;
+            2)   err_label="2:ARG" ;;
+            126) err_label="126:PERM" ;;
+            127) err_label="127:CMD?" ;;
+            128) err_label="128:EXIT" ;;
+            129) err_label="129:HUP" ;;
+            130) err_label="130:INT" ;;
+            131) err_label="131:QUIT" ;;
+            134) err_label="134:ABRT" ;;
+            137) err_label="137:KILL" ;;
+            139) err_label="139:SEGV" ;;
+            141) err_label="141:PIPE" ;;
+            143) err_label="143:TERM" ;;
+            255) err_label="255:SSH" ;;
+          *)
+            if [ "$rc" -ge 3 ] && [ "$rc" -le 125 ]; then
+              local ename=$(errno "$rc" 2>/dev/null | awk '{print $1}')
+              [ -n "$ename" ] && err_label="$rc:$ename"
+            fi
+            ;;
+          esac
+
           if [ "$diff" -ge 2 ]; then
-            [ "$rc" -ne 0 ] && export STARSHIP_ERR_CODE="✘ [$rc]"
+            [ "$rc" -ne 0 ] && export STARSHIP_ERR_CODE="✘ [$err_label]"
             export STARSHIP_TIME="''${diff}s"
           elif [ "$rc" -ne 0 ]; then
-            export STARSHIP_FAST_ERR="✘ [$rc]"
+            export STARSHIP_FAST_ERR="✘ [$err_label]"
           fi
           unset _CMD_START
         fi

@@ -19,3 +19,49 @@ sudo tlp-stat -b
 cat /proc/acpi/ibm/fan /proc/acpi/ibm/thermal
 
 $ unit: systemctl list-units --type=service --no-legend | awk '{print $1}'
+
+% linux, bash, exit-codes, debug, systemd
+
+# Шпаргалка по кодам возврата (Exit Codes, Signals, Systemd)
+printf "%s\n" \
+"0   | OK           | Успешное выполнение" \
+"1   | ERR          | Общая ошибка (General error) / grep не нашёл совпадений" \
+"2   | ARG          | Ошибка синтаксиса / неверные аргументы команды / ошибка diff" \
+"64  | USAGE        | Неверный формат вызова (sysexits EX_USAGE)" \
+"65  | DATAERR      | Ошибка формата входных данных (EX_DATAERR)" \
+"69  | UNAVAILABLE  | Сервис или ресурс недоступен (EX_UNAVAILABLE)" \
+"75  | TEMPFAIL     | Временный сбой, стоит повторить позже (EX_TEMPFAIL)" \
+"77  | NOPERM       | Недостаточно прав доступа (EX_NOPERM)" \
+"78  | CONFIG       | Ошибка в конфигурационном файле (EX_CONFIG)" \
+"124 | TIMEOUT      | Команда прервана по истечении времени (утилита timeout)" \
+"126 | PERM         | Нет прав на запуск файла (Permission denied / not executable)" \
+"127 | CMD?         | Команда не найдена (нет в \$PATH или опечатка)" \
+"128 | EXIT         | Неверный аргумент для встроенной команды exit" \
+"129 | HUP (128+1)  | SIGHUP — разрыв терминала / перечитывание конфига демоном" \
+"130 | INT (128+2)  | SIGINT — прервано вручную (Ctrl+C)" \
+"131 | QUIT(128+3)  | SIGQUIT — аварийный выход с дампом памяти (Ctrl+\\)" \
+"134 | ABRT(128+6)  | SIGABRT — процесс аварийно прервал сам себя (assert/panic)" \
+"137 | KILL(128+9)  | SIGKILL — жёстко убито (kill -9 или OOM Killer по нехватке RAM)" \
+"138 | USR1(128+10) | SIGUSR1 — пользовательский сигнал 1 (например, статус dd)" \
+"139 | SEGV(128+11) | SIGSEGV — ошибка сегментации (обращение к чужой памяти)" \
+"141 | PIPE(128+13) | SIGPIPE — запись в закрытый пайп (например, head закрыл поток)" \
+"143 | TERM(128+15) | SIGTERM — штатный запрос на завершение (kill / systemd stop)" \
+"255 | SSH          | Выход за пределы диапазона (0..255) / обрыв или ошибка SSH" \
+| fzf --no-multi --prompt="Код возврата > "
+
+# Частые коды ошибок curl (сеть / DNS / HTTP / TLS)
+printf "%s\n" \
+"6  | Could not resolve host (ошибка DNS)" \
+"7  | Failed to connect to host (порт закрыт / нет маршрута)" \
+"22 | HTTP page not retrieved (ошибка 4xx/5xx при флаге -f)" \
+"28 | Operation timeout (таймаут соединения или ответа)" \
+"35 | SSL/TLS handshake failure (проблема с сертификатом или шифрами)" \
+"52 | Empty reply from server (сервер разорвал соединение без ответа)" \
+"56 | Failure in receiving network data (обрыв при скачивании)" \
+| fzf --no-multi --prompt="Код curl > "
+
+# Расшифровать системный код ошибки errno или номер сигнала
+kill -l <signal_or_exit_code> 2>/dev/null || errno <errno_code>
+
+# Интерактивный справочник всех системных ошибок ядра (errno)
+errno -l | fzf --no-multi --prompt="Linux errno > "
