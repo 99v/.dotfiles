@@ -37,7 +37,7 @@
     enable = true;
     interactiveOnly = true;
     settings = {
-      format = " \${env_var.STARSHIP_ERR_CODE}\${env_var.STARSHIP_TIME}\${env_var.STARSHIP_FAST_ERR}$line_break $username$hostname$directory$git_branch$git_status$nix_shell$jobs$line_break$character";
+      format = " \${env_var.STARSHIP_ERR_CODE}\${env_var.STARSHIP_WARN_CODE}\${env_var.STARSHIP_INT_CODE}\${env_var.STARSHIP_TIME}\${env_var.STARSHIP_FAST_ERR}\${env_var.STARSHIP_FAST_WARN}\${env_var.STARSHIP_FAST_INT}$line_break $username$hostname$directory$git_branch$git_status$nix_shell$jobs$line_break$character";
       add_newline = false;
       scan_timeout = 10;
 
@@ -107,6 +107,26 @@
       env_var.STARSHIP_ERR_CODE = {
         variable = "STARSHIP_ERR_CODE";
         format = "[✗ ](bold #ea6962)[\\[](dimmed #ea6962)[$env_value](bold #ea6962)[\\]](dimmed #ea6962) ";
+      };
+
+      env_var.STARSHIP_WARN_CODE = {
+        variable = "STARSHIP_WARN_CODE";
+        format = "[! ](bold #e78a4e)[\\[](#e78a4e)[$env_value](bold #e78a4e)[\\]](#e78a4e) ";
+      };
+
+      env_var.STARSHIP_FAST_WARN = {
+        variable = "STARSHIP_FAST_WARN";
+        format = "[! ](bold #e78a4e)[\\[](#e78a4e)[$env_value](bold #e78a4e)[\\]](#e78a4e)\n";
+      };
+
+      env_var.STARSHIP_INT_CODE = {
+        variable = "STARSHIP_INT_CODE";
+        format = "[✖ ](bold #928374)[\\[](#928374)[$env_value](bold #928374)[\\]](#928374) ";
+      };
+
+      env_var.STARSHIP_FAST_INT = {
+        variable = "STARSHIP_FAST_INT";
+        format = "[✖ ](bold #928374)[\\[](#928374)[$env_value](bold #928374)[\\]](#928374)\n";
       };
 
       env_var.STARSHIP_TIME = {

@@ -38,13 +38,13 @@
 
     interactiveShellInit = ''
       zmodload zsh/datetime
-      unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR
+      unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR STARSHIP_INT_CODE STARSHIP_FAST_INT STARSHIP_WARN_CODE STARSHIP_FAST_WARN
     _timer_preexec() { _CMD_START=$EPOCHSECONDS; }
       _timer_precmd() {
         local -a ps=($pipestatus)
       local rc=$ps[-1]
       for code in $ps; do [[ $code -ne 0 ]] && rc=$code && break; done
-        unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR
+        unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR STARSHIP_INT_CODE STARSHIP_FAST_INT STARSHIP_WARN_CODE STARSHIP_FAST_WARN
         if [ -n "$_CMD_START" ]; then
           local diff=$(( EPOCHSECONDS - _CMD_START ))
           local err_label="$rc"
@@ -71,12 +71,35 @@
             ;;
           esac
 
-          if [ "$diff" -ge 2 ]; then
-            [ "$rc" -ne 0 ] && export STARSHIP_ERR_CODE=$err_label
-            export STARSHIP_TIME="''${diff}s"
-          elif [ "$rc" -ne 0 ]; then
-            export STARSHIP_FAST_ERR=$err_label
-          fi
+          case "$rc" in
+            0)
+              [ "$diff" -ge 2 ] && export STARSHIP_TIME="''${diff}s"
+              ;;
+            130|141|143|148)
+              if [ "$diff" -ge 2 ]; then
+                export STARSHIP_INT_CODE=$err_label
+                export STARSHIP_TIME="''${diff}s"
+              else
+                export STARSHIP_FAST_INT=$err_label
+              fi
+              ;;
+            2|126|127)
+              if [ "$diff" -ge 2 ]; then
+                export STARSHIP_WARN_CODE=$err_label
+                export STARSHIP_TIME="''${diff}s"
+              else
+                export STARSHIP_FAST_WARN=$err_label
+              fi
+              ;;
+            *)
+              if [ "$diff" -ge 2 ]; then
+                export STARSHIP_ERR_CODE=$err_label
+                export STARSHIP_TIME="''${diff}s"
+              else
+                export STARSHIP_FAST_ERR=$err_label
+              fi
+              ;;
+          esac
           unset _CMD_START
         fi
       }
