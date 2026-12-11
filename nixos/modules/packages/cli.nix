@@ -2,6 +2,7 @@
 
 {
   environment.systemPackages = with pkgs; [
+    nix-your-shell
     moreutils
     fd
     jq

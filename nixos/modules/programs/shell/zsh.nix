@@ -312,6 +312,8 @@
     zle -N _zleader
     bindkey -M emacs '^@' _zleader
     bindkey -M viins '^@' _zleader
+
+    command -v nix-your-shell >/dev/null && nix-your-shell zsh | source /dev/stdin
   '';
   };
 
