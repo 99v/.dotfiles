@@ -6,15 +6,15 @@
     vteIntegration = false;
 
     interactiveShellInit = ''
-              export ATUIN_NOBIND="true"
-              export STARSHIP_ASYNC="1"
+        export ATUIN_NOBIND="true"
+        export STARSHIP_ASYNC="1"
 
-              alias ssh="TERM=xterm-256color ssh"
+        alias ssh="TERM=xterm-256color ssh"
 
-            if grep -qv zsh /proc/$PPID/comm && [[ $SHLVL == 1 ]]; then
-              SHELL=${pkgs.zsh}/bin/zsh
-              exec ${pkgs.zsh}/bin/zsh
-            fi
+      if grep -qv zsh /proc/$PPID/comm && [[ $SHLVL == 1 ]]; then
+        SHELL=${pkgs.zsh}/bin/zsh
+        exec ${pkgs.zsh}/bin/zsh
+      fi
 
     '';
   };
@@ -34,7 +34,7 @@
     enable = true;
     interactiveOnly = true;
     settings = {
-      format = " $cmd_duration$line_break $username$hostname$directory$git_branch$git_status$nix_shell$line_break$character";
+      format = " \${env_var.STARSHIP_ERR_CODE}\${env_var.STARSHIP_TIME}\${env_var.STARSHIP_FAST_ERR}$line_break $username$hostname$directory$git_branch$git_status$nix_shell$line_break$character";
       add_newline = false;
       scan_timeout = 10;
 
@@ -72,7 +72,7 @@
 
       cmd_duration = {
         min_time = 2000;
-        format = "[$duration]($style)\n";
+        format = "∑[$duration]($style)\n";
         style = "bold yellow";
       };
 
@@ -91,9 +91,26 @@
         disabled = false;
       };
 
+      cmd_duration.disabled = true;
+
+      env_var.STARSHIP_ERR_CODE = {
+        variable = "STARSHIP_ERR_CODE";
+        format = "[$env_value](bold red) ";
+      };
+
+      env_var.STARSHIP_TIME = {
+        variable = "STARSHIP_TIME";
+        format = "[$env_value](bold yellow)\n";
+      };
+
+      env_var.STARSHIP_FAST_ERR = {
+        variable = "STARSHIP_FAST_ERR";
+        format = "[$env_value](bold red)\n";
+      };
+
       character = {
-        success_symbol = "[ ⬤](bold green)";
-        error_symbol = "[ ⬤](bold red)";
+        success_symbol = "[ ↳](bold green)";
+        error_symbol = "[ ↳](bold green)";
       };
     };
   };

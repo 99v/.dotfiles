@@ -37,6 +37,24 @@
     };
 
     interactiveShellInit = ''
+      zmodload zsh/datetime
+      _timer_preexec() { _CMD_START=$EPOCHSECONDS; }
+      _timer_precmd() {
+        local rc=$?
+        unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR
+        if [ -n "$_CMD_START" ]; then
+          local diff=$(( EPOCHSECONDS - _CMD_START ))
+          if [ "$diff" -ge 2 ]; then
+            [ "$rc" -ne 0 ] && export STARSHIP_ERR_CODE="✘ [$rc]"
+            export STARSHIP_TIME="''${diff}s"
+          elif [ "$rc" -ne 0 ]; then
+            export STARSHIP_FAST_ERR="✘ [$rc]"
+          fi
+          unset _CMD_START
+        fi
+      }
+      preexec_functions+=(_timer_preexec)
+      precmd_functions=(_timer_precmd $precmd_functions)
                 export STARSHIP_ASYNC="1"
 
                 # 1. Принудительно включаем стандартный режим ввода (отключаем Vi-mode)
