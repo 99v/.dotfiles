@@ -1,7 +1,9 @@
 { config, pkgs, ... }:
 {
-  imports = [ ./zsh.nix
-    ./leader.nix ];
+  imports = [
+    ./zsh.nix
+    ./leader.nix
+  ];
   programs.bash = {
     enable = true;
     vteIntegration = false;
@@ -104,17 +106,17 @@
 
       env_var.STARSHIP_ERR_CODE = {
         variable = "STARSHIP_ERR_CODE";
-        format = "[$env_value](bold red) ";
+        format = "[✗ ](bold #ea6962)[\\[](dimmed #ea6962)[$env_value](bold #ea6962)[\\]](dimmed #ea6962) ";
       };
 
       env_var.STARSHIP_TIME = {
         variable = "STARSHIP_TIME";
-        format = "[$env_value](bold yellow)\n";
+        format = "[∑ ](#928374)[$env_value](bold yellow)\n";
       };
 
       env_var.STARSHIP_FAST_ERR = {
         variable = "STARSHIP_FAST_ERR";
-        format = "[$env_value](bold red)\n";
+        format = "[✗ ](bold #ea6962)[\\[](dimmed #ea6962)[$env_value](bold #ea6962)[\\]](dimmed #ea6962)\n";
       };
 
       character = {

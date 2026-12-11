@@ -41,7 +41,9 @@
       unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR
     _timer_preexec() { _CMD_START=$EPOCHSECONDS; }
       _timer_precmd() {
-        local rc=$?
+        local -a ps=($pipestatus)
+      local rc=$ps[-1]
+      for code in $ps; do [[ $code -ne 0 ]] && rc=$code && break; done
         unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR
         if [ -n "$_CMD_START" ]; then
           local diff=$(( EPOCHSECONDS - _CMD_START ))
@@ -70,10 +72,10 @@
           esac
 
           if [ "$diff" -ge 2 ]; then
-            [ "$rc" -ne 0 ] && export STARSHIP_ERR_CODE="✘ [$err_label]"
+            [ "$rc" -ne 0 ] && export STARSHIP_ERR_CODE=$err_label
             export STARSHIP_TIME="''${diff}s"
           elif [ "$rc" -ne 0 ]; then
-            export STARSHIP_FAST_ERR="✘ [$err_label]"
+            export STARSHIP_FAST_ERR=$err_label
           fi
           unset _CMD_START
         fi
