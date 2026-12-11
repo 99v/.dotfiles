@@ -1,6 +1,7 @@
 { config, pkgs, ... }:
 {
-  imports = [ ./zsh.nix ];
+  imports = [ ./zsh.nix
+    ./leader.nix ];
   programs.bash = {
     enable = true;
     vteIntegration = false;
