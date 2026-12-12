@@ -13,11 +13,11 @@
         "niri/window"
     ],
     "modules-right": [
-        "wireplumber",
-        "network",
-        "cpu",
-        "memory",
-        "battery",
+        "custom/audio",
+        "custom/network",
+        "custom/cpu",
+        "custom/memory",
+        "custom/battery",
         "tray",
         "clock"
     ],
@@ -33,48 +33,6 @@
         "format": "{}",
         "tooltip": false
     },
-    "wireplumber": {
-        "format": "{icon} {volume}%",
-        "format-muted": " mute",
-        "format-icons": [
-            "",
-            "",
-            ""
-        ],
-        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
-        "scroll-step": 5,
-        "tooltip": false
-    },
-    "network": {
-        "format-wifi": "",
-        "tooltip-format-wifi": "{essid} ({signalStrength}%)",
-        "format-ethernet": "",
-        "format-disconnected": "⚠"
-    },
-    "cpu": {
-        "interval": 2,
-        "format": " {usage}%",
-        "tooltip": false
-    },
-    "memory": {
-        "format": " {}%"
-    },
-    "battery": {
-        "states": {
-            "warning": 65,
-            "critical": 15
-        },
-        "format": "{icon} {capacity}%",
-        "format-charging": " {capacity}%",
-        "format-plugged": " {capacity}%",
-        "format-icons": [
-            "",
-            "",
-            "",
-            "",
-            ""
-        ]
-    },
     "tray": {
         "icon-size": 16,
         "spacing": 8
@@ -83,7 +41,7 @@
         "interval": 1,
         "format": "{:%H:%M:%S}",
         "format-alt": "{:%a %d %b  %H:%M:%S}",
-        "tooltip-format": "<tt><small>{calendar}</small></tt>",
+        "tooltip-format": "<tt><span size='13pt'>{calendar}</span></tt>",
         "calendar": {
             "mode": "month",
             "mode-mon-col": 3,
@@ -102,5 +60,39 @@
             "on-scroll-up": "shift_up",
             "on-scroll-down": "shift_down"
         }
+    },
+    "custom/memory": {
+        "exec": "~/.config/waybar/scripts/mem-tooltip.py",
+        "return-type": "json",
+        "interval": 3,
+        "on-click": "kitty --app-id=\"btop_full\" -e sudo -E btop"
+    },
+    "custom/cpu": {
+        "exec": "~/.config/waybar/scripts/cpu-tooltip.py",
+        "return-type": "json",
+        "interval": 2,
+        "on-click": "kitty --app-id=\"btop_full\" -e sudo -E btop"
+    },
+    "custom/battery": {
+        "exec": "~/.config/waybar/scripts/bat-tooltip.py",
+        "return-type": "json",
+        "interval": 3,
+        "on-click": "kitty --app-id=floating_clip -e watts"
+    },
+    "custom/audio": {
+        "exec": "~/.config/waybar/scripts/audio-tooltip.py",
+        "return-type": "json",
+        "interval": 10,
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && pkill -RTMIN+10 -f waybar",
+        "on-click-middle": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && pkill -RTMIN+10 -f waybar",
+        "on-click-right": "kitty --app-id=floating_clip -e pulsemixer",
+        "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ && pkill -RTMIN+10 -f waybar",
+        "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && pkill -RTMIN+10 -f waybar",
+        "signal": 10
+    },
+    "custom/network": {
+        "exec": "~/.config/waybar/scripts/net-tooltip.py",
+        "return-type": "json",
+        "interval": 5
     }
 }

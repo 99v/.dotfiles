@@ -23,6 +23,11 @@ config/niri/config.kdl
 config/sway/config
 config/sway/outputs
 config/waybar/config
+config/waybar/scripts/audio-tooltip.py
+config/waybar/scripts/bat-tooltip.py
+config/waybar/scripts/cpu-tooltip.py
+config/waybar/scripts/mem-tooltip.py
+config/waybar/scripts/net-tooltip.py
 config/waybar/style.css
 config/yazi/keymap.toml
 config/yazi/theme.toml
@@ -4452,7 +4457,7 @@ prefer-no-csd
 ## `config/sway/config`
 ```text
 # Autostart
-exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway QT_QPA_PLATFORM=wayland
+exec dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway QT_QPA_PLATFORM=wayland
 exec clipse -listen
 exec flameshot
 exec swaync
@@ -4484,7 +4489,7 @@ client.urgent           $urgent   $urgent   $bg     $urgent   $urgent
 
 default_border pixel 2
 default_floating_border pixel 2
-hide_edge_borders smart
+smart_borders on
 
 # Input
 input "type:keyboard" {
@@ -4508,6 +4513,8 @@ for_window [title="mpv-floating"] floating enable
 for_window [window_role="pop-up"] floating enable
 for_window [window_role="task_dialog"] floating enable
 for_window [window_type="dialog"] floating enable
+for_window [window_role="GtkFileChooserDialog"] floating enable, resize set 900 600, move position center
+for_window [app_id="dropdown_term"] floating enable, border pixel 2, resize set 1100 650, move position center, move scratchpad
 for_window [app_id="(?i)pinentry"] floating enable
 
 # Modes
@@ -4557,12 +4564,12 @@ bindsym --to-code $mod+Shift+q kill
 bindsym --to-code $mod+Shift+c reload
 bindsym --to-code $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
 
-bindsym --to-code $mod+Shift+b border toggle
-bindsym --to-code $mod+x sticky toggle
+bindsym --to-code $mod+Shift+b border toggle && pkill -RTMIN+10 -f waybar'
+bindsym --to-code $mod+x sticky toggle && pkill -RTMIN+10 -f waybar'
 bar {
     swaybar_command waybar
 }
-bindsym --to-code $mod+z bar mode toggle
+bindsym --to-code $mod+z bar mode toggle && pkill -RTMIN+10 -f waybar'
 
 # Focus & Movement
 bindsym --to-code $mod+$left focus left
@@ -4590,13 +4597,14 @@ bindsym --to-code $mod+w layout tabbed
 bindsym --to-code $mod+e layout toggle split
 bindsym --to-code $mod+f fullscreen
 bindsym --to-code $mod+Shift+f floating toggle; [tiling con_id=__focused__] border pixel 2; [floating con_id=__focused__] border pixel 2, resize set 1000 600, move position center
-bindsym --to-code $mod+b focus mode_toggle
+bindsym --to-code $mod+b focus mode_toggle && pkill -RTMIN+10 -f waybar'
 bindsym --to-code $mod+a focus parent
 bindsym --to-code $mod+Shift+a focus child
 
 # Scratchpad
 bindsym $mod+Shift+minus move scratchpad
 bindsym $mod+minus scratchpad show
+bindsym --to-code $mod+grave exec swaymsg "[app_id=dropdown_term] scratchpad show" || kitty --app-id="dropdown_term"
 
 # Workspaces
 bindsym $mod+1 workspace number 1
@@ -4622,14 +4630,14 @@ bindsym --to-code $mod+Shift+9 move container to workspace number 9
 bindsym --to-code $mod+Shift+0 move container to workspace number 10
 
 # Hardware Keys (Audio, Brightness, Display)
-bindsym --locked --to-code XF86AudioMute exec pactl set-sink-mute @DEFAULT_SINK@ toggle
-bindsym --locked --to-code XF86AudioLowerVolume exec pactl set-sink-volume @DEFAULT_SINK@ -5%
-bindsym --locked --to-code XF86AudioRaiseVolume exec pactl set-sink-volume @DEFAULT_SINK@ +5%
-bindsym --locked --to-code XF86AudioMicMute exec pactl set-source-mute @DEFAULT_SOURCE@ toggle
+bindsym --locked --to-code XF86AudioMute exec sh -c 'pactl set-sink-mute @DEFAULT_SINK@ toggle && pkill -RTMIN+10 -f waybar'
+bindsym --locked --to-code XF86AudioLowerVolume exec sh -c 'pactl set-sink-volume @DEFAULT_SINK@ -5% && pkill -RTMIN+10 -f waybar'
+bindsym --locked --to-code XF86AudioRaiseVolume exec sh -c 'pactl set-sink-volume @DEFAULT_SINK@ +5% && pkill -RTMIN+10 -f waybar'
+bindsym --locked --to-code XF86AudioMicMute exec sh -c 'pactl set-source-mute @DEFAULT_SOURCE@ toggle && pkill -RTMIN+10 -f waybar'
 
 bindsym --locked --to-code XF86MonBrightnessDown exec brightnessctl set 5%-
 bindsym --locked --to-code XF86MonBrightnessUp exec brightnessctl set 5%+
-bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle
+bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -f waybar'
 
 include outputs
 include /etc/sway/config.d/*
@@ -4669,11 +4677,11 @@ output "eDP-1" {
         "niri/window"
     ],
     "modules-right": [
-        "wireplumber",
-        "network",
-        "cpu",
-        "memory",
-        "battery",
+        "custom/audio",
+        "custom/network",
+        "custom/cpu",
+        "custom/memory",
+        "custom/battery",
         "tray",
         "clock"
     ],
@@ -4689,48 +4697,6 @@ output "eDP-1" {
         "format": "{}",
         "tooltip": false
     },
-    "wireplumber": {
-        "format": "{icon} {volume}%",
-        "format-muted": " mute",
-        "format-icons": [
-            "",
-            "",
-            ""
-        ],
-        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
-        "scroll-step": 5,
-        "tooltip": false
-    },
-    "network": {
-        "format-wifi": "",
-        "tooltip-format-wifi": "{essid} ({signalStrength}%)",
-        "format-ethernet": "",
-        "format-disconnected": "⚠"
-    },
-    "cpu": {
-        "interval": 2,
-        "format": " {usage}%",
-        "tooltip": false
-    },
-    "memory": {
-        "format": " {}%"
-    },
-    "battery": {
-        "states": {
-            "warning": 65,
-            "critical": 15
-        },
-        "format": "{icon} {capacity}%",
-        "format-charging": " {capacity}%",
-        "format-plugged": " {capacity}%",
-        "format-icons": [
-            "",
-            "",
-            "",
-            "",
-            ""
-        ]
-    },
     "tray": {
         "icon-size": 16,
         "spacing": 8
@@ -4739,7 +4705,7 @@ output "eDP-1" {
         "interval": 1,
         "format": "{:%H:%M:%S}",
         "format-alt": "{:%a %d %b  %H:%M:%S}",
-        "tooltip-format": "<tt><small>{calendar}</small></tt>",
+        "tooltip-format": "<tt><span size='13pt'>{calendar}</span></tt>",
         "calendar": {
             "mode": "month",
             "mode-mon-col": 3,
@@ -4758,8 +4724,547 @@ output "eDP-1" {
             "on-scroll-up": "shift_up",
             "on-scroll-down": "shift_down"
         }
+    },
+    "custom/memory": {
+        "exec": "~/.config/waybar/scripts/mem-tooltip.py",
+        "return-type": "json",
+        "interval": 3,
+        "on-click": "kitty --app-id=\"btop_full\" -e sudo -E btop"
+    },
+    "custom/cpu": {
+        "exec": "~/.config/waybar/scripts/cpu-tooltip.py",
+        "return-type": "json",
+        "interval": 2,
+        "on-click": "kitty --app-id=\"btop_full\" -e sudo -E btop"
+    },
+    "custom/battery": {
+        "exec": "~/.config/waybar/scripts/bat-tooltip.py",
+        "return-type": "json",
+        "interval": 3,
+        "on-click": "kitty --app-id=floating_clip -e watts"
+    },
+    "custom/audio": {
+        "exec": "~/.config/waybar/scripts/audio-tooltip.py",
+        "return-type": "json",
+        "interval": 10,
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && pkill -RTMIN+10 -f waybar",
+        "on-click-middle": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && pkill -RTMIN+10 -f waybar",
+        "on-click-right": "kitty --app-id=floating_clip -e pulsemixer",
+        "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ && pkill -RTMIN+10 -f waybar",
+        "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && pkill -RTMIN+10 -f waybar",
+        "signal": 10
+    },
+    "custom/network": {
+        "exec": "~/.config/waybar/scripts/net-tooltip.py",
+        "return-type": "json",
+        "interval": 5
     }
 }
+
+```
+
+## `config/waybar/scripts/audio-tooltip.py`
+```text
+#!/usr/bin/env python3
+import json, re, subprocess
+
+def run(cmd):
+    try:
+        return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
+    except Exception:
+        return ""
+
+def get_vol(target):
+    out = run(["wpctl", "get-volume", target])
+    m = re.search(r"Volume:\s*([\d.]+)", out)
+    vol = round(float(m.group(1)) * 100) if m else 0
+    muted = "[MUTED]" in out
+    return vol, muted
+
+def get_name(target):
+    out = run(["wpctl", "inspect", target])
+    for key in ("node.nick", "node.description", "device.description"):
+        m = re.search(rf'{key}\s*=\s*"([^"]+)"', out)
+        if m:
+            return m.group(1)
+    return "Default Audio"
+
+def colorize(vol, muted):
+    if muted:
+        return "#565f89"
+    if vol > 100:
+        return "#f7768e"
+    if vol >= 70:
+        return "#e0af68"
+    return "#9ece6a"
+
+def make_bar(vol, muted, width=16):
+    capped = min(100, vol)
+    filled = max(0, min(width, round(capped * width / 100)))
+    col = colorize(vol, muted)
+    b_on = "\u2588" * filled
+    b_off = "\u2591" * (width - filled)
+    return f'<span color="{col}">{b_on}</span><span color="#414868">{b_off}</span>'
+
+s_vol, s_mute = get_vol("@DEFAULT_AUDIO_SINK@")
+m_vol, m_mute = get_vol("@DEFAULT_AUDIO_SOURCE@")
+s_name = get_name("@DEFAULT_AUDIO_SINK@")
+m_name = get_name("@DEFAULT_AUDIO_SOURCE@")
+
+sep = '<span color="#414868">' + "-" * 44 + '</span>'
+
+if s_mute:
+    icon = "\uf026"
+    text = f"{icon} mute"
+    cls = "muted"
+    s_status = '<span color="#f7768e">MUTED</span>'
+else:
+    icons = ["\uf026", "\uf027", "\uf028"]
+    icon = icons[0] if s_vol == 0 else (icons[1] if s_vol < 50 else icons[2])
+    text = f"{icon} {s_vol}%"
+    cls = "boost" if s_vol > 100 else "normal"
+    s_status = f'<span color="{colorize(s_vol, False)}">{s_vol:>3}%</span>'
+
+m_status = '<span color="#f7768e">MUTED</span>' if m_mute else f'<span color="#9ece6a">{m_vol}% (LIVE)</span>'
+
+rows = [
+    f'<span color="#7dcfff">OUT</span> {make_bar(s_vol, s_mute)} {s_status}',
+    f'<span color="#565f89">Dev:</span> <span color="#bb9af7">{s_name[:38]}</span>',
+    sep,
+    f'<span color="#565f89">MIC:</span> {m_status}  <span color="#cfc9c2">{m_name[:24]}</span>'
+]
+
+print(json.dumps({
+    "text": text,
+    "tooltip": "<tt>" + "\n".join(rows) + "</tt>",
+    "class": cls
+}, ensure_ascii=False))
+
+```
+
+## `config/waybar/scripts/bat-tooltip.py`
+```text
+#!/usr/bin/env python3
+import glob, json, os
+
+def read_int(path):
+    try:
+        with open(path) as f:
+            return int(f.read().strip())
+    except Exception:
+        return None
+
+def read_str(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except Exception:
+        return ""
+
+def colorize(pct, charging=False):
+    if charging:
+        return "#7dcfff"
+    if pct <= 15:
+        return "#f7768e"
+    if pct <= 35:
+        return "#e0af68"
+    return "#9ece6a"
+
+def make_bar(pct, charging=False, width=16):
+    filled = max(0, min(width, round(pct * width / 100)))
+    col = colorize(pct, charging)
+    '<span color="#414868">' + "-" * 44 + '</span>',
+
+bats = sorted(glob.glob("/sys/class/power_supply/BAT*"))
+if not bats:
+    print(json.dumps({"text": " AC", "tooltip": "No battery"}))
+    raise SystemExit(0)
+
+bat = bats[0]
+cap = read_int(f"{bat}/capacity") or 0
+status = read_str(f"{bat}/status") or "Unknown"
+
+power_uw = read_int(f"{bat}/power_now")
+volt_uv = read_int(f"{bat}/voltage_now")
+curr_ua = read_int(f"{bat}/current_now")
+if power_uw is None and volt_uv and curr_ua:
+    power_uw = (volt_uv * curr_ua) // 1_000_000
+
+watts = (power_uw / 1e6) if power_uw else 0.0
+volts = (volt_uv / 1e6) if volt_uv else 0.0
+
+e_now = read_int(f"{bat}/energy_now")
+e_full = read_int(f"{bat}/energy_full")
+e_design = read_int(f"{bat}/energy_full_design")
+if e_now is None:
+    c_now = read_int(f"{bat}/charge_now")
+    c_full = read_int(f"{bat}/charge_full")
+    c_design = read_int(f"{bat}/charge_full_design")
+    if c_now and volt_uv:
+        e_now = (c_now * volt_uv) // 1_000_000
+        e_full = (c_full * volt_uv) // 1_000_000 if c_full else None
+        e_design = (c_design * volt_uv) // 1_000_000 if c_design else None
+
+cycles = read_int(f"{bat}/cycle_count")
+health = round(e_full * 100 / e_design) if (e_full and e_design and e_design > 0) else None
+
+time_str = ""
+if power_uw and power_uw > 100_000 and e_now is not None:
+    if status == "Discharging":
+        hrs = e_now / power_uw
+        h, m = int(hrs), int((hrs - int(hrs)) * 60)
+        time_str = f"{h}h {m:02d}m left"
+    elif status == "Charging" and e_full and e_full > e_now:
+        hrs = (e_full - e_now) / power_uw
+        h, m = int(hrs), int((hrs - int(hrs)) * 60)
+        time_str = f"{h}h {m:02d}m to full"
+
+is_charging = status == "Charging"
+icons = ["", "", "", "", ""]
+icon = "" if is_charging else ("" if status in ("Full", "Not charging") else icons[min(4, cap // 20)])
+
+rows = [
+    f'<span color="#7dcfff">BAT</span> {make_bar(cap, is_charging)} <span color="{colorize(cap, is_charging)}">{cap:>3}%</span>  <span color="#bb9af7">{status}</span>',
+    '<span color="#414868">' + "-" * 44 + '</span>',
+    f'<span color="#565f89">Power  :</span> <span color="#e0af68">{watts:.2f} W</span>' + (f'  <span color="#7aa2f7">({time_str})</span>' if time_str else ""),
+    f'<span color="#565f89">Voltage:</span> <span color="#cfc9c2">{volts:.2f} V</span>' + (f'   <span color="#565f89">Energy:</span> <span color="#cfc9c2">{e_now/1e6:.1f}/{e_full/1e6:.1f} Wh</span>' if (e_now and e_full) else ""),
+]
+
+extra = []
+if health is not None:
+    h_col = "#9ece6a" if health >= 80 else ("#e0af68" if health >= 65 else "#f7768e")
+    extra.append(f'<span color="#565f89">Health :</span> <span color="{h_col}">{health}%</span>')
+if cycles is not None and cycles > 0:
+    extra.append(f'<span color="#565f89">Cycles :</span> <span color="#cfc9c2">{cycles}</span>')
+if extra:
+    rows.append("   ".join(extra))
+
+cls = "charging" if is_charging else ("critical" if cap <= 15 else ("warning" if cap <= 35 else "normal"))
+print(json.dumps({
+    "text": f"{icon} {cap}%",
+    "tooltip": "<tt>" + "\n".join(rows) + "</tt>",
+    "class": cls
+}, ensure_ascii=False))
+
+```
+
+## `config/waybar/scripts/cpu-tooltip.py`
+```text
+#!/usr/bin/env python3
+import json, os, subprocess
+
+STATE_FILE = "/tmp/waybar_cpu_prev.json"
+
+def read_stat():
+    res = {}
+    with open("/proc/stat") as f:
+        for line in f:
+            if line.startswith("cpu"):
+                parts = line.split()
+                name = parts[0]
+                vals = list(map(int, parts[1:8]))
+                idle = vals[3] + vals[4]
+                total = sum(vals)
+                res[name] = (idle, total)
+    return res
+
+def get_temp():
+    try:
+        with open("/proc/acpi/ibm/thermal") as f:
+            t = f.read().split()[1]
+            return f"{t}°C"
+    except Exception:
+        return "N/A"
+
+def get_freq():
+    freqs = []
+    for p in os.listdir("/sys/devices/system/cpu"):
+        if p.startswith("cpu") and p[3:].isdigit():
+            fp = f"/sys/devices/system/cpu/{p}/cpufreq/scaling_cur_freq"
+            if os.path.exists(fp):
+                with open(fp) as f:
+                    freqs.append(int(f.read().strip()))
+    return f"{(sum(freqs)/len(freqs))/1e6:.2f} GHz" if freqs else ""
+
+def get_loadavg():
+    try:
+        with open("/proc/loadavg") as f:
+            p = f.read().split()
+            return f"{p[0]} {p[1]}"
+    except Exception:
+        return ""
+
+def get_top_procs(ncpu):
+    try:
+        out = subprocess.check_output(
+            ["ps", "-eo", "pcpu,comm", "--sort=-pcpu", "--no-headers"],
+            text=True
+        ).splitlines()
+        lines = []
+        for l in out:
+            p = l.strip().split(None, 1)
+            if len(p) == 2 and p[1] not in ("ps", "cpu-tooltip.py"):
+                pct = float(p[0]) / ncpu
+                lines.append(f'<span color="#7aa2f7">{pct:>5.1f}%</span>  {p[1][:20]}')
+                if len(lines) == 4:
+                    break
+        return "\n".join(lines)
+    except Exception:
+        return ""
+
+def colorize(pct):
+    if pct >= 75:
+        return "#f7768e"
+    if pct >= 40:
+        return "#e0af68"
+    return "#9ece6a"
+
+def make_bar(pct, width=8):
+    filled = max(0, min(width, round(pct * width / 100)))
+    col = colorize(pct)
+    return f'<span color="{col}">{"█" * filled}</span><span color="#414868">{"░" * (width - filled)}</span>'
+
+cur = read_stat()
+prev = {}
+if os.path.exists(STATE_FILE):
+    try:
+        with open(STATE_FILE) as f:
+            prev = json.load(f)
+    except Exception:
+        pass
+
+with open(STATE_FILE, "w") as f:
+    json.dump(cur, f)
+
+usages = {}
+for k, (idle, total) in cur.items():
+    if k in prev:
+        p_idle, p_total = prev[k]
+        dt = total - p_total
+        di = idle - p_idle
+        usages[k] = round(100 * (dt - di) / dt) if dt > 0 else 0
+    else:
+        usages[k] = 0
+
+total_pct = usages.get("cpu", 0)
+cores = sorted([k for k in usages if k != "cpu"], key=lambda x: int(x[3:]))
+ncpu = len(cores) or 1
+half = (ncpu + 1) // 2
+
+rows = [
+    f'<span color="#7dcfff">ALL</span> {make_bar(total_pct, 16)} <span color="{colorize(total_pct)}">{total_pct:>3}%</span>  <span color="#bb9af7">{get_temp()}</span>  <span color="#7aa2f7">{get_freq()}</span>'
+]
+sep = '<span color="#414868">' + "─" * 45 + "</span>"
+rows.append(sep)
+
+for i in range(half):
+    c1 = cores[i]
+    u1 = usages[c1]
+    left = f'<span color="#565f89">C{i:02d}</span> {make_bar(u1)} <span color="{colorize(u1)}">{u1:>3}%</span>'
+    if i + half < ncpu:
+        c2 = cores[i + half]
+        u2 = usages[c2]
+        right = f'<span color="#565f89">C{i+half:02d}</span> {make_bar(u2)} <span color="{colorize(u2)}">{u2:>3}%</span>'
+        rows.append(f"{left}   {right}")
+    else:
+        rows.append(left)
+
+rows.append(sep)
+rows.append(f'<span color="#565f89">TOP CPU (load {get_loadavg()})</span>')
+rows.append(get_top_procs(ncpu))
+
+tooltip = "<tt>" + "\n".join(rows) + "</tt>"
+
+cls = "critical" if total_pct >= 85 else ("warning" if total_pct >= 60 else "normal")
+print(json.dumps({
+    "text": f" {total_pct}%",
+    "tooltip": tooltip,
+    "class": cls
+}, ensure_ascii=False))
+
+```
+
+## `config/waybar/scripts/mem-tooltip.py`
+```text
+#!/usr/bin/env python3
+import json, subprocess
+
+def read_meminfo():
+    info = {}
+    with open("/proc/meminfo") as f:
+        for line in f:
+            k, v = line.split(":", 1)
+            info[k] = int(v.strip().split()[0]) * 1024
+    return info
+
+def fmt_bytes(b):
+    gib = b / (1024 ** 3)
+    if gib >= 1.0:
+        return f"{gib:.1f} GiB"
+    return f"{b / (1024 ** 2):.0f} MiB"
+
+def colorize(pct):
+    if pct >= 85:
+        return "#f7768e"
+    if pct >= 65:
+        return "#e0af68"
+    return "#9ece6a"
+
+def make_bar(pct, width=16):
+    filled = max(0, min(width, round(pct * width / 100)))
+    col = colorize(pct)
+    return f"<span color=\"{col}\">{'█' * filled}</span><span color=\"#414868\">{'░' * (width - filled)}</span>"
+
+def get_top_procs():
+    try:
+        out = subprocess.check_output(
+            ["ps", "-eo", "rss,comm", "--sort=-rss", "--no-headers"],
+            text=True
+        ).splitlines()[:4]
+        lines = []
+        for l in out:
+            p = l.strip().split(None, 1)
+            if len(p) == 2:
+                rss = int(p[0]) * 1024
+                lines.append(f"<span color=\"#7aa2f7\">{fmt_bytes(rss):>8}</span>  {p[1][:20]}")
+        return "\n".join(lines)
+    except Exception:
+        return ""
+
+m = read_meminfo()
+mem_total = m.get("MemTotal", 1)
+mem_avail = m.get("MemAvailable", 0)
+mem_used = max(0, mem_total - mem_avail)
+mem_pct = round(mem_used * 100 / mem_total)
+
+cached = m.get("Cached", 0) + m.get("Buffers", 0) + m.get("SReclaimable", 0)
+
+swap_total = m.get("SwapTotal", 0)
+swap_free = m.get("SwapFree", 0)
+swap_used = max(0, swap_total - swap_free)
+swap_pct = round(swap_used * 100 / swap_total) if swap_total > 0 else 0
+
+rows = [
+    f"<span color=\"#7dcfff\">RAM </span> {make_bar(mem_pct)} <span color=\"{colorize(mem_pct)}\">{mem_pct:>3}%</span>  <span color=\"#cfc9c2\">{fmt_bytes(mem_used)} / {fmt_bytes(mem_total)}</span>",
+]
+if swap_total > 0:
+    rows.append(
+        f"<span color=\"#bb9af7\">SWAP</span> {make_bar(swap_pct)} <span color=\"{colorize(swap_pct)}\">{swap_pct:>3}%</span>  <span color=\"#cfc9c2\">{fmt_bytes(swap_used)} / {fmt_bytes(swap_total)}</span>"
+    )
+
+rows.append(f"<span color=\"#565f89\">Cache/Buffers:</span> <span color=\"#cfc9c2\">{fmt_bytes(cached)}</span>")
+
+sep = "<span color=\"#414868\">" + "─" * 44 + "</span>"
+top = get_top_procs()
+
+tooltip = "<tt>" + "\n".join(rows) + f"\n{sep}\n<span color=\"#565f89\">TOP MEMORY (RSS)</span>\n{top}</tt>"
+
+cls = "critical" if mem_pct >= 85 else ("warning" if mem_pct >= 70 else "normal")
+print(json.dumps({
+    "text": f" {mem_pct}%",
+    "tooltip": tooltip,
+    "class": cls
+}, ensure_ascii=False))
+
+```
+
+## `config/waybar/scripts/net-tooltip.py`
+```text
+#!/usr/bin/env python3
+import json, re, subprocess
+
+def run(cmd):
+    try:
+        return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
+    except Exception:
+        return ""
+
+def colorize_sig(pct):
+    if pct >= 70:
+        return "#9ece6a"
+    if pct >= 40:
+        return "#e0af68"
+    return "#f7768e"
+
+def make_bar(pct, width=14):
+    filled = max(0, min(width, round(pct * width / 100)))
+    col = colorize_sig(pct)
+    b_on = "\u2588" * filled
+    b_off = "\u2591" * (width - filled)
+    return f'<span color="{col}">{b_on}</span><span color="#414868">{b_off}</span>'
+
+route_out = run(["ip", "-4", "route", "show", "default"])
+m_dev = re.search(r"dev\s+(\S+)", route_out)
+m_gw = re.search(r"via\s+(\S+)", route_out)
+
+iface = m_dev.group(1) if m_dev else ""
+gw = m_gw.group(1) if m_gw else "none"
+
+ip_addr = "none"
+if iface:
+    addr_out = run(["ip", "-4", "-o", "addr", "show", "dev", iface])
+    m_ip = re.search(r"inet\s+(\S+)", addr_out)
+    if m_ip:
+        ip_addr = m_ip.group(1)
+
+vpns = []
+all_ifaces = run(["ip", "-4", "-o", "addr", "show"]).splitlines()
+for line in all_ifaces:
+    parts = line.split()
+    if len(parts) >= 4:
+        name = parts[1]
+        if name.startswith(("wg", "tun", "tap", "ppp", "tailscale", "vortix")):
+            vpns.append(f"{name} ({parts[3]})")
+
+sep = '<span color="#414868">' + "-" * 42 + '</span>'
+
+if not iface:
+    print(json.dumps({
+        "text": "\uf071",
+        "tooltip": f'<tt><span color="#f7768e"><b>OFFLINE</b></span>\n{sep}\n<span color="#565f89">No default route</span></tt>',
+        "class": "disconnected"
+    }, ensure_ascii=False))
+    raise SystemExit(0)
+
+iw_out = run(["iw", "dev", iface, "link"])
+is_wifi = "Connected to" in iw_out
+
+rows = []
+if is_wifi:
+    m_ssid = re.search(r"SSID:\s*(.+)", iw_out)
+    m_sig = re.search(r"signal:\s*(-?\d+)\s*dBm", iw_out)
+    m_freq = re.search(r"freq:\s*(\d+)", iw_out)
+    m_rx = re.search(r"rx bitrate:\s*([\d.]+\s*\S+)", iw_out)
+
+    ssid = m_ssid.group(1).strip() if m_ssid else "Wi-Fi"
+    dbm = int(m_sig.group(1)) if m_sig else -70
+    pct = max(0, min(100, 2 * (dbm + 100)))
+    freq_mhz = int(m_freq.group(1)) if m_freq else 0
+    band = "5 GHz" if freq_mhz >= 4900 else ("2.4 GHz" if freq_mhz > 0 else "")
+    rate = m_rx.group(1) if m_rx else ""
+
+    rows.append(f'<span color="#7dcfff">WIFI</span> {make_bar(pct)} <span color="{colorize_sig(pct)}">{pct:>3}%</span>  <span color="#bb9af7">{ssid}</span>')
+    rows.append(sep)
+    rows.append(f'<span color="#565f89">Signal :</span> <span color="#cfc9c2">{dbm} dBm</span>  <span color="#7aa2f7">{band}</span>  <span color="#565f89">{rate}</span>')
+    icon = "\uf1eb"
+    cls = "wifi"
+else:
+    rows.append(f'<span color="#7dcfff">ETH </span> <span color="#9ece6a"><b>CONNECTED</b></span>  <span color="#bb9af7">{iface}</span>')
+    rows.append(sep)
+    icon = "\uf0c1"
+    cls = "ethernet"
+
+rows.append(f'<span color="#565f89">Iface  :</span> <span color="#cfc9c2">{iface}</span>  <span color="#7aa2f7">{ip_addr}</span>')
+rows.append(f'<span color="#565f89">Gateway:</span> <span color="#cfc9c2">{gw}</span>')
+
+if vpns:
+    rows.append(f'<span color="#565f89">Tunnel :</span> <span color="#9ece6a">{", ".join(vpns)}</span>')
+
+print(json.dumps({
+    "text": icon,
+    "tooltip": "<tt>" + "\n".join(rows) + "</tt>",
+    "class": cls
+}, ensure_ascii=False))
 
 ```
 
@@ -4803,24 +5308,24 @@ window#waybar {
     color: #7aa2f7;
 }
 
-#wireplumber,
-#network,
-#cpu,
-#memory,
-#battery,
+#custom-audio,
+#custom-network,
+#custom-cpu,
+#custom-memory,
+#custom-battery,
 #tray {
     padding: 0 6px;
 }
 
-#wireplumber.muted {
+#custom-audio.muted {
     color: #565f89;
 }
 
-#battery.warning:not(.charging) {
+#custom-battery.warning:not(.charging) {
     color: #e0af68;
 }
 
-#battery.critical:not(.charging) {
+#custom-battery.critical:not(.charging) {
     color: #f7768e;
 }
 
@@ -4841,6 +5346,22 @@ tooltip label {
     color: #cfc9c2;
     padding: 4px;
 }
+
+#custom-memory.warning {
+    color: #e0af68;
+}
+
+#custom-memory.critical {
+    color: #f7768e;
+}
+
+#custom-cpu.warning { color: #e0af68; }
+#custom-cpu.critical { color: #f7768e; }
+
+#custom-battery.charging { color: #7dcfff; }
+
+#custom-audio.boost { color: #f7768e; }
+#custom-network.disconnected { color: #f7768e; }
 
 ```
 

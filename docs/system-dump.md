@@ -32,6 +32,11 @@ config/niri/config.kdl
 config/sway/config
 config/sway/outputs
 config/waybar/config
+config/waybar/scripts/audio-tooltip.py
+config/waybar/scripts/bat-tooltip.py
+config/waybar/scripts/cpu-tooltip.py
+config/waybar/scripts/mem-tooltip.py
+config/waybar/scripts/net-tooltip.py
 config/waybar/style.css
 config/yazi/keymap.toml
 config/yazi/theme.toml
@@ -3407,6 +3412,12 @@ in
 │   │   └── outputs
 │   ├── waybar/
 │   │   └── config
+│   │   ├── scripts/
+│   │   │   └── audio-tooltip.py
+│   │   │   └── bat-tooltip.py
+│   │   │   └── cpu-tooltip.py
+│   │   │   └── mem-tooltip.py
+│   │   │   └── net-tooltip.py
 │   │   └── style.css
 │   ├── yazi/
 │   │   └── keymap.toml

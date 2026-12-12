@@ -1,5 +1,5 @@
 # Autostart
-exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway QT_QPA_PLATFORM=wayland
+exec dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway QT_QPA_PLATFORM=wayland
 exec clipse -listen
 exec flameshot
 exec swaync
@@ -31,7 +31,7 @@ client.urgent           $urgent   $urgent   $bg     $urgent   $urgent
 
 default_border pixel 2
 default_floating_border pixel 2
-hide_edge_borders smart
+smart_borders on
 
 # Input
 input "type:keyboard" {
@@ -55,6 +55,8 @@ for_window [title="mpv-floating"] floating enable
 for_window [window_role="pop-up"] floating enable
 for_window [window_role="task_dialog"] floating enable
 for_window [window_type="dialog"] floating enable
+for_window [window_role="GtkFileChooserDialog"] floating enable, resize set 900 600, move position center
+for_window [app_id="dropdown_term"] floating enable, border pixel 2, resize set 1100 650, move position center, move scratchpad
 for_window [app_id="(?i)pinentry"] floating enable
 
 # Modes
@@ -104,12 +106,12 @@ bindsym --to-code $mod+Shift+q kill
 bindsym --to-code $mod+Shift+c reload
 bindsym --to-code $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
 
-bindsym --to-code $mod+Shift+b border toggle
-bindsym --to-code $mod+x sticky toggle
+bindsym --to-code $mod+Shift+b border toggle && pkill -RTMIN+10 -f waybar'
+bindsym --to-code $mod+x sticky toggle && pkill -RTMIN+10 -f waybar'
 bar {
     swaybar_command waybar
 }
-bindsym --to-code $mod+z bar mode toggle
+bindsym --to-code $mod+z bar mode toggle && pkill -RTMIN+10 -f waybar'
 
 # Focus & Movement
 bindsym --to-code $mod+$left focus left
@@ -137,13 +139,14 @@ bindsym --to-code $mod+w layout tabbed
 bindsym --to-code $mod+e layout toggle split
 bindsym --to-code $mod+f fullscreen
 bindsym --to-code $mod+Shift+f floating toggle; [tiling con_id=__focused__] border pixel 2; [floating con_id=__focused__] border pixel 2, resize set 1000 600, move position center
-bindsym --to-code $mod+b focus mode_toggle
+bindsym --to-code $mod+b focus mode_toggle && pkill -RTMIN+10 -f waybar'
 bindsym --to-code $mod+a focus parent
 bindsym --to-code $mod+Shift+a focus child
 
 # Scratchpad
 bindsym $mod+Shift+minus move scratchpad
 bindsym $mod+minus scratchpad show
+bindsym --to-code $mod+grave exec swaymsg "[app_id=dropdown_term] scratchpad show" || kitty --app-id="dropdown_term"
 
 # Workspaces
 bindsym $mod+1 workspace number 1
@@ -169,14 +172,14 @@ bindsym --to-code $mod+Shift+9 move container to workspace number 9
 bindsym --to-code $mod+Shift+0 move container to workspace number 10
 
 # Hardware Keys (Audio, Brightness, Display)
-bindsym --locked --to-code XF86AudioMute exec pactl set-sink-mute @DEFAULT_SINK@ toggle
-bindsym --locked --to-code XF86AudioLowerVolume exec pactl set-sink-volume @DEFAULT_SINK@ -5%
-bindsym --locked --to-code XF86AudioRaiseVolume exec pactl set-sink-volume @DEFAULT_SINK@ +5%
-bindsym --locked --to-code XF86AudioMicMute exec pactl set-source-mute @DEFAULT_SOURCE@ toggle
+bindsym --locked --to-code XF86AudioMute exec sh -c 'pactl set-sink-mute @DEFAULT_SINK@ toggle && pkill -RTMIN+10 -f waybar'
+bindsym --locked --to-code XF86AudioLowerVolume exec sh -c 'pactl set-sink-volume @DEFAULT_SINK@ -5% && pkill -RTMIN+10 -f waybar'
+bindsym --locked --to-code XF86AudioRaiseVolume exec sh -c 'pactl set-sink-volume @DEFAULT_SINK@ +5% && pkill -RTMIN+10 -f waybar'
+bindsym --locked --to-code XF86AudioMicMute exec sh -c 'pactl set-source-mute @DEFAULT_SOURCE@ toggle && pkill -RTMIN+10 -f waybar'
 
 bindsym --locked --to-code XF86MonBrightnessDown exec brightnessctl set 5%-
 bindsym --locked --to-code XF86MonBrightnessUp exec brightnessctl set 5%+
-bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle
+bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -f waybar'
 
 include outputs
 include /etc/sway/config.d/*

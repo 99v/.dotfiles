@@ -36,24 +36,24 @@ window#waybar {
     color: #7aa2f7;
 }
 
-#wireplumber,
-#network,
-#cpu,
-#memory,
-#battery,
+#custom-audio,
+#custom-network,
+#custom-cpu,
+#custom-memory,
+#custom-battery,
 #tray {
     padding: 0 6px;
 }
 
-#wireplumber.muted {
+#custom-audio.muted {
     color: #565f89;
 }
 
-#battery.warning:not(.charging) {
+#custom-battery.warning:not(.charging) {
     color: #e0af68;
 }
 
-#battery.critical:not(.charging) {
+#custom-battery.critical:not(.charging) {
     color: #f7768e;
 }
 
@@ -74,3 +74,19 @@ tooltip label {
     color: #cfc9c2;
     padding: 4px;
 }
+
+#custom-memory.warning {
+    color: #e0af68;
+}
+
+#custom-memory.critical {
+    color: #f7768e;
+}
+
+#custom-cpu.warning { color: #e0af68; }
+#custom-cpu.critical { color: #f7768e; }
+
+#custom-battery.charging { color: #7dcfff; }
+
+#custom-audio.boost { color: #f7768e; }
+#custom-network.disconnected { color: #f7768e; }
