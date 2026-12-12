@@ -45,6 +45,7 @@ docs/prompts/nix.md
 docs/prompts/sum.md
 docs/system-dump.md
 docs/todo.md
+docs/tools.md
 .gitignore
 nixos/flake.lock
 nixos/flake.nix
@@ -764,6 +765,44 @@ Summarize the provided text, logs, or command output using clear technical bulle
 
 ## Обучение и практика
 - [ ] **Сетевой трек:** программа и прогресс вынесены в [`docs/learn-net.md`](learn-net.md).
+
+```
+
+## `docs/tools.md`
+```text
+# Tools, Keybindings & Workflow Cheatsheet
+
+## 1. Shell & Terminal (`Zsh` + `Kitty` / `Foot`)
+- **`y`** — запуск `yazi` с автопереходом Zsh в выбранную папку при выходе по `q` (`Q` — выйти без смены папки).
+- **`Ctrl+Space`** — Leader-меню (`leader.nix`): быстрый запуск `git`, `nix`, системных команд и утилит.
+- **`Ctrl+R`** — интерактивный поиск по истории `Atuin` через `fzf` с подсветкой синтаксиса.
+- **`Ctrl+G`** — поиск по шпаргалкам `navi` (`cheats/*.cheat`).
+- **`Ctrl+A`** — локальный AI-виджет: заменяет текст в строке ввода на готовую команду Zsh.
+- **`ain` / `aig` / `aic` / `ais` / `aip`** — роли локального AI (NixOS-архитектор, генератор коммитов по `gd`, код-ревью, суммаризатор, выбор роли через `fzf`).
+- **`nrs` / `nrb`** — `nh os switch` / `nh os build` для хоста `thinkpad`.
+- **`watts`** — живой мониторинг энергопотребления CPU/пакета (RAPL).
+
+## 2. File Manager (`Yazi` — `Mod+y` или `y`)
+- **`g d` / `g w` / `g n` / `g c` / `g t`** — быстрые прыжки в `~/.dotfiles`, `~/wrk`, `nixos/`, `config/`, `/tmp`.
+- **`g l`** — открыть `lazygit` в текущей директории.
+- **`S`** — провалиться в интерактивный `zsh` в текущей директории (выход по `Ctrl+D` вернёт в Yazi).
+- **`Y`** — скопировать содержимое выделенного файла в буфер обмена Wayland (`wl-copy`).
+- **`.`** — переключить отображение скрытых файлов.
+
+## 3. Window Manager (`Sway` — `Mod = Super`)
+- **`Mod+Return` / `Mod+Shift+Return`** — `kitty` / `foot`.
+- **`Mod+d`** — лаунчер `rofi -show run`.
+- **`Mod+Shift+d`** — плавающий менеджер буфера обмена `clipse`.
+- **`Mod+c`** — быстрый предпросмотр картинки или текста из буфера обмена во всплывающем `feh`.
+- **`Mod+y` / `Mod+t`** — `yazi` / полноэкранный `sudo btop`.
+- **`Mod+n` / `Mod+z`** — панель уведомлений `swaync` / скрыть-показать `waybar`.
+- **`Mod+o` -> `n` / `i`** — открыть YouTube как отдельное окно Chrome (обычный профиль / инкогнито).
+- **`Print`** — скриншот области через `flameshot`.
+- **`Mod+Shift+f` / `Mod+x`** — переключить плавающий режим (по центру 1000x600) / закрепить окно на всех столах (`sticky`).
+- **`Mod+p`** — режим `passthrough` (отключает хоткеи Sway для ВМ; выход по `Mod+Esc`).
+
+## 4. Media & Viewers (`mpv`, `swayimg`, `zathura`)
+- **`mpv`:** `h/l` (±10с), `j/k` (-4/+1с), `[/]` (скорость ±0.05), `{/}` (0.5x / 2.0x), `x/X` (поворот видео), `|` (отзеркалить), `'` (A-B петля), `L` (зациклить файл).
 
 ```
 
@@ -3223,6 +3262,15 @@ in
             export NAVI_PATH="$HOME/.dotfiles/cheats"
             eval "$(${pkgs.navi}/bin/navi widget zsh)"
   
+      # Yazi wrapper: sync shell cwd on exit ('q' changes dir, 'Q' keeps original)
+      y() {
+        local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
+        yazi "$@" --cwd-file="$tmp"
+        IFS= read -r -d '' cwd < "$tmp"
+        [ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
+        rm -f -- "$tmp"
+      }
+
     command -v nix-your-shell >/dev/null && nix-your-shell zsh | source /dev/stdin
   '';
   };
@@ -3352,6 +3400,7 @@ in
 │   │   └── sum.md
 │   └── system-dump.md
 │   └── todo.md
+│   └── tools.md
 ├── nixos/
 │   └── flake.lock
 │   └── flake.nix

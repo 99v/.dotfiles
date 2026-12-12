@@ -240,6 +240,15 @@
             export NAVI_PATH="$HOME/.dotfiles/cheats"
             eval "$(${pkgs.navi}/bin/navi widget zsh)"
   
+      # Yazi wrapper: sync shell cwd on exit ('q' changes dir, 'Q' keeps original)
+      y() {
+        local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
+        yazi "$@" --cwd-file="$tmp"
+        IFS= read -r -d '' cwd < "$tmp"
+        [ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
+        rm -f -- "$tmp"
+      }
+
     command -v nix-your-shell >/dev/null && nix-your-shell zsh | source /dev/stdin
   '';
   };

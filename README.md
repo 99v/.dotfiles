@@ -64,6 +64,7 @@
 │   │   └── sum.md
 │   └── system-dump.md
 │   └── todo.md
+│   └── tools.md
 ├── nixos/
 │   └── flake.lock
 │   └── flake.nix
