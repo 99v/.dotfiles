@@ -178,6 +178,9 @@ echo "Напиши задачу словами в терминале и нажм
 $ service: systemctl list-units --type=service --state=running --no-legend | awk '{print $1}'
 $ arch_doc: ls -1 ~/.dotfiles/docs/arch 2>/dev/null
 
+# Скопировать стартовый промпт (handoff) для новой сессии внешней LLM в буфер обмена
+wl-copy < ~/.dotfiles/docs/handoff.md
+
 ```
 
 ## `cheats/files.cheat`
