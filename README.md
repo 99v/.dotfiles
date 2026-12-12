@@ -23,11 +23,11 @@
 │   │   └── shell.md
 │   │   └── thinkpad.md
 │   └── context.md
+│   └── handoff.md
 │   ├── prompts/
 │   │   └── code.md
 │   │   └── default.md
 │   │   └── git.md
-│   │   └── handoff.md
 │   │   └── nix.md
 │   │   └── sum.md
 │   └── todo.md
