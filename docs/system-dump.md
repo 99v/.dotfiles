@@ -13,6 +13,10 @@ cheats/nixos.cheat
 cheats/ssh-crypto.cheat
 cheats/system.cheat
 cheats/virt.cheat
+docs/arch/desktop.md
+docs/arch/shell.md
+docs/arch/thinkpad.md
+docs/context.md
 docs/system-dump.md
 docs/todo.md
 .gitignore
@@ -458,6 +462,115 @@ virsh --connect qemu:///system net-dhcp-leases default
 
 $ vm_action: echo -e "start\nshutdown\ndestroy\nreboot"
 $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
+
+```
+
+## `docs/arch/desktop.md`
+```md
+# Desktop, Audio, Keyboard & Labs
+
+## Wayland & Compositors (`nixos/modules/desktop/wayland.nix`)
+- Primary compositor: `Sway` (plus `Niri` and `Hyprland` available), `WLR_DRM_NO_ATOMIC = "1"`.
+- Portals: `xdg-desktop-portal-wlr` + `gtk` + `gnome`.
+- Lid switch ignored (`HandleLidSwitch = "ignore"`) for external display / clamshell workflows.
+
+## Audio (`nixos/modules/desktop/audio.nix`)
+- `PipeWire` (48kHz base, 44.1/48/88.2/96kHz allowed) + `rtkit`.
+- `MPD` socket-activated (`mpd.socket`), configured for bit-perfect ALSA output (`hw:CARD=NANO,DEV=0`, DoP enabled) + FIFO visualizer feed (`/tmp/mpd.fifo`).
+
+## Keyboard Remapping (`nixos/modules/programs/kanata/`)
+- `kanata` intercepts `/dev/input/by-path/platform-i8042-serio-0-event-kbd` with `CPUSchedulingPolicy = "idle"`.
+- `CapsLock` -> tap `Esc`, hold `extra` layer (Vim navigation `hjkl`, `e` toggles `numpad` layer).
+- `Space` -> tap `Space`, hold `Super` (`lmet`); `'` -> tap `'`, hold `RCtrl`.
+- `LMet` -> toggles `disabled` layer (raw passthrough for gaming/VMs).
+
+## Optional Feature Flags (`mySystem.*`)
+- `mySystem.virtualization.enable` (`virtualization.nix`): socket-activated `libvirtd` + `virt-manager`, rootless `podman` (dockerCompat, cgroupfs), `distrobox`, `quickemu`.
+- `mySystem.netLab.enable` (`net-lab.nix`): `gns3-server` + `ubridge` + `vpcs` + `dynamips`, `wireshark`, `termshark`, `trippy`, `iperf3`. Untrusted lab interfaces (`br*`, `tap*`, `veth*`, `virbr*`) are unmanaged by `networkd` and trusted in `nftables`.
+
+```
+
+## `docs/arch/shell.md`
+```md
+# Shell, Prompt & Leader Architecture
+
+## Execution Flow
+1. `tty1` login (`programs.bash.loginShellInit`) auto-starts `exec dbus-run-session sway`.
+2. Interactive Bash immediately `exec`s into `zsh` (`$SHLVL == 1`), tracking nested shell depth via `_SHELL_DEPTH` (preserved across `sudo` via `env_keep`).
+3. `nix-your-shell` hooks `nix-shell` / `nix develop` into Zsh.
+
+## Custom Starship Telemetry (`zsh.nix` + `shell/default.nix`)
+- Built-in `cmd_duration` is disabled.
+- `_timer_preexec` records `$EPOCHSECONDS`; `_timer_precmd` captures `$pipestatus` first, computes duration (`Xm Ys` if >= 60s, `Ys` if >= 2s), and maps exit codes:
+  - `0`: `STARSHIP_TIME` (if >= 2s)
+  - `130|141|143|148` (signals): `STARSHIP_INT_CODE` / `STARSHIP_FAST_INT`
+  - `2|126|127` (syntax/perm/cmd not found): `STARSHIP_WARN_CODE` / `STARSHIP_FAST_WARN`
+  - Other non-zero (resolved via `errno`): `STARSHIP_ERR_CODE` / `STARSHIP_FAST_ERR`
+
+## Keybindings & Menus
+- **Emacs mode enforced** (`bindkey -e`), `KEYTIMEOUT=1`, standalone `Esc` disabled.
+- **`Ctrl+Space` (`leader.nix`):** Tmux-style popup menu (`zle -M`) with Cyrillic layout support (`z/я`, `j/о`, `k/л`, `s/ы`, `d/в`, `l/д`, `b/и`, `m/ь`, `n/т`, `c/с`, `i/ш`, `p/з`).
+- **`Ctrl+R` (`zsh.nix`):** Custom `atuin-fzf-history-widget` querying Atuin DB with Fish-like syntax coloring (shares history with `root` via `sudo -H -u user`).
+- **`Ctrl+A` (`ai.nix`):** Replaces current `$BUFFER` with a generated Zsh command via `llama-server`.
+
+```
+
+## `docs/arch/thinkpad.md`
+```md
+# ThinkPad Hardware, Power & LED Daemon
+
+## Power & Thermals (`nixos/hosts/thinkpad/thinkpad.nix`)
+- **TLP:** Battery charge thresholds `72%`–`82%`; `CPU_BOOST_ON_BAT = 0`, `CPU_MAX_PERF_ON_BAT = 80`, `PCIE_ASPM_ON_BAT = "powersupersave"`.
+- **Undervolt (`services.undervolt`):** `coreOffset = -70`, `uncoreOffset = -70`, `gpuOffset = -35`, `p1 = 20W (28s)`, `p2 = 30W (2.0s)`, thermal trip point `temp = 85` °C.
+- **Cooling (`services.thinkfan`):** Custom fan curve reading `/proc/acpi/ibm/thermal` (`0` up to 58°C, max `7` above 74°C).
+- **Memory & OOM (`boot.nix`):** `zramSwap` (zstd, 50%, priority 100) + 16GB `/var/lib/swapfile`, `vm.swappiness = 150`. `earlyoom` kills heavy compilers/nix-daemon before Sway/terminals.
+
+## Power Button LED Daemon (`scripts/thinkpad-led-daemon.py`)
+- `/proc/acpi/ibm/led` permissions set to `0664 root:users` via `tmpfiles` and restored on resume by `thinkpad-led-resume.service`.
+- User systemd service `thinkpad-led-daemon` listens to Sway IPC (`i3ipc` `INPUT` events):
+  - **Russian layout active:** LED `0 on`.
+  - **US layout active:** LED `0 off`.
+  - **Battery < 15% (Discharging):** pulses `0 blink` for 1.5s every 15s.
+  - **`SIGUSR1`:** forces immediate layout resync (used by `ai.nix` and `CodeCompanion` after LLM streaming finishes).
+
+```
+
+## `docs/context.md`
+```md
+# NixOS System Context (for Local LLM)
+
+## 1. Environment & Stack
+- **OS:** NixOS (`nixos-unstable`), `x86_64-linux`, Flakes + Lix (`nix.package = pkgs.lixPackageSets.stable.lix`).
+- **Architecture:** Pure system-level declarative NixOS modules. **No Home Manager** is used.
+- **Host:** ThinkPad (`#thinkpad`), kernel `linuxPackages_latest`, `systemd-networkd` + `iwd` + `nftables`.
+- **Desktop:** Wayland (`Sway` primary on tty1, `Niri`, `Hyprland`), `PipeWire`, `MPD`, `Kanata` (evdev key remapping).
+- **Shell & Editor:** `Zsh` + `Starship` + `Atuin` (fzf Ctrl+R) + `direnv` (`nix-direnv`) + `navi` + `NixVim` (`Catppuccin Mocha`).
+- **Local AI:** `llama-server` on `127.0.0.1:8080` (`Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf`, `-c 4096`).
+
+## 2. Repository Structure (`~/.dotfiles`)
+- `nixos/flake.nix` — Flake inputs (`nixpkgs`, `nixvim`, `vortix`, `stream-tube`) and `thinkpad` host output.
+- `nixos/hosts/thinkpad/` — Hardware (`hardware.nix`), boot/zram/earlyoom (`boot.nix`), TLP/undervolt/thinkfan/LED (`thinkpad.nix`), `scripts/`.
+- `nixos/modules/core/` — `locale.nix`, `networking.nix`, `nix.nix`, `users.nix` (user: `user`, targeted NOPASSWD sudo).
+- `nixos/modules/desktop/` — `audio.nix`, `fonts.nix`, `wayland.nix`.
+- `nixos/modules/packages/` — `cli.nix`, `dev.nix`, `gui.nix`.
+- `nixos/modules/programs/shell/` — `default.nix` (Starship, fzf, Atuin, direnv), `zsh.nix` (aliases, prompt timer/exit codes), `leader.nix` (`Ctrl+Space` menu).
+- `nixos/modules/programs/nixvim/` — `default.nix`, `plugins.nix`, `lsp.nix`, `keymaps.nix`.
+- `nixos/modules/programs/` — `ai.nix` (`mySystem.ai`), `kanata/`, `net-lab.nix` (`mySystem.netLab`), `virtualization.nix` (`mySystem.virtualization`).
+- `cheats/` — `navi` cheat sheets (`ai`, `files`, `git`, `net`, `nixos`, `ssh-crypto`, `system`, `virt`).
+- `docs/arch/` — Detailed subsystem docs (`shell.md`, `thinkpad.md`, `desktop.md`).
+
+## 3. Custom Aliases & Commands
+- `nrs` -> `nh os switch -H thinkpad` (apply NixOS config; `NH_FLAKE="$HOME/.dotfiles/nixos"`).
+- `nrb` -> `nh os build -H thinkpad` (test build).
+- `gs` / `gd` / `gp` / `gl` / `lg` -> git shortcuts & `lazygit`.
+- `watts` -> live RAPL power draw monitor (`viddy` + `watts-step.sh`).
+- `ai-on` / `ai-off` -> start/stop user `llama-server` to free ~2.2+ GB RAM.
+
+## 4. Strict Rules for Assistant Responses
+1. **No Home Manager / Imperative Installs:** Never suggest `home.packages`, `pip install`, `npm i -g`, or `nix-env`. For project dependencies, provide a `flake.nix` + `.envrc` (`use flake`).
+2. **Starship ASCII Only:** Do not use Nerd Font icons in Starship config; use plain ASCII/Unicode symbols (`nix`, `direnv`, `py`, `go`, `rs`, `tf`, `k8s`).
+3. **Commit Format:** Always use Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`).
+4. **Conciseness:** Output exact commands or Nix snippets first without boilerplate explanations.
 
 ```
 
