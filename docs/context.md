@@ -21,11 +21,35 @@
 - `docs/arch/` — Detailed subsystem docs (`shell.md`, `thinkpad.md`, `desktop.md`).
 
 ## 3. Custom Aliases & Commands
-- `nrs` -> `nh os switch -H thinkpad` (apply NixOS config; `NH_FLAKE="$HOME/.dotfiles/nixos"`).
-- `nrb` -> `nh os build -H thinkpad` (test build).
-- `gs` / `gd` / `gp` / `gl` / `lg` -> git shortcuts & `lazygit`.
-- `watts` -> live RAPL power draw monitor (`viddy` + `watts-step.sh`).
-- `ai-on` / `ai-off` -> start/stop user `llama-server` to free ~2.2+ GB RAM.
+<!-- AUTO:ALIASES -->
+- `lg` -> `lazygit`
+- `ls` -> `eza --icons --group-directories-first`
+- `ll` -> `eza -la --icons --group-directories-first --git`
+- `lt` -> `eza -T -L 2 --icons --group-directories-first`
+- `cat` -> `bat --paging=never`
+- `gs` -> `git status -sb`
+- `gd` -> `git diff`
+- `gp` -> `git push`
+- `gl` -> `git log --oneline --graph --decorate -n 15`
+- `nrs` -> `nh os switch -H thinkpad`
+- `nrb` -> `nh os build -H thinkpad`
+- `ssh` -> `TERM=xterm-256color ssh`
+- `ais` -> `ai -s`
+- `ain` -> `ai -n`
+- `aig` -> `ai -g`
+- `aic` -> `ai -c`
+- `aip` -> `ai -p`
+- `watts` -> live RAPL power draw monitor (`viddy` + `watts-step.sh`)
+- `ai-on` / `ai-off` -> start/stop user `llama-server`
+<!-- /AUTO:ALIASES -->
+
+## 3.5. Custom Module Options (`mySystem.*`)
+<!-- AUTO:OPTIONS -->
+- `mySystem.ai` (`nixos/modules/programs/ai.nix`)
+- `mySystem.kanata.device` (`nixos/modules/programs/kanata/default.nix`)
+- `mySystem.netLab.enable` (`nixos/modules/programs/net-lab.nix`)
+- `mySystem.virtualization.enable` (`nixos/modules/programs/virtualization.nix`)
+<!-- /AUTO:OPTIONS -->
 
 ## 4. Strict Rules for Assistant Responses
 1. **No Home Manager / Imperative Installs:** Never suggest `home.packages`, `pip install`, `npm i -g`, or `nix-env`. For project dependencies, provide a `flake.nix` + `.envrc` (`use flake`).

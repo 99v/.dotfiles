@@ -58,6 +58,8 @@ nixos/modules/programs/shell/zsh.nix
 nixos/modules/programs/virtualization.nix
 README.md
 scripts/build-dump.sh
+scripts/pre-commit
+scripts/sync-docs.py
 ```
 
 ## `AI.md`
@@ -550,11 +552,35 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - `docs/arch/` — Detailed subsystem docs (`shell.md`, `thinkpad.md`, `desktop.md`).
 
 ## 3. Custom Aliases & Commands
-- `nrs` -> `nh os switch -H thinkpad` (apply NixOS config; `NH_FLAKE="$HOME/.dotfiles/nixos"`).
-- `nrb` -> `nh os build -H thinkpad` (test build).
-- `gs` / `gd` / `gp` / `gl` / `lg` -> git shortcuts & `lazygit`.
-- `watts` -> live RAPL power draw monitor (`viddy` + `watts-step.sh`).
-- `ai-on` / `ai-off` -> start/stop user `llama-server` to free ~2.2+ GB RAM.
+<!-- AUTO:ALIASES -->
+- `lg` -> `lazygit`
+- `ls` -> `eza --icons --group-directories-first`
+- `ll` -> `eza -la --icons --group-directories-first --git`
+- `lt` -> `eza -T -L 2 --icons --group-directories-first`
+- `cat` -> `bat --paging=never`
+- `gs` -> `git status -sb`
+- `gd` -> `git diff`
+- `gp` -> `git push`
+- `gl` -> `git log --oneline --graph --decorate -n 15`
+- `nrs` -> `nh os switch -H thinkpad`
+- `nrb` -> `nh os build -H thinkpad`
+- `ssh` -> `TERM=xterm-256color ssh`
+- `ais` -> `ai -s`
+- `ain` -> `ai -n`
+- `aig` -> `ai -g`
+- `aic` -> `ai -c`
+- `aip` -> `ai -p`
+- `watts` -> live RAPL power draw monitor (`viddy` + `watts-step.sh`)
+- `ai-on` / `ai-off` -> start/stop user `llama-server`
+<!-- /AUTO:ALIASES -->
+
+## 3.5. Custom Module Options (`mySystem.*`)
+<!-- AUTO:OPTIONS -->
+- `mySystem.ai` (`nixos/modules/programs/ai.nix`)
+- `mySystem.kanata.device` (`nixos/modules/programs/kanata/default.nix`)
+- `mySystem.netLab.enable` (`nixos/modules/programs/net-lab.nix`)
+- `mySystem.virtualization.enable` (`nixos/modules/programs/virtualization.nix`)
+<!-- /AUTO:OPTIONS -->
 
 ## 4. Strict Rules for Assistant Responses
 1. **No Home Manager / Imperative Installs:** Never suggest `home.packages`, `pip install`, `npm i -g`, or `nix-env`. For project dependencies, provide a `flake.nix` + `.envrc` (`use flake`).
@@ -632,12 +658,12 @@ Summarize the provided text, logs, or command output using clear technical bulle
   - Настроить резервный fallback-сценарий: подключение очков напрямую к `X390` (`60Hz` в Ultrawide) и сессию `Eternal Terminal` (`et`) / `mosh` + `tmux` до `P14s`.
 
 ## 5. Прокачка локального AI-стека (оптимизация под 4k контекст)
-- [ ] **Защита от переполнения контекста:** добавить в `_ai_query` (`nixos/modules/programs/ai.nix`) автоматическую обрезку длинных входных потоков (например, `head -c 11000` + предупреждение в `stderr`).
+- [x] **Защита от переполнения контекста:** добавить в `_ai_query` (`nixos/modules/programs/ai.nix`) автоматическую обрезку длинных входных потоков (например, `head -c 11000` + предупреждение в `stderr`).
 - [ ] **Флаг `-a` / `--arch` в `ai()`:** быстрое подключение файлов из `docs/arch/` (`thinkpad`, `shell`, `desktop`) к запросу без ручного `cat`.
 - [ ] **Единые роли в Neovim (`CodeCompanion`):** прокинуть шаблоны из `docs/prompts/` в библиотеку промптов редактора.
 
 ## 6. Декларативность пользовательских конфигов и ревизия пакетов
-- [ ] **Версионирование Git-хуков:** вынести `pre-commit` хук генерации `docs/system-dump.md` в `scripts/pre-commit` и настроить `core.hooksPath` для работы из коробки на новых хостах.
+- [x] **Версионирование Git-хуков:** вынести `pre-commit` хук генерации `docs/system-dump.md` в `scripts/pre-commit` и настроить `core.hooksPath` для работы из коробки на новых хостах.
 - [ ] **Перенос конфигов `~/.config` в `.dotfiles`:** затрекать конфигурации `sway`, `waybar` и основного терминала в репозиторий (подготовка к `Impermanence` и мультихосту).
 - [ ] **Аудит и чистка дублей в `packages/`:** оставить по 1–2 проверенных инструмента в каждой категории (`cli.nix`, `gui.nix`, `fonts.nix`) вместо 3–4 дублирующих терминалов, просмотрщиков и буферов обмена.
 
@@ -3122,28 +3148,83 @@ in
 
 ## Архитектура репозитория
 
+<!-- AUTO:TREE -->
 ```text
 .dotfiles/
-├── AI.md                       # Документация по локальному AI-стеку (Zsh + Neovim)
-├── cheats/                     # Интерактивные шпаргалки (navi)
-├── docs/                       # База знаний для LLM, роли промптов, архитектура и TODO
-│   ├── arch/                   # Детальные справки (shell.md, thinkpad.md, desktop.md)
-│   ├── prompts/                # Шаблоны ролей для ai (-n, -s, -g, -c, -p)
-│   ├── context.md              # Компактный паспорт системы для локальной модели
-│   ├── system-dump.md          # Автогенерируемый при коммите слепок репозитория
-│   └── todo.md                 # Роадмап и бэклог развития конфигурации
+└── .gitignore
+└── AI.md
+└── README.md
+├── cheats/
+│   └── ai.cheat
+│   └── files.cheat
+│   └── git.cheat
+│   └── net.cheat
+│   └── nixos.cheat
+│   └── ssh-crypto.cheat
+│   └── system.cheat
+│   └── virt.cheat
+├── docs/
+│   ├── arch/
+│   │   └── desktop.md
+│   │   └── shell.md
+│   │   └── thinkpad.md
+│   └── context.md
+│   ├── prompts/
+│   │   └── code.md
+│   │   └── default.md
+│   │   └── git.md
+│   │   └── nix.md
+│   │   └── sum.md
+│   └── todo.md
+├── nixos/
+│   └── flake.lock
+│   └── flake.nix
+│   ├── hosts/
+│   │   ├── thinkpad/
+│   │   │   └── boot.nix
+│   │   │   └── default.nix
+│   │   │   └── hardware.nix
+│   │   │   ├── scripts/
+│   │   │   │   └── thinkpad-led-daemon.py
+│   │   │   │   └── watts-step.sh
+│   │   │   └── thinkpad.nix
+│   ├── modules/
+│   │   ├── core/
+│   │   │   └── locale.nix
+│   │   │   └── networking.nix
+│   │   │   └── nix.nix
+│   │   │   └── users.nix
+│   │   └── default.nix
+│   │   ├── desktop/
+│   │   │   └── audio.nix
+│   │   │   └── fonts.nix
+│   │   │   └── wayland.nix
+│   │   ├── packages/
+│   │   │   └── cli.nix
+│   │   │   └── dev.nix
+│   │   │   └── gui.nix
+│   │   ├── programs/
+│   │   │   └── ai.nix
+│   │   │   ├── kanata/
+│   │   │   │   └── default.nix
+│   │   │   │   └── kanata.kbd
+│   │   │   └── net-lab.nix
+│   │   │   ├── nixvim/
+│   │   │   │   └── default.nix
+│   │   │   │   └── keymaps.nix
+│   │   │   │   └── lsp.nix
+│   │   │   │   └── plugins.nix
+│   │   │   ├── shell/
+│   │   │   │   └── default.nix
+│   │   │   │   └── leader.nix
+│   │   │   │   └── zsh.nix
+│   │   │   └── virtualization.nix
 ├── scripts/
-│   └── build-dump.sh           # Скрипт сборки docs/system-dump.md
-└── nixos/
-    ├── flake.nix               # Входы (nixpkgs, nixvim, vortix, stream-tube) и outputs
-    ├── flake.lock              # Зафиксированные версии зависимостей
-    ├── hosts/thinkpad/         # Железо, ядро, TLP, undervolt, thinkfan и LED-демон
-    └── modules/
-        ├── core/               # locale, networking, nix/lix, users
-        ├── desktop/            # wayland (Sway/Niri/Hyprland), pipewire/mpd, fonts
-        ├── packages/           # cli, dev, gui
-        └── programs/           # ai, kanata, net-lab, nixvim, shell, virtualization
+│   └── build-dump.sh
+│   └── pre-commit
+│   └── sync-docs.py
 ```
+<!-- /AUTO:TREE -->
 
 ## Команды управления (`nh` / `nix`)
 
@@ -3211,6 +3292,82 @@ mkdir -p "$(dirname "$OUT")"
     echo ""
   done
 } > "$OUT"
+
+```
+
+## `scripts/pre-commit`
+```text
+#!/usr/bin/env bash
+set -e
+python3 ./scripts/sync-docs.py
+./scripts/build-dump.sh
+git add README.md docs/context.md docs/system-dump.md
+
+```
+
+## `scripts/sync-docs.py`
+```py
+#!/usr/bin/env python3
+from pathlib import Path
+import re
+import subprocess
+
+def replace_marker(file_path: Path, marker: str, new_body: str) -> None:
+    if not file_path.exists():
+        return
+    text = file_path.read_text()
+    pattern = re.compile(rf"(<!-- AUTO:{marker} -->\n).*?(<!-- /AUTO:{marker} -->)", re.DOTALL)
+    updated, count = pattern.subn(rf"\1{new_body}\n\2", text, count=1)
+    if count == 1 and updated != text:
+        file_path.write_text(updated)
+
+# 1. Собираем актуальное дерево из git ls-files
+files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+files = sorted(f for f in files if f != "docs/system-dump.md")
+
+tree_lines = [".dotfiles/"]
+dirs_seen = set()
+for f in files:
+    parts = f.split("/")
+    for i in range(1, len(parts)):
+        d = "/".join(parts[:i])
+        if d not in dirs_seen:
+            dirs_seen.add(d)
+            indent = "│   " * (i - 1)
+            tree_lines.append(f"{indent}├── {parts[i-1]}/")
+    indent = "│   " * (len(parts) - 1)
+    tree_lines.append(f"{indent}└── {parts[-1]}")
+
+tree_block = "```text\n" + "\n".join(tree_lines) + "\n```"
+replace_marker(Path("README.md"), "TREE", tree_block)
+
+# 2. Парсим алиасы из zsh.nix и ai.nix
+alias_lines = []
+for src in [Path("nixos/modules/programs/shell/zsh.nix"), Path("nixos/modules/programs/ai.nix")]:
+    if not src.exists():
+        continue
+    content = src.read_text()
+    # Nix shellAliases: name = "cmd";
+    for m in re.finditer(r'^\s+([a-zA-Z0-9_-]+)\s*=\s*"([^"]+)";', content, re.MULTILINE):
+        if m.group(1) in {"lg", "ls", "ll", "lt", "cat", "gs", "gd", "gp", "gl", "nrs", "nrb", "ssh"}:
+            alias_lines.append(f"- `{m.group(1)}` -> `{m.group(2)}`")
+    # Zsh aliases: alias name='cmd'
+    for m in re.finditer(r"^\s+alias\s+([a-zA-Z0-9_-]+)='([^']+)'", content, re.MULTILINE):
+        alias_lines.append(f"- `{m.group(1)}` -> `{m.group(2)}`")
+
+alias_lines.append("- `watts` -> live RAPL power draw monitor (`viddy` + `watts-step.sh`)")
+alias_lines.append("- `ai-on` / `ai-off` -> start/stop user `llama-server`")
+replace_marker(Path("docs/context.md"), "ALIASES", "\n".join(alias_lines))
+
+# 3. Сканируем опции mySystem.*
+opt_lines = []
+for nix_file in sorted(Path("nixos").rglob("*.nix")):
+    txt = nix_file.read_text()
+    for m in re.finditer(r"options\.(mySystem\.[a-zA-Z0-9_.]+)", txt):
+        opt_lines.append(f"- `{m.group(1)}` (`{nix_file}`)")
+
+if opt_lines:
+    replace_marker(Path("docs/context.md"), "OPTIONS", "\n".join(sorted(set(opt_lines))))
 
 ```
 

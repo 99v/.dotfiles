@@ -2,28 +2,83 @@
 
 ## Архитектура репозитория
 
+<!-- AUTO:TREE -->
 ```text
 .dotfiles/
-├── AI.md                       # Документация по локальному AI-стеку (Zsh + Neovim)
-├── cheats/                     # Интерактивные шпаргалки (navi)
-├── docs/                       # База знаний для LLM, роли промптов, архитектура и TODO
-│   ├── arch/                   # Детальные справки (shell.md, thinkpad.md, desktop.md)
-│   ├── prompts/                # Шаблоны ролей для ai (-n, -s, -g, -c, -p)
-│   ├── context.md              # Компактный паспорт системы для локальной модели
-│   ├── system-dump.md          # Автогенерируемый при коммите слепок репозитория
-│   └── todo.md                 # Роадмап и бэклог развития конфигурации
+└── .gitignore
+└── AI.md
+└── README.md
+├── cheats/
+│   └── ai.cheat
+│   └── files.cheat
+│   └── git.cheat
+│   └── net.cheat
+│   └── nixos.cheat
+│   └── ssh-crypto.cheat
+│   └── system.cheat
+│   └── virt.cheat
+├── docs/
+│   ├── arch/
+│   │   └── desktop.md
+│   │   └── shell.md
+│   │   └── thinkpad.md
+│   └── context.md
+│   ├── prompts/
+│   │   └── code.md
+│   │   └── default.md
+│   │   └── git.md
+│   │   └── nix.md
+│   │   └── sum.md
+│   └── todo.md
+├── nixos/
+│   └── flake.lock
+│   └── flake.nix
+│   ├── hosts/
+│   │   ├── thinkpad/
+│   │   │   └── boot.nix
+│   │   │   └── default.nix
+│   │   │   └── hardware.nix
+│   │   │   ├── scripts/
+│   │   │   │   └── thinkpad-led-daemon.py
+│   │   │   │   └── watts-step.sh
+│   │   │   └── thinkpad.nix
+│   ├── modules/
+│   │   ├── core/
+│   │   │   └── locale.nix
+│   │   │   └── networking.nix
+│   │   │   └── nix.nix
+│   │   │   └── users.nix
+│   │   └── default.nix
+│   │   ├── desktop/
+│   │   │   └── audio.nix
+│   │   │   └── fonts.nix
+│   │   │   └── wayland.nix
+│   │   ├── packages/
+│   │   │   └── cli.nix
+│   │   │   └── dev.nix
+│   │   │   └── gui.nix
+│   │   ├── programs/
+│   │   │   └── ai.nix
+│   │   │   ├── kanata/
+│   │   │   │   └── default.nix
+│   │   │   │   └── kanata.kbd
+│   │   │   └── net-lab.nix
+│   │   │   ├── nixvim/
+│   │   │   │   └── default.nix
+│   │   │   │   └── keymaps.nix
+│   │   │   │   └── lsp.nix
+│   │   │   │   └── plugins.nix
+│   │   │   ├── shell/
+│   │   │   │   └── default.nix
+│   │   │   │   └── leader.nix
+│   │   │   │   └── zsh.nix
+│   │   │   └── virtualization.nix
 ├── scripts/
-│   └── build-dump.sh           # Скрипт сборки docs/system-dump.md
-└── nixos/
-    ├── flake.nix               # Входы (nixpkgs, nixvim, vortix, stream-tube) и outputs
-    ├── flake.lock              # Зафиксированные версии зависимостей
-    ├── hosts/thinkpad/         # Железо, ядро, TLP, undervolt, thinkfan и LED-демон
-    └── modules/
-        ├── core/               # locale, networking, nix/lix, users
-        ├── desktop/            # wayland (Sway/Niri/Hyprland), pipewire/mpd, fonts
-        ├── packages/           # cli, dev, gui
-        └── programs/           # ai, kanata, net-lab, nixvim, shell, virtualization
+│   └── build-dump.sh
+│   └── pre-commit
+│   └── sync-docs.py
 ```
+<!-- /AUTO:TREE -->
 
 ## Команды управления (`nh` / `nix`)
 
