@@ -33,9 +33,7 @@
 │   │   │   ├── torque-progressbar/
 │   │   │   │   └── main.conf
 │   │   ├── scripts/
-│   │   │   └── mpv-i3-floating-centered.lua
 │   │   │   └── osd_clock.lua
-│   │   │   └── progressbar.lua
 │   ├── niri/
 │   │   └── config.kdl
 │   ├── sway/

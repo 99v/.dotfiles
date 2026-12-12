@@ -21,9 +21,7 @@ config/kitty/kitty.conf
 config/mpv/input.conf
 config/mpv/mpv.conf
 config/mpv/script-opts/torque-progressbar/main.conf
-config/mpv/scripts/mpv-i3-floating-centered.lua
 config/mpv/scripts/osd_clock.lua
-config/mpv/scripts/progressbar.lua
 config/niri/config.kdl
 config/sway/config
 config/sway/outputs
@@ -3322,9 +3320,7 @@ in
 │   │   │   ├── torque-progressbar/
 │   │   │   │   └── main.conf
 │   │   ├── scripts/
-│   │   │   └── mpv-i3-floating-centered.lua
 │   │   │   └── osd_clock.lua
-│   │   │   └── progressbar.lua
 │   ├── niri/
 │   │   └── config.kdl
 │   ├── sway/

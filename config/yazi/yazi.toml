@@ -1,7 +1,6 @@
 [opener]
-# Определяем правило для запуска sxiv/nsxiv
 image_viewer = [
-	{ run = 'nsxiv "$@"', desc = "Open with nsxiv", block = false }
+    { run = 'swayimg "$@"', desc = "Open with swayimg", block = false }
 ]
 
 video_player = [
@@ -17,11 +16,10 @@ torrent_add = [
 ]
 
 [open]
-# Указываем использовать этот opener для всех картинок
 rules = [
     { mime = "image/*", use = "image_viewer" },
     { mime = "video/*", use = "video_player" },
     { mime = "application/pdf", use = "pdf_viewer" },
     { mime = "application/x-bittorrent", use = "torrent_add" },
-    { name = "*.torrent", use = "torrent_add" },
+    { url = "*.torrent", use = "torrent_add" },
 ]

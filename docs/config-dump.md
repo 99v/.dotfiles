@@ -12,9 +12,7 @@ config/kitty/kitty.conf
 config/mpv/input.conf
 config/mpv/mpv.conf
 config/mpv/script-opts/torque-progressbar/main.conf
-config/mpv/scripts/mpv-i3-floating-centered.lua
 config/mpv/scripts/osd_clock.lua
-config/mpv/scripts/progressbar.lua
 config/niri/config.kdl
 config/sway/config
 config/sway/outputs
@@ -645,208 +643,49 @@ G add sub-scale -0.1                  # decrease subtitle font size
 
 ## `config/mpv/mpv.conf`
 ```text
+### Playback & Loop
 save-position-on-quit=yes
-sub-auto=all
+loop-playlist=inf
+loop-file=inf
 ytdl-format="bestvideo[height<=1080]+bestaudio/best"
 
+### Video & Hardware Acceleration (Wayland / VAAPI)
+vo=gpu
+gpu-context=wayland
+hwdec=vaapi
 video-sync=display-resample
 interpolation=yes
 tscale=oversample
+ontop=yes
+border=yes
 
-#keepaspect=no
-
-loop-playlist=inf
-loop-file=inf
-
+### Audio
 volume-max=200
-# video playback speed audio fix
-#af=scaletempo=stride=16:overlap=.68:search=10
-#af=scaletempo=stride=22:overlap=.55:search=12
 af=scaletempo=stride=28:overlap=.9:search=25
-#af=rubberband=pitch-scale=0.981818181818181
 
+### Subtitles
+sub-auto=all
+
+### OSD & Custom Progressbar (torque-progressbar / osd_clock.lua)
+osc=no
+osd-bar=no
 osd-level=1
-no-border
 osd-font='Hack'
 osd-font-size=40
-#osd-bar-h=8.125
 osd-bold=no
-osd-color='#CCFFFFFF'                   # ARGB format
-osd-border-color='#DD322640'            # ARGB format
-osd-shadow-offset=1                    # pixel width for osd text and progress bar
-osd-bar-align-y=0                       # progress bar y alignment (-1 top, 0 centered, 1 bottom)
-osd-border-size=0                       # size for osd text and progress bar
-osd-bar-h=3                             # height of osd bar as a fractional percentage of your screen height
-osd-bar-w=100                            # width of " " "
-#hls-bitrate=max                         # use max quality for HLS streams
+osd-color='#CCFFFFFF'
+osd-border-color='#DD322640'
+osd-border-size=1
+osd-shadow-offset=1
 
-#############
-
-# Player #
-border=yes
+### Screenshots & Logging
+screenshot-template="~/Pictures/mpv-shot-%F-T%wH.%wM.%wS-F%{estimated-frame-number}"
+screenshot-format=png
+screenshot-png-compression=0
+screenshot-tag-colorspace=yes
+screenshot-high-bit-depth=yes
 msg-color=yes
 msg-module=yes
-
-# Screenshots #                    
-screenshot-template="%x\Screens\Screenshot-%F-T%wH.%wM.%wS.%wT-F%{estimated-frame-number}"
-screenshot-format=png					# Set screenshot format
-screenshot-png-compression=0			# Range is 0 to 10. 0 being no compression.
-screenshot-tag-colorspace=yes
-screenshot-high-bit-depth=yes			# Same output bitdepth as the video
-
-# OSC/OSD #
-osc=no	
-osd-bar=no								# Do not remove/comment if mpv_thumbnail_script_client_osc.lua is being used.
-osd-font='Hack'				# Set a font for OSC
-osd-font-size=45						# Set a font size
-osd-color='#CCFFFFFF'                   # ARGB format
-osd-border-color='#DD322640'            # ARGB format
-osd-bar-align-y=-1                      # progress bar y alignment (-1 top, 0 centered, 1 bottom)
-osd-border-size=1                       # size for osd text and progress bar
-osd-bar-h=0.2                             # height of osd bar as a fractional percentage of your screen height
-osd-bar-w=90                            # width of " " "
-
-#
-# Example mpv configuration file
-#
-# Warning:
-#
-# The commented example options usually do _not_ set the default values. Call
-# mpv with --list-options to see the default values for most options. There is
-# no builtin or example mpv.conf with all the defaults.
-#
-#
-# Configuration files are read system-wide from /usr/local/etc/mpv.conf
-# and per-user from ~/.config/mpv/mpv.conf, where per-user settings override
-# system-wide settings, all of which are overridden by the command line.
-#
-# Configuration file settings and the command line options use the same
-# underlying mechanisms. Most options can be put into the configuration file
-# by dropping the preceding '--'. See the man page for a complete list of
-# options.
-#
-# Lines starting with '#' are comments and are ignored.
-#
-# See the CONFIGURATION FILES section in the man page
-# for a detailed description of the syntax.
-#
-# Profiles should be placed at the bottom of the configuration file to ensure
-# that settings wanted as defaults are not restricted to specific profiles.
-
-##################
-# video settings #
-##################
-
-# Start in fullscreen mode by default.
-#fs=yes
-
-# force starting with centered window
-#geometry=50%:50%
-
-# don't allow a new window to have a size larger than 90% of the screen size
-#autofit-larger=90%x90%
-
-# Do not close the window on exit.
-#keep-open=yes
-
-# Do not wait with showing the video window until it has loaded. (This will
-# resize the window once video is loaded. Also always shows a window with
-# audio.)
-#force-window=immediate
-
-# Disable the On Screen Controller (OSC).
-#osc=no
-
-# Keep the player window on top of all other windows.
-ontop=yes
-
-# Specify high quality video rendering preset (for --vo=gpu only)
-# Can cause performance problems with some drivers and GPUs.
-#profile=gpu-hq
-
-# Force video to lock on the display's refresh rate, and change video and audio
-# speed to some degree to ensure synchronous playback - can cause problems
-# with some drivers and desktop environments.
-#video-sync=display-resample
-
-# Enable hardware decoding if available. Often, this does not work with all
-# video outputs, but should work well with default settings on most systems.
-# If performance or energy usage is an issue, forcing the vdpau or vaapi VOs
-# may or may not help.
-#hwdec=auto
-hwdec=vaapi
-vo=gpu
-gpu-context=wayland
-
-##################
-# audio settings #
-##################
-
-# Specify default audio device. You can list devices with: --audio-device=help
-# The option takes the device string (the stuff between the '...').
-#audio-device=alsa/default
-
-# Do not filter audio to keep pitch when changing playback speed.
-#audio-pitch-correction=no
-
-# Output 5.1 audio natively, and upmix/downmix audio with a different format.
-#audio-channels=5.1
-# Disable any automatic remix, _if_ the audio output accepts the audio format.
-# of the currently played file. See caveats mentioned in the manpage.
-# (The default is "auto-safe", see manpage.)
-#audio-channels=auto
-
-##################
-# other settings #
-##################
-
-# Pretend to be a web browser. Might fix playback with some streaming sites,
-# but also will break with shoutcast streams.
-#user-agent="Mozilla/5.0"
-
-# cache settings
-#
-# Use a large seekable RAM cache even for local input.
-#cache=yes
-#
-# Use extra large RAM cache (needs cache=yes to make it useful).
-#demuxer-max-bytes=500M
-#demuxer-max-back-bytes=100M
-#
-# Disable the behavior that the player will pause if the cache goes below a
-# certain fill size.
-#cache-pause=no
-#
-# Store cache payload on the hard disk instead of in RAM. (This may negatively
-# impact performance unless used for slow input such as network.)
-#cache-dir=~/.cache/
-#cache-on-disk=yes
-
-# Display English subtitles if available.
-#slang=en
-
-# Play Finnish audio if available, fall back to English otherwise.
-#alang=fi,en
-
-# Change subtitle encoding. For Arabic subtitles use 'cp1256'.
-# If the file seems to be valid UTF-8, prefer UTF-8.
-# (You can add '+' in front of the codepage to force it.)
-#sub-codepage=cp1256
-
-# You can also include other configuration files.
-#include=/path/to/the/file/you/want/to/include
-
-############
-# Profiles #
-############
-
-# The options declared as part of profiles override global default settings,
-# but only take effect when the profile is active.
-
-# The following profile can be enabled on the command line with: --profile=eye-cancer
-
-#[eye-cancer]
-#sharpen=5
 
 ```
 
@@ -1160,44 +999,6 @@ system-time-offscreen-pos=-100
 # cause the display to animate the wrong direction.
 title-offscreen-pos=-40
 
-
-```
-
-## `config/mpv/scripts/mpv-i3-floating-centered.lua`
-```text
-local utils = require 'mp.utils'
-local pid = utils.getpid()
-
--- Безопасная функция для запуска команд напрямую без оболочки sh
-local function run_cmd(args)
-    local res = utils.subprocess({args = args, subprocess_capture_output = true})
-    if res and res.status == 0 then
-        return res.stdout
-    end
-    return nil
-end
-
-local function center_floating_mpv()
-   -- Запуск xdotool напрямую
-   local xdotool_out = run_cmd({"xdotool", "search", "--pid", tostring(pid)})
-   if not xdotool_out then return end
-   
-   -- Берем только первую строчку ID окна
-   local mpv_window_id = xdotool_out:match("[^\r\n]+")
-   if not mpv_window_id then return end
-
-   -- Запуск xprop напрямую
-   local floating_info = run_cmd({"xprop", "-id", mpv_window_id})
-   if not floating_info then return end
-
-   -- Если окно плавающее, центрируем его через i3-msg напрямую
-   if string.match(floating_info, "FLOATING") then
-      utils.subprocess({args = {"i3-msg", "-q", "[id=" .. mpv_window_id .. "] move position center"}})
-   end
-end
-
-mp.register_event("playback-restart", center_floating_mpv)
-mp.observe_property("fullscreen", "bool", center_floating_mpv)
 
 ```
 
@@ -3751,283 +3552,6 @@ return mp.register_event('file-loaded', initDraw)
 
 ```
 
-## `config/mpv/scripts/progressbar.lua`
-```text
-local function bezier3(p1,p2,p3,mu)
-   local mum1,mum12,mu2
-   local p = {}
-   mu2 = mu * mu
-   mum1 = 1 - mu
-   mum12 = mum1 * mum1
-   p.x = p1.x * mum12 + 2 * p2.x * mum1 * mu + p3.x * mu2
-   p.y = p1.y * mum12 + 2 * p2.y * mum1 * mu + p3.y * mu2
-   return p
-end
-
-Progressbar = Core.class(Sprite)
-
-function Progressbar:init(config)
-	-- Settings
-	self.conf = {
-		width = 200,
-		height = 20,
-		minValue = 0,
-		maxValue = 100,
-		value = 100, 
-		radius = 5,
-		textFont = nil,
-		textColor = 0xffffff,
-		showValue = true,
-		textBefore = "",
-		textAfter = "",
-		animIncrement = 1,
-		animInterval = 10,
-		easing = nil
-	}
-	
-	if config then
-		--copying configuration
-		for key,value in pairs(config) do
-			self.conf[key]= value
-		end
-	end
-	
-	self.stack = {}
-	
-	--store initial value
-	self.value = self.conf.value
-	
-	--some properties
-	self.bgFill = {Shape.SOLID, 0x0000ff}
-	self.bgLine = {3, 0xffff00, 0.8}
-	self.bg = Shape.new()
-	self:drawBackground()
-	self:addChild(self.bg)
-	
-	self.barFill = {Shape.SOLID, 0xff0000}
-	self.barLine = {3, 0xffff00, 0.8}
-	self.bar = Shape.new()
-	self:drawBar()
-	self:addChild(self.bar)
-	
-	--display value
-	if self.conf.showValue then
-		self.text = TextField.new(self.conf.textFont, self.conf.textBefore..self.value..self.conf.textAfter)
-		self:positionText()
-		self.text:setTextColor(self.conf.textColor)
-		self:addChild(self.text)
-	end
-	
-	self.onChange = Event.new("onValueChange")
-end
-
-function Progressbar:positionText()
-	local x, y, w, h = self.text:getBounds(self)
-	if not self.text.xOffset or not self.text.yOffset then
-		self.text.xOffset = x 
-		self.text.yOffset = y + 1
-	end
-	self.text:setPosition(math.floor((self:getWidth() - w)/2) - self.text.xOffset, math.floor((self:getHeight() - h)/2) - self.text.yOffset)
-end
-
-function Progressbar:drawBackground()
-	self.bg:clear()
-	if self.bgFill then
-		Shape.setFillStyle(self.bg, unpack(self.bgFill))
-	end
-	if self.bgLine then
-		Shape.setLineStyle(self.bg, unpack(self.bgLine))
-	end
-	self.bg:beginPath()
-	if(self.conf.radius == 0)then
-		self.bg:moveTo(0,0)
-		self.bg:lineTo(self.conf.width,0)
-		self.bg:lineTo(self.conf.width, self.conf.height)
-		self.bg:lineTo(0, self.conf.height)
-		self.bg:lineTo(0, 0)
-	else
-		self.bg:moveTo(0, self.conf.radius)
-		self.bg:lineTo(0, self.conf.height - self.conf.radius)
-		self:quadraticCurveTo(self.bg, 0, self.conf.height - self.conf.radius,
-			0, self.conf.height, 
-			self.conf.radius, self.conf.height)
-		self.bg:lineTo(self.conf.width - self.conf.radius, self.conf.height)
-		self:quadraticCurveTo(self.bg, self.conf.width - self.conf.radius, self.conf.height,
-			self.conf.width, self.conf.height, 
-			self.conf.width, self.conf.height - self.conf.radius)
-		self.bg:lineTo(self.conf.width, self.conf.radius)
-		self:quadraticCurveTo(self.bg, self.conf.width, self.conf.radius,
-			self.conf.width, 0, 
-			self.conf.width - self.conf.radius, 0)
-		self.bg:lineTo(self.conf.radius, 0)
-		self:quadraticCurveTo(self.bg, self.conf.radius, 0,
-			0, 0, 
-			0, self.conf.radius)
-	end
-	self.bg:endPath()
-end
-
-function Progressbar:drawBar()
-	if self.value > 0 then
-	local width = ((self.value-self.conf.minValue)/(self.conf.maxValue-self.conf.minValue))*self.conf.width
-		self.bar:clear()
-		if self.barFill then
-			Shape.setFillStyle(self.bar, unpack(self.barFill))
-		end
-		if self.barLine then
-			Shape.setLineStyle(self.bar, unpack(self.barLine))
-		end
-		self.bar:beginPath()
-		if(self.conf.radius == 0)then
-			self.bar:moveTo(0,0)
-			self.bar:lineTo(width,0)
-			self.bar:lineTo(width, self.conf.height)
-			self.bar:lineTo(0, self.conf.height)
-			self.bar:lineTo(0, 0)
-		else
-			self.bar:moveTo(0, self.conf.radius)
-			self.bar:lineTo(0, self.conf.height - self.conf.radius)
-			self:quadraticCurveTo(self.bar, 0, self.conf.height - self.conf.radius,
-				0, self.conf.height, 
-				self.conf.radius, self.conf.height)
-			self.bar:lineTo(width - self.conf.radius, self.conf.height)
-			self:quadraticCurveTo(self.bar, width - self.conf.radius, self.conf.height,
-				width, self.conf.height, 
-				width, self.conf.height - self.conf.radius)
-			self.bar:lineTo(width, self.conf.radius)
-			self:quadraticCurveTo(self.bar, width, self.conf.radius,
-				width, 0, 
-				width - self.conf.radius, 0)
-			self.bar:lineTo(self.conf.radius, 0)
-			self:quadraticCurveTo(self.bar, self.conf.radius, 0,
-				0, 0, 
-				0, self.conf.radius)
-		end
-		self.bar:endPath()
-	else
-		self.bar:clear()
-	end
-end
-
-function Progressbar:quadraticCurveTo(shape, lastX, lastY, cpx, cpy, x, y, mu)
-	local inc = mu or 0.1 -- need a better default
-	for i = 0,1,inc do
-	local p = bezier3(
-		{ x=lastX, y=lastY },
-		{ x=cpx, y=cpy },
-		{ x=x, y=y },
-		i)
-	shape:lineTo(p.x,p.y)
-	end
-end
-
-function Progressbar:set(param, value)
-	if param == "bar" then
-		self:setValue(math.floor(value))
-	else
-		Sprite.set(self, param, value)
-	end
-end
-
-function Progressbar:get(param)
-	if param == "bar" then
-		return self.value
-	else
-		return Sprite.get(self, param)
-	end
-end
-
---External API methods
-
-function Progressbar:setBgFillStyle(...)
-	self.bgFill = arg
-	self:drawBackground()
-end
-
-function Progressbar:setBgLineStyle(...)
-	self.bgLine = arg
-	self:drawBackground()
-end
-
-function Progressbar:setBarFillStyle(...)
-	self.barFill = arg
-	self:drawBar()
-end
-
-function Progressbar:setBarLineStyle(...)
-	self.barLine = arg
-	self:drawBar()
-end
-
-function Progressbar:setValue(value, relative)
-	if relative then
-		value = self.value + value
-	end
-	if value < self.conf.minValue then
-		value = self.conf.minValue
-	end
-	if value > self.conf.maxValue then
-		value = self.conf.maxValue
-	end
-	if self.value ~= value then
-		self.value = value
-		self.onChange.value = self.value
-		self:dispatchEvent(self.onChange)
-		self:drawBar()
-		self.text:setText(self.conf.textBefore..self.value..self.conf.textAfter)
-		--self:positionText()
-	end
-end
-
-function Progressbar:getValue()
-	return self.value
-end
-
-function Progressbar:setTextColor(color)
-	self.text:setTextColor(color)
-end
-
-function Progressbar:getTextColor()
-	self.text:getTextColor()
-end
-
-function Progressbar:setLetterSpacing(value)
-	self.text:setLetterSpacing(value)
-end
-
-function Progressbar:getLetterSpacing()
-	self.text:getLetterSpacing()
-end
-
-function Progressbar:animateValue(value, animTime)
-	animTime = animTime or 1
-	local properties = {}
-	properties.delay = 0
-	properties.ease = self.conf.easing
-	properties.dispatchEvents = true
-	if not self.tween then
-		self.tween = GTween.new(self, animTime, {bar = value}, properties)
-		self.tween:addEventListener("complete", function()
-			self.tween = nil
-			if(self.stack[1])then
-				local value = self.stack[1]
-				table.remove(self.stack, 1)
-				self:animateValue(value)
-			end
-		end)
-	else
-		self.stack[#self.stack+1] = value
-	end
-end
-
-function Progressbar:resetAnimation()
-	if self.tween then
-		self.tween:setPosition(0)
-	end
-end
-
-```
-
 ## `config/niri/config.kdl`
 ```text
 // This config is in the KDL format: https://kdl.dev
@@ -5289,9 +4813,8 @@ window#waybar {
 ## `config/yazi/yazi.toml`
 ```text
 [opener]
-# Определяем правило для запуска sxiv/nsxiv
 image_viewer = [
-	{ run = 'nsxiv "$@"', desc = "Open with nsxiv", block = false }
+    { run = 'swayimg "$@"', desc = "Open with swayimg", block = false }
 ]
 
 video_player = [
@@ -5307,13 +4830,12 @@ torrent_add = [
 ]
 
 [open]
-# Указываем использовать этот opener для всех картинок
 rules = [
     { mime = "image/*", use = "image_viewer" },
     { mime = "video/*", use = "video_player" },
     { mime = "application/pdf", use = "pdf_viewer" },
     { mime = "application/x-bittorrent", use = "torrent_add" },
-    { name = "*.torrent", use = "torrent_add" },
+    { url = "*.torrent", use = "torrent_add" },
 ]
 
 ```
