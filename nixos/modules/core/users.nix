@@ -49,7 +49,7 @@
         ln -sfn "$src" "$dst"
       }
 
-      for dir in sway waybar niri foot kitty yazi; do
+      for dir in sway waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
         [ -d "$DOTFILES/$dir" ] && link_item "$DOTFILES/$dir" "$CFG/$dir"
       done
 
@@ -62,6 +62,8 @@
       for item in config.json custom_theme.json; do
         [ -e "$DOTFILES/clipse/$item" ] && link_item "$DOTFILES/clipse/$item" "$CFG/clipse/$item"
       done
+
+      [ -f "$DOTFILES/mimeapps.list" ] && link_item "$DOTFILES/mimeapps.list" "$CFG/mimeapps.list"
     '';
   };
 }

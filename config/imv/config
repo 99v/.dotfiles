@@ -1,0 +1,18 @@
+[options]
+# Черный фон
+background = 000000
+# Запуск во весь экран (как f в nsxiv)
+fullscreen = false
+# Показывать ли имя файла в статусбаре
+overlay = true
+# Шрифт как в терминале
+overlay_font = "monospace:12"
+
+[binds]
+# Привычные клавиши из sxiv/nsxiv
+q = quit
+f = fullscreen
+h = prev
+l = next
+k = zoom actual
+j = zoom fit

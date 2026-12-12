@@ -18,13 +18,26 @@
 │   └── system.cheat
 │   └── virt.cheat
 ├── config/
+│   ├── btop/
+│   │   └── btop.conf
 │   ├── clipse/
 │   │   └── config.json
 │   │   └── custom_theme.json
+│   ├── flameshot/
+│   │   └── flameshot.ini
 │   ├── foot/
 │   │   └── foot.ini
+│   ├── gtk-3.0/
+│   │   └── settings.ini
+│   ├── gtk-4.0/
+│   │   └── settings.ini
+│   ├── imv/
+│   │   └── config
 │   ├── kitty/
 │   │   └── kitty.conf
+│   ├── lazygit/
+│   │   └── config.yml
+│   └── mimeapps.list
 │   ├── mpv/
 │   │   └── input.conf
 │   │   └── mpv.conf

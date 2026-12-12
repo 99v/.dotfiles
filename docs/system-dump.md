@@ -13,10 +13,17 @@ cheats/nixos.cheat
 cheats/ssh-crypto.cheat
 cheats/system.cheat
 cheats/virt.cheat
+config/btop/btop.conf
 config/clipse/config.json
 config/clipse/custom_theme.json
+config/flameshot/flameshot.ini
 config/foot/foot.ini
+config/gtk-3.0/settings.ini
+config/gtk-4.0/settings.ini
+config/imv/config
 config/kitty/kitty.conf
+config/lazygit/config.yml
+config/mimeapps.list
 config/mpv/input.conf
 config/mpv/mpv.conf
 config/mpv/script-opts/torque-progressbar/main.conf
@@ -1510,7 +1517,7 @@ fi
         ln -sfn "$src" "$dst"
       }
 
-      for dir in sway waybar niri foot kitty yazi; do
+      for dir in sway waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
         [ -d "$DOTFILES/$dir" ] && link_item "$DOTFILES/$dir" "$CFG/$dir"
       done
 
@@ -1523,6 +1530,8 @@ fi
       for item in config.json custom_theme.json; do
         [ -e "$DOTFILES/clipse/$item" ] && link_item "$DOTFILES/clipse/$item" "$CFG/clipse/$item"
       done
+
+      [ -f "$DOTFILES/mimeapps.list" ] && link_item "$DOTFILES/mimeapps.list" "$CFG/mimeapps.list"
     '';
   };
 }
@@ -3364,13 +3373,26 @@ in
 │   └── system.cheat
 │   └── virt.cheat
 ├── config/
+│   ├── btop/
+│   │   └── btop.conf
 │   ├── clipse/
 │   │   └── config.json
 │   │   └── custom_theme.json
+│   ├── flameshot/
+│   │   └── flameshot.ini
 │   ├── foot/
 │   │   └── foot.ini
+│   ├── gtk-3.0/
+│   │   └── settings.ini
+│   ├── gtk-4.0/
+│   │   └── settings.ini
+│   ├── imv/
+│   │   └── config
 │   ├── kitty/
 │   │   └── kitty.conf
+│   ├── lazygit/
+│   │   └── config.yml
+│   └── mimeapps.list
 │   ├── mpv/
 │   │   └── input.conf
 │   │   └── mpv.conf
