@@ -4713,8 +4713,8 @@ rules = [
     { mime = "application/x-tar", fg = "#ff7e66" },
     { mime = "application/gzip", fg = "#ff7e66" },
     { mime = "application/x-7z-compressed", fg = "#ff7e66" },
-    { name = "*", is = "exec", fg = "#42be65", bold = true },
-    { name = "*/", fg = "#7aa2f7", bold = true },
+    { url = "*", is = "exec", fg = "#42be65", bold = true },
+    { url = "*/", fg = "#7aa2f7", bold = true },
 ]
 
 ```
