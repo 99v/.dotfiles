@@ -1815,6 +1815,11 @@ in
         local sys_prompt="$1"
         local user_content="$2"
         local temp="''${3:-0.2}"
+        local max_chars=11000
+        if [ "''${#user_content}" -gt "$max_chars" ]; then
+          printf "\033[33m[warn: input truncated from %d to %d chars to fit 4k context]\033[0m\n" "''${#user_content}" "$max_chars" >&2
+          user_content="''${user_content:0:$max_chars}"
+        fi
         [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
         trap 'pkill -USR1 -f thinkpad-led-daemon 2>/dev/null; trap - INT; return 130' INT
         jq -n --arg sys "$sys_prompt" --arg usr "$user_content" --argjson t "$temp" \
