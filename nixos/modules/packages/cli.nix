@@ -48,6 +48,7 @@
     bottom
     unzip
     p7zip
+    ouch
     openvpn
     openvpn3
     wireguard-tools
