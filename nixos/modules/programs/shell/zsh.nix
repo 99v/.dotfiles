@@ -40,7 +40,19 @@
       zmodload zsh/datetime
       unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR STARSHIP_INT_CODE STARSHIP_FAST_INT STARSHIP_WARN_CODE STARSHIP_FAST_WARN
     _timer_preexec() { _CMD_START=$EPOCHSECONDS; }
-      _timer_precmd() {
+      export _SHELL_DEPTH=$(( ''${_SHELL_DEPTH:-0} + 1 ))
+    _update_shlvl_prefix() {
+      if [ "$_SHELL_DEPTH" -le 1 ]; then
+        export SHLVL_PREFIX=" "
+      elif [ "$_SHELL_DEPTH" -eq 2 ]; then
+        export SHLVL_PREFIX=" ↳"
+      else
+        export SHLVL_PREFIX=" +$((_SHELL_DEPTH - 1)) "
+      fi
+    }
+    _update_shlvl_prefix
+    _timer_precmd() {
+      _update_shlvl_prefix
         local -a ps=($pipestatus)
       local rc=$ps[-1]
       for code in $ps; do [[ $code -ne 0 ]] && rc=$code && break; done
@@ -122,7 +134,9 @@
                   local selected
                   setopt localoptions noglobsubst noposixbuiltins pipefail no_aliases 2>/dev/null
 
-                                  selected=$(atuin search --reverse --format $'{time}\t{command}' |
+                                  local atuin_cmd=(atuin)
+        [ "$EUID" -eq 0 ] && atuin_cmd=(sudo -H -u user env -u XDG_DATA_HOME -u ATUIN_CONFIG_DIR -u ATUIN_DB_PATH ATUIN_SESSION="''${ATUIN_SESSION:-00000000000000000000000000000000}" atuin)
+        selected=$("''${atuin_cmd[@]}" search --reverse --format $'{time}\t{command}' |
                     awk -F'\t' '{
                       if ($1 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}/) next
                       cmd = $2

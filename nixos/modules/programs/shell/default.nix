@@ -37,7 +37,7 @@
     enable = true;
     interactiveOnly = true;
     settings = {
-      format = " \${env_var.STARSHIP_ERR_CODE}\${env_var.STARSHIP_WARN_CODE}\${env_var.STARSHIP_INT_CODE}\${env_var.STARSHIP_TIME}\${env_var.STARSHIP_FAST_ERR}\${env_var.STARSHIP_FAST_WARN}\${env_var.STARSHIP_FAST_INT}$line_break $username$hostname$directory$git_branch$git_status$nix_shell$jobs$line_break$character";
+      format = " \${env_var.STARSHIP_ERR_CODE}\${env_var.STARSHIP_WARN_CODE}\${env_var.STARSHIP_INT_CODE}\${env_var.STARSHIP_TIME}\${env_var.STARSHIP_FAST_ERR}\${env_var.STARSHIP_FAST_WARN}\${env_var.STARSHIP_FAST_INT}$line_break $username$hostname$directory$git_branch$git_status$nix_shell$jobs$line_break\${env_var.SHLVL_PREFIX}$character";
       add_newline = false;
       scan_timeout = 10;
 
@@ -137,8 +137,14 @@
       };
 
       character = {
-        success_symbol = "[ ↳](bold green)";
-        error_symbol = "[ ↳](bold green)";
+        success_symbol = "[↳](bold green)";
+        error_symbol = "[↳](bold green)";
+      };
+
+      env_var.SHLVL_PREFIX = {
+        variable = "SHLVL_PREFIX";
+        default = " ";
+        format = "[$env_value](bold yellow)";
       };
     };
   };
@@ -174,4 +180,7 @@
     };
   };
 
+  security.sudo.extraConfig = ''
+    Defaults env_keep += "_SHELL_DEPTH"
+  '';
 }
