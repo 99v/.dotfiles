@@ -24,7 +24,7 @@
 
   programs.bash.completion.enable = true;
   #  programs.bash.promptInit = ''
-  #    PS1='\n \[\e[1;34m\]\w/\[\e[0m\]\n\[\e[$(if [ $UID -eq 0 ]; then echo "1;31"; else echo "1;32"; fi)m\] \$ \[\e[0m\]'
+  #    PS1='\n [\e[1;34m]\w/[\e[0m]\n[\e[$(if [ $UID -eq 0 ]; then echo "1;31"; else echo "1;32"; fi)m] \$ [\e[0m]'
   #  '';
 
   programs.bash.loginShellInit = ''
@@ -37,7 +37,7 @@
     enable = true;
     interactiveOnly = true;
     settings = {
-      format = " \${env_var.STARSHIP_ERR_CODE}\${env_var.STARSHIP_WARN_CODE}\${env_var.STARSHIP_INT_CODE}\${env_var.STARSHIP_TIME}\${env_var.STARSHIP_FAST_ERR}\${env_var.STARSHIP_FAST_WARN}\${env_var.STARSHIP_FAST_INT}$line_break $username$hostname$directory$git_branch$git_status$nix_shell$jobs$line_break\${env_var.SHLVL_PREFIX}$character";
+      format = " \${env_var.STARSHIP_ERR_CODE}\${env_var.STARSHIP_WARN_CODE}\${env_var.STARSHIP_INT_CODE}\${env_var.STARSHIP_TIME}\${env_var.STARSHIP_FAST_ERR}\${env_var.STARSHIP_FAST_WARN}\${env_var.STARSHIP_FAST_INT}$line_break $username$hostname$directory$git_branch$git_status$nix_shell$direnv$container$python$golang$rust$terraform$kubernetes$jobs$line_break\${env_var.SHLVL_PREFIX}$character";
       add_newline = false;
       scan_timeout = 10;
 
@@ -72,6 +72,53 @@
       format = "via [$symbol]($style) ";
       style = "bold blue";
     };
+
+      direnv = {
+        disabled = false;
+        symbol = "direnv";
+        format = "via [$symbol]($style) ";
+        style = "bold yellow";
+      };
+
+      container = {
+        symbol = "box";
+        format = "via [$symbol [$name]]($style) ";
+        style = "bold dimmed white";
+      };
+
+      python = {
+        symbol = "py";
+        detect_extensions = [];
+        detect_files = [ "pyproject.toml" "requirements.txt" "Pipfile" "setup.py" ];
+        format = "via [$symbol \${version}( ($virtualenv))]($style) ";
+        style = "bold yellow";
+      };
+
+      golang = {
+        symbol = "go";
+        format = "via [$symbol \${version}]($style) ";
+        style = "bold cyan";
+      };
+
+      rust = {
+        symbol = "rs";
+        format = "via [$symbol \${version}]($style) ";
+        style = "bold red";
+      };
+
+      terraform = {
+        symbol = "tf";
+        format = "via [$symbol \${version}]($style) ";
+        style = "bold purple";
+      };
+
+      kubernetes = {
+        disabled = false;
+        symbol = "k8s";
+        detect_env_vars = [ "KUBECONFIG" "STARSHIP_K8S" ];
+        format = "via [$symbol $context]($style) ";
+        style = "bold blue";
+      };
 
       jobs = {
       symbol = "+";
