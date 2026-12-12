@@ -618,7 +618,7 @@ Return ONLY the commit message in imperative lowercase English, no quotes, no ma
 Ты помогаешь мне развивать и рефакторить мой репозиторий с декларативной конфигурацией NixOS (`~/.dotfiles`, ветка `refactor`).
 
 Вот актуальный автогенерируемый слепок всех файлов репозитория:
-https://githubusercontent.com
+https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/system-dump.md
 
 Прочитай этот файл целиком перед ответом, учти контекст (`docs/context.md`, `docs/arch/*`, `docs/todo.md`) и придерживайся следующих правил во всех ответах:
 
