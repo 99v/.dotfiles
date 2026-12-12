@@ -4142,9 +4142,15 @@ dump_files() {
 ```text
 #!/usr/bin/env bash
 set -e
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --no-banner --redact
+fi
 python3 ./scripts/sync-docs.py
 ./scripts/build-dump.sh
 git add README.md docs/context.md docs/system-dump.md docs/config-dump.md
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --no-banner --redact
+fi
 
 ```
 
