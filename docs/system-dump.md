@@ -1,0 +1,3317 @@
+# System Configuration Dump
+
+> Auto-generated on commit. Contains tracked repository files.
+
+## Repository Tree
+```text
+AI.md
+cheats/ai.cheat
+cheats/files.cheat
+cheats/git.cheat
+cheats/net.cheat
+cheats/nixos.cheat
+cheats/ssh-crypto.cheat
+cheats/system.cheat
+cheats/virt.cheat
+docs/todo.md
+.gitignore
+nixos/flake.lock
+nixos/flake.nix
+nixos/hosts/thinkpad/boot.nix
+nixos/hosts/thinkpad/default.nix
+nixos/hosts/thinkpad/hardware.nix
+nixos/hosts/thinkpad/scripts/thinkpad-led-daemon.py
+nixos/hosts/thinkpad/scripts/watts-step.sh
+nixos/hosts/thinkpad/thinkpad.nix
+nixos/modules/core/locale.nix
+nixos/modules/core/networking.nix
+nixos/modules/core/nix.nix
+nixos/modules/core/users.nix
+nixos/modules/default.nix
+nixos/modules/desktop/audio.nix
+nixos/modules/desktop/fonts.nix
+nixos/modules/desktop/wayland.nix
+nixos/modules/packages/cli.nix
+nixos/modules/packages/dev.nix
+nixos/modules/packages/gui.nix
+nixos/modules/programs/ai.nix
+nixos/modules/programs/kanata/default.nix
+nixos/modules/programs/kanata/kanata.kbd
+nixos/modules/programs/net-lab.nix
+nixos/modules/programs/nixvim/default.nix
+nixos/modules/programs/nixvim/keymaps.nix
+nixos/modules/programs/nixvim/lsp.nix
+nixos/modules/programs/nixvim/plugins.nix
+nixos/modules/programs/shell/default.nix
+nixos/modules/programs/shell/leader.nix
+nixos/modules/programs/shell/zsh.nix
+nixos/modules/programs/virtualization.nix
+README.md
+scripts/build-dump.sh
+```
+
+## `AI.md`
+```md
+# Local LLM Infrastructure (`llama.cpp` + `Qwen2.5-Coder-3B`)
+
+Локальный AI-стек на базе `llama-server` (`localhost:8080`, контекст `16384` токенов, модель `Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf`). Работает полностью офлайн без отправки данных во внешние API.
+
+---
+
+## 1. Архитектура и управление модулем (`mySystem.ai`)
+
+Весь стек изолирован в опциональном NixOS-модуле `nixos/modules/programs/ai.nix` и управляется через флаг в конфигурации хоста (`nixos/hosts/thinkpad/default.nix`):
+
+```nix
+mySystem.ai = {
+  enable = true;
+  port = 8080;
+  modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
+};
+```
+
+### Оперативное включение/отключение (без пересборки)
+В простое `llama-server` потребляет **0% CPU**, но удерживает в оперативной памяти около **2.2 ГБ** (веса модели и KV-кэш на 16k контекста). Чтобы мгновенно освободить память под виртуальные машины или сетевые лабы:
+- **`ai-off`** (`systemctl --user stop llama-server`) — мгновенно выгружает модель из RAM.
+- **`ai-on`** (`systemctl --user start llama-server`) — запускает сервер обратно за 1–2 секунды.
+- **`systemctl --user status llama-server`** — проверка состояния сервиса.
+- **`curl -s http://localhost:8080/health`** — проверка доступности API.
+
+### Поведение при `mySystem.ai.enable = false`
+При отключении модуля и пересборке (`nrs`) система полностью очищается от AI-компонентов без конфликтов с базовым конфигом:
+- В **Zsh** удаляются функции `ais`, `ai` и виджет `_ai_cmd_widget` — клавиша `Ctrl+A` возвращается к стандартному прыжку в начало строки (`beginning-of-line`).
+- В **Neovim** вырезаются плагин `codecompanion`, бинды `<Space>aa` / `<Space>as` / `<Space>ae`, автокоманды LED и группа `+AI` в меню `which-key`.
+
+---
+
+## 2. Интеграция в Zsh
+
+### Генерация CLI-команд на лету (`Ctrl+A`)
+1. Введите описание задачи в командную строку Zsh (на русском или английском).
+2. Нажмите **`Ctrl+A`**.
+3. В строке появится случайный статус (`# thinking hard...`, `# wiring pipes...` и др.), после чего текст заменится на готовую валидную команду для Linux/Zsh.
+
+**Примеры запросов:**
+- `найти все файлы больше 50мб в /var и отсортировать по размеру`
+- `tcpdump на br0 только udp порт 53 без резолва днс`
+- `вырезать из access.log уникальные ip и показать топ 10`
+
+### Краткая суммаризация и анализ пайпов (`ais`)
+Функция `ais` принимает данные из стандартного ввода (`|`), аргументом в кавычках или **оба варианта одновременно** (уточняющий вопрос + пайп).
+
+**Примеры использования:**
+- `git diff | ais` — краткое резюме изменений в репозитории.
+- `git diff | ais "find potential bugs and suggest a commit message"` — проверка диффа и генерация коммита.
+- `journalctl -u llama-server -n 40 --no-pager | ais` — диагностика логов сервиса.
+- `ip -d link show | ais` — расшифровка конфигурации сетевых интерфейсов и VLAN-бриджей.
+- `nixos-rebuild build --flake ./nixos#thinkpad 2>&1 | tail -n 30 | ais` — анализ причины ошибки сборки NixOS.
+
+### Технический ассистент (`ai`)
+Функция `ai` работает аналогично `ais`, но настроена на развёрнутые, структурированные технические ответы (Linux, NixOS, сети, скрипты).
+
+**Примеры использования:**
+- `ai "explain the difference between veth pair and macvlan in linux namespaces"`
+- `ip a | ai "which interface is used for default route and what is its subnet?"`
+
+---
+
+## 3. Интеграция в Neovim (`nixvim` + `CodeCompanion`)
+
+### Основные хоткеи
+- **`<Space>aa`** *(Normal / Visual)* — открыть/скрыть окно чата (в Visual-режиме отправляет выделенный код в чат).
+- **`<Space>as`** *(Visual)* — краткая суммаризация выделенного фрагмента кода, лога или текста.
+- **`<Space>ae`** *(Visual)* — подробное объяснение выделенного кода или конфигурации.
+
+### Управление внутри окна чата
+- **`Esc` → `Ctrl+s`** (или `:w`) — отправить сообщение в чат.
+- **`q`** *(Normal)* — прервать текущую генерацию ответа.
+- **`gx`** *(Normal)* — очистить историю диалога и начать заново (рекомендуется при накоплении >3000–4000 токенов).
+- **`gy`** *(Normal)* — скопировать блок кода под курсором в буфер обмена.
+
+### Передача контекста в чате
+- **`#{buffer}`** — прикрепить содержимое активного открытого файла (например: `#{buffer} find syntax issues`).
+- **`/files`** — выбрать один или несколько файлов проекта через Telescope.
+- **`/buffers`** — прикрепить все открытые буферы.
+
+### Встроенное редактирование кода (`Inline`)
+1. Выделите фрагмент кода в Visual-режиме (`V`).
+2. Введите `:'<,'>CodeCompanion refactor this to be cleaner` и нажмите `Enter`.
+3. Примите или отклоните предложенный `diff`.
+
+---
+
+## 4. Аппаратная индикация и тепловой контроль
+
+- **LED-индикатор ThinkPad (`/proc/acpi/ibm/led`):**
+  - При старте любого запроса (из Zsh или Neovim) светодиод переводится в режим быстрого аппаратного мигания (`0 blink`).
+  - По завершении генерации (или прерывании по `Ctrl+C`) отправляется сигнал `SIGUSR1` демону `thinkpad-led-daemon`, который мгновенно возвращает диод в актуальное состояние раскладки клавиатуры (`RU` — горит, `US` — погашен).
+- **Тепловой лимит (`services.undervolt`):**
+  - В `nixos/hosts/thinkpad/thinkpad.nix` задан аппаратный порог `temp = 85;`, не позволяющий процессору греться выше `85 °C` при обработке длинных промптов.
+
+```
+
+## `cheats/ai.cheat`
+```cheat
+% ai, llama, llm, zsh
+
+# Суммаризировать текущий git diff перед коммитом
+git diff | ais
+
+# Суммаризировать последние логи конкретного systemd-сервиса
+journalctl -u <service> -n 40 --no-pager | ais
+
+# Понять причину ошибки сборки NixOS (последние 30 строк)
+nixos-rebuild build --flake ./nixos#thinkpad 2>&1 | tail -n 30 | ais
+
+# Расшифровать вывод сетевых интерфейсов и VLAN-бриджей
+ip -d link show | ais
+
+# Получить краткое описание структуры репозитория и flake.nix
+{ echo "=== СТРУКТУРА ==="; find nixos -maxdepth 4 -not -path '*/.*'; echo "=== FLAKE ==="; cat nixos/flake.nix; } | ais
+
+# Пофайлово суммаризировать все Nix-модули проекта
+for f in nixos/flake.nix nixos/hosts/thinkpad/*.nix nixos/modules/**/*.nix; do echo "### $f"; head -n 60 "$f" | ais; done
+
+# Задать произвольный вопрос локальной LLM из консоли
+ais "<prompt>"
+
+# Сгенерировать команду прямо в строку ввода Zsh (набрать текст -> нажать Ctrl+O)
+echo "Напиши задачу словами в терминале и нажми Ctrl+O"
+
+$ service: systemctl list-units --type=service --state=running --no-legend | awk '{print $1}'
+
+```
+
+## `cheats/files.cheat`
+```cheat
+% search, ripgrep, fd
+
+# Найти текст во всех файлах (включая скрытые), игнорируя .git
+rg -uu --hidden --glob '!.git' "<pattern>"
+
+# Найти файлы больше указанного размера (например, +100M или +1G)
+fd --type f --size +<size>
+
+# Найти и удалить все файлы по маске (с предварительным просмотром)
+fd -H "<glob_pattern>" -X rm -iv
+
+$ size: echo -e "50M\n100M\n500M\n1G"
+
+% archives, tar, zstd
+
+# Распаковать любой tar-архив (.tar.gz, .tar.xz, .tar.zst) в текущую папку
+tar -xvf <archive>
+
+# Упаковать директорию в быстрый и компактный .tar.zst
+tar --zstd -cvf <dir_name>.tar.zst <dir_name>
+
+# Посмотреть содержимое архива без распаковки
+tar -tvf <archive>
+
+$ archive: fd -e tar -e gz -e xz -e zst -e tgz
+$ dir_name: fd --type d --max-depth 1
+
+% json, jq
+
+# Красиво отформатировать JSON и подсветить ключи
+jq '.' <json_file>
+
+# Вывести все ключи верхнего уровня JSON-объекта
+jq 'keys' <json_file>
+
+$ json_file: fd -e json
+
+```
+
+## `cheats/git.cheat`
+```cheat
+% git, repo
+
+# Переключиться на ветку
+git checkout <branch>
+
+# Влить выбранную ветку в текущую
+git merge <branch>
+
+# Удалить локальную ветку
+git branch -d <branch>
+
+# Отменить последний коммит, оставив изменения в индексе
+git reset --soft HEAD~1
+
+# Компактный граф коммитов
+git log --oneline --graph --decorate -n 15
+
+$ branch: git branch --format='%(refname:short)'
+
+# Интерактивный выбор изменённых файлов через fzf с diff/bat предпросмотром
+git status -s | awk '{print $2}' | fzf -m --preview 'git diff --color=always {} 2>/dev/null || bat --color=always {}'
+
+# Commit using Conventional Commits with interactive type selection
+git commit -m "<cc_type>(<scope>): <description>"
+
+$ cc_type: printf "feat\tNew feature, module, package, or keybind\nfix\tBug fix, typo, or broken behavior\nrefactor\tCode restructuring without changing behavior\nstyle\tFormatting, colors, prompt layout, or theme tweaks\nchore\tMaintenance: dead code cleanup, flake.lock updates\ndocs\tDocumentation only (README.md, AI.md, cheats/)\nperf\tPerformance, RAM usage, or thermal optimization\n" | awk -F'\t' '{printf "%-10s | %s\n", $1, $2}' --- --column 1 --delimiter '\s*\|'
+
+```
+
+## `cheats/net.cheat`
+```cheat
+% net, firewall, lab, debug
+
+# Посмотреть активные правила фаервола nftables
+sudo nft list ruleset
+
+# Показать все открытые порты и слушающие процессы
+sudo ss -tulpn
+
+# Захват трафика на интерфейсе в реальном времени (tcpdump)
+sudo tcpdump -i <iface> -nn -v
+
+# Запустить TUI-анализатор трафика (termshark)
+termshark -i <iface>
+
+# Проверить маршрутизацию и потери пакетов до хоста (mtr)
+mtr <host>
+
+# Замер скорости канала (клиент iperf3)
+iperf3 -c <host>
+
+$ iface: ip -o link show | awk -F': ' '{print $2}'
+
+```
+
+## `cheats/nixos.cheat`
+```cheat
+% nixos, nh, system
+
+# Пересобрать систему (с прогресс-баром nom)
+nh os switch -H thinkpad
+
+# Пересобрать систему с выводом мегабайтов
+nh os switch -H thinkpad --no-nom
+
+# Пересобрать с зеркалом SJTU
+nh os switch -H thinkpad --no-nom -- --option substituters "https://sjtu.edu.cn https://nixos.org"
+
+# Обновить flake.lock и пересобрать систему
+nh os switch --update -H thinkpad
+
+# Проверить размер сборки до скачивания
+nix path-info -Sh ~/.dotfiles/nixos#nixosConfigurations.thinkpad.config.system.build.toplevel
+
+# Умная очистка старых поколений и nix store
+nh clean all --keep 3 --keep-since 7d
+
+# Интерактивное дерево зависимостей текущей системы
+nix-tree /run/current-system
+
+# Посмотреть разницу пакетов между двумя поколениями
+nvd diff /nix/var/nix/profiles/system-<old>-link /nix/var/nix/profiles/system-<new>-link
+
+$ old: ls -1 /nix/var/nix/profiles | grep -E 'system-[0-9]+-link' | sed -E 's/system-([0-9]+)-link/\1/' | sort -rn
+$ new: ls -1 /nix/var/nix/profiles | grep -E 'system-[0-9]+-link' | sed -E 's/system-([0-9]+)-link/\1/' | sort -rn
+
+```
+
+## `cheats/ssh-crypto.cheat`
+```cheat
+% ssh, tunnels
+
+# Локальный проброс порта (доступ к удалённому сервису через localhost:<local_port>)
+ssh -N -L <local_port>:127.0.0.1:<remote_port> <user>@<host>
+
+# Динамический SOCKS5-прокси через SSH на локальный порт 1080
+ssh -N -D 1080 <user>@<host>
+
+# Сгенерировать современный Ed25519 SSH-ключ с комментарием
+ssh-keygen -t ed25519 -C "<comment>"
+
+# Скопировать публичный ключ на удалённый сервер
+ssh-copy-id -i ~/.ssh/id_ed25519.pub <user>@<host>
+
+% tls, openssl
+
+# Проверить срок действия и издателя SSL-сертификата сайта
+echo | openssl s_client -servername <domain> -connect <domain>:443 2>/dev/null | openssl x509 -noout -dates -issuer -subject
+
+# Сгенерировать случайный надёжный пароль/токен в base64 (32 байта)
+openssl rand -base64 32
+
+```
+
+## `cheats/system.cheat`
+```cheat
+% systemd, logs, thinkpad, hardware
+
+# Посмотреть все упавшие системные и пользовательские сервисы
+systemctl --failed; systemctl --user --failed
+
+# Логи системного сервиса в реальном времени
+journalctl -u <unit> -f
+
+# Перезапустить пользовательский индикатор раскладки/батареи
+systemctl --user restart ru-led-indicator
+
+# Посмотреть текущее энергопотребление от батареи (Ватты)
+awk '{print $1*10^-6 " W"}' /sys/class/power_supply/BAT0/power_now
+
+# Статус батареи, лимитов зарядки и профилей TLP
+sudo tlp-stat -b
+
+# Температура и обороты кулера ThinkPad
+cat /proc/acpi/ibm/fan /proc/acpi/ibm/thermal
+
+$ unit: systemctl list-units --type=service --no-legend | awk '{print $1}'
+
+% linux, bash, exit-codes, debug, systemd
+
+# Шпаргалка по кодам возврата (Exit Codes, Signals, Systemd)
+printf "%s\n" \
+"0   | OK           | Успешное выполнение" \
+"1   | ERR          | Общая ошибка (General error) / grep не нашёл совпадений" \
+"2   | ARG          | Ошибка синтаксиса / неверные аргументы команды / ошибка diff" \
+"64  | USAGE        | Неверный формат вызова (sysexits EX_USAGE)" \
+"65  | DATAERR      | Ошибка формата входных данных (EX_DATAERR)" \
+"69  | UNAVAILABLE  | Сервис или ресурс недоступен (EX_UNAVAILABLE)" \
+"75  | TEMPFAIL     | Временный сбой, стоит повторить позже (EX_TEMPFAIL)" \
+"77  | NOPERM       | Недостаточно прав доступа (EX_NOPERM)" \
+"78  | CONFIG       | Ошибка в конфигурационном файле (EX_CONFIG)" \
+"124 | TIMEOUT      | Команда прервана по истечении времени (утилита timeout)" \
+"126 | PERM         | Нет прав на запуск файла (Permission denied / not executable)" \
+"127 | CMD?         | Команда не найдена (нет в \$PATH или опечатка)" \
+"128 | EXIT         | Неверный аргумент для встроенной команды exit" \
+"129 | HUP (128+1)  | SIGHUP — разрыв терминала / перечитывание конфига демоном" \
+"130 | INT (128+2)  | SIGINT — прервано вручную (Ctrl+C)" \
+"131 | QUIT(128+3)  | SIGQUIT — аварийный выход с дампом памяти (Ctrl+\\)" \
+"134 | ABRT(128+6)  | SIGABRT — процесс аварийно прервал сам себя (assert/panic)" \
+"137 | KILL(128+9)  | SIGKILL — жёстко убито (kill -9 или OOM Killer по нехватке RAM)" \
+"138 | USR1(128+10) | SIGUSR1 — пользовательский сигнал 1 (например, статус dd)" \
+"139 | SEGV(128+11) | SIGSEGV — ошибка сегментации (обращение к чужой памяти)" \
+"141 | PIPE(128+13) | SIGPIPE — запись в закрытый пайп (например, head закрыл поток)" \
+"143 | TERM(128+15) | SIGTERM — штатный запрос на завершение (kill / systemd stop)" \
+"255 | SSH          | Выход за пределы диапазона (0..255) / обрыв или ошибка SSH" \
+| fzf --no-multi --prompt="Код возврата > "
+
+# Частые коды ошибок curl (сеть / DNS / HTTP / TLS)
+printf "%s\n" \
+"6  | Could not resolve host (ошибка DNS)" \
+"7  | Failed to connect to host (порт закрыт / нет маршрута)" \
+"22 | HTTP page not retrieved (ошибка 4xx/5xx при флаге -f)" \
+"28 | Operation timeout (таймаут соединения или ответа)" \
+"35 | SSL/TLS handshake failure (проблема с сертификатом или шифрами)" \
+"52 | Empty reply from server (сервер разорвал соединение без ответа)" \
+"56 | Failure in receiving network data (обрыв при скачивании)" \
+| fzf --no-multi --prompt="Код curl > "
+
+# Расшифровать системный код ошибки errno или номер сигнала
+kill -l <signal_or_exit_code> 2>/dev/null || errno <errno_code>
+
+# Интерактивный справочник всех системных ошибок ядра (errno)
+errno -l | fzf --no-multi --prompt="Linux errno > "
+
+```
+
+## `cheats/virt.cheat`
+```cheat
+% podman, containers
+
+# Интерактивный вход в запущенный контейнер
+podman exec -it <container> /bin/sh
+
+# Удалить все остановленные контейнеры, неиспользуемые образы и сети
+podman system prune -af
+
+# Посмотреть логи контейнера в реальном времени (последние 100 строк)
+podman logs -f --tail 100 <container>
+
+# Проброс локальной папки в одноразовый контейнер с удалением после выхода
+podman run --rm -it -v "$PWD":/work -w /work <image> /bin/sh
+
+$ container: podman ps --format '{{.Names}}'
+$ image: podman images --format '{{.Repository}}:{{.Tag}}'
+
+% distrobox
+
+# Создать новый контейнер Distrobox (например, Arch или Ubuntu для софта)
+distrobox create --name <name> --image <distro_image>
+
+# Войти в контейнер Distrobox
+distrobox enter <box_name>
+
+# Экспортировать GUI-приложение из контейнера в меню хоста
+distrobox-export --app <app_name>
+
+$ box_name: distrobox list --no-color | awk -F'|' 'NR>1 {gsub(/ /, "", $2); print $2}'
+$ distro_image: echo -e "archlinux:latest\nubuntu:24.04\ndebian:stable-slim\nfedora:latest"
+
+% libvirt, virsh
+
+# Список всех виртуальных машин (включая выключенные)
+virsh --connect qemu:///system list --all
+
+# Запустить / мягко выключить / принудительно вырубить ВМ
+virsh --connect qemu:///system <vm_action> <vm_name>
+
+# Посмотреть IP-адреса и аренды DHCP виртуальной сети default
+virsh --connect qemu:///system net-dhcp-leases default
+
+$ vm_action: echo -e "start\nshutdown\ndestroy\nreboot"
+$ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
+
+```
+
+## `docs/todo.md`
+```md
+# Roadmap & Backlog
+
+Архитектурные и системные улучшения, отложенные на следующие этапы развития конфигурации.
+
+## 1. Качество кода и CI (`GitHub Actions`)
+- [ ] Добавить базовый workflow при каждом пуше в репозиторий:
+  - Проверка оценки и структуры флейка (`nix flake check`).
+  - Единое форматирование кода (`nixfmt-rfc-style` или `alejandra`).
+  - Статический анализ для поиска неиспользуемых аргументов функций и устаревших конструкций Nix (`statix`, `deadnix`).
+
+## 2. Масштабирование под несколько хостов
+- [ ] **Модульный флейк (`flake-parts` или `snowfall-lib`):** при добавлении второго хоста (сервер или десктоп) уйти от ручного проброса `inputs` и `specialArgs` в пользу независимых модулей флейка.
+- [ ] **Базовый профиль `common` / `laptop`:** вынести общие настройки (`boot`, `zram`, базовые сервисы) из `thinkpad.nix`, чтобы не дублировать их на новых машинах.
+
+## 3. Стерильность системы (`Impermanence`)
+- [ ] Перевести корневую файловую систему (`/`) в `tmpfs` (оперативную память) с полной очисткой при каждой перезагрузке.
+- [ ] **Цель:** абсолютная воспроизводимость и отсутствие накопленного мусора, старых логов, кэшей и случайных правок в `/etc` и `/var`.
+- [ ] Настроить модуль `impermanence` для сохранения только явно указанных директорий (`/home`, `/var/lib/libvirt`, `/var/lib/iwd`, `/etc/ssh`).
+
+## 4. Аппаратный сетап и мобильное рабочее место (`XREAL 1S` + Dual ThinkPad)
+- [ ] **Приобретение и проверка оптики:** заказать `XREAL 1S` (чип X1, нативный 3DoF/Ultrawide без софта), проверить совместимость USB-C DP Alt Mode, IPD и читаемость шрифтов в терминале (в пределах 15 дней возврата).
+- [ ] **Профиль внешнего дисплея (`Wayland`):** настроить `kanshi` / правила мониторов для автоматического отключения встроенной матрицы ноутбука и выставления масштабирования (`scale`) при подключении очков.
+- [ ] **Работа с закрытой крышкой (Clamshell mode):** добавить `services.logind.lidSwitchDocked = "ignore";` в базовый профиль `laptop`, чтобы убирать хост-ноутбук в сумку при подключённых очках.
+- [ ] **Связка `P14s Gen 5` (Compute/Display) + `X390` (Input/Terminal):**
+  - Настроить прямое P2P-соединение по кабелю Thunderbolt 4 (`thunderbolt0`, статические IP) или локальный Wi-Fi 6/6E.
+  - Развернуть программный KVM (`input-leap` с `libei`/порталами) для проброса клавиатуры и трекпоинта с `X390` на `P14s`, к которому подключены очки в режиме `3840x1200 @ 120Hz`.
+  - Настроить резервный fallback-сценарий: подключение очков напрямую к `X390` (`60Hz` в Ultrawide) и сессию `Eternal Terminal` (`et`) / `mosh` + `tmux` до `P14s`.
+
+```
+
+## `.gitignore`
+```gitignore
+raw.links
+/result
+
+```
+
+## `nixos/flake.lock`
+```lock
+{
+  "nodes": {
+    "crane": {
+      "locked": {
+        "lastModified": 1771121070,
+        "narHash": "sha256-aIlv7FRXF9q70DNJPI237dEDAznSKaXmL5lfK/Id/bI=",
+        "owner": "ipetkov",
+        "repo": "crane",
+        "rev": "a2812c19f1ed2e5ed5ce2ef7109798b575c180e1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ipetkov",
+        "repo": "crane",
+        "type": "github"
+      }
+    },
+    "flake-parts": {
+      "inputs": {
+        "nixpkgs-lib": [
+          "nixvim",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1793576659,
+        "narHash": "sha256-V1h85lUaJBQoHFrB2vpXZOE0Ju1MYSnIpsehoVZYlDo=",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "rev": "ea2630b7470978622c7689a1ff75d2b389175399",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
+    "flake-utils": {
+      "inputs": {
+        "systems": "systems_2"
+      },
+      "locked": {
+        "lastModified": 1794427683,
+        "narHash": "sha256-o7ey9gEilsxaifqJWnBDlYSKbNWYQYtKwDyXeZU2kaU=",
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "rev": "cd489559845d81f673a12885576016c65cbe9363",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "type": "github"
+      }
+    },
+    "flake-utils_2": {
+      "inputs": {
+        "systems": "systems_3"
+      },
+      "locked": {
+        "lastModified": 1731533236,
+        "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "rev": "11707dc2f618dd54ca8739b309ec4fc024de578b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1796541329,
+        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixvim": {
+      "inputs": {
+        "flake-parts": "flake-parts",
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "systems": "systems"
+      },
+      "locked": {
+        "lastModified": 1796767873,
+        "narHash": "sha256-x3cu6AZKei3BG8NfQTQ0jX06tDyxgHGB1hl9WzNx1ug=",
+        "owner": "nix-community",
+        "repo": "nixvim",
+        "rev": "7a670a66c735f4d27b61975625582d535ae85644",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "nixvim",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "nixvim": "nixvim",
+        "stream-tube": "stream-tube",
+        "vortix": "vortix"
+      }
+    },
+    "stream-tube": {
+      "inputs": {
+        "flake-utils": "flake-utils",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796763495,
+        "narHash": "sha256-DTvJ2qLb8ihri3NXI4vZecxjcSjcwCYYKNOK5RaogHI=",
+        "owner": "Avaneesh-Inamdar",
+        "repo": "Stream-Tube-Desktop",
+        "rev": "ba5f3e1e280a70e89b3703ba4f64bb147ef78e7e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Avaneesh-Inamdar",
+        "repo": "Stream-Tube-Desktop",
+        "type": "github"
+      }
+    },
+    "systems": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791244623,
+        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "ref": "future-26.11",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "systems_2": {
+      "locked": {
+        "lastModified": 1791244623,
+        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "systems_3": {
+      "locked": {
+        "lastModified": 1681028828,
+        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "vortix": {
+      "inputs": {
+        "crane": "crane",
+        "flake-utils": "flake-utils_2",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796749237,
+        "narHash": "sha256-m1U6DguVtrK+SeM3ZCLBYH+Y/7rQvTj0uTdMCVKSvzI=",
+        "owner": "Harry-kp",
+        "repo": "vortix",
+        "rev": "55cb76acda4a9151546e8e4731e13721b04b8adc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Harry-kp",
+        "repo": "vortix",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
+
+```
+
+## `nixos/flake.nix`
+```nix
+{
+  description = "NixOS Flake Configuration";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    vortix = {
+      url = "github:Harry-kp/vortix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    nixvim = {
+      url = "github:nix-community/nixvim";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    stream-tube = {
+      url = "github:Avaneesh-Inamdar/Stream-Tube-Desktop";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = { self, nixpkgs, nixvim, ... }@inputs: {
+    nixosConfigurations.thinkpad = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs; };
+      modules = [
+        ./hosts/thinkpad
+        nixvim.nixosModules.nixvim
+      ];
+    };
+  };
+}
+
+```
+
+## `nixos/hosts/thinkpad/boot.nix`
+```nix
+{ pkgs, lib, ... }:
+
+{
+  boot = {
+    loader = {
+      systemd-boot.enable = true;
+      systemd-boot.consoleMode = "max";
+      efi.canTouchEfiVariables = true;
+      timeout = 0;
+    };
+    initrd = {
+      checkJournalingFS = false;
+      compressor = "zstd";
+      includeDefaultModules = false;
+      availableKernelModules = [
+        "xhci_pci"
+        "ahci"
+        "nvme"
+        "usb_storage"
+        "sd_mod"
+        "sdhci_pci"
+      ];
+    };
+    kernelModules = [
+      "thinkpad_acpi"
+      "snd-seq"
+      "snd-seq-midi"
+    ];
+    supportedFilesystems = [
+      "ntfs"
+      "exfat"
+    ];
+    kernelParams = [
+      "i915.enable_guc=2"
+      "i915.enable_fbc=1"
+      "i915.enable_psr=1"
+      "thinkpad_acpi.fan_control=1"
+      "transparent_hugepage=madvise"
+      "mem_sleep_default=deep"
+    ];
+    kernelPackages = pkgs.linuxPackages_latest;
+    kernel.sysctl = {
+      "vm.swappiness" = 150;
+      "vm.page-cluster" = 0;
+      "vm.vfs_cache_pressure" = 50;
+    };
+  };
+  zramSwap = {
+    enable = true;
+    algorithm = "zstd";
+    memoryPercent = 50;
+    priority = 100;
+  };
+  swapDevices = lib.mkForce [
+    {
+      device = "/var/lib/swapfile";
+      size = 16 * 1024;
+    }
+  ];
+  services.fstrim.enable = true;
+
+  systemd.oomd.enable = false;
+  services.earlyoom = {
+    enable = true;
+    enableNotifications = true;
+    freeMemThreshold = 3;
+    freeSwapThreshold = 20;
+    extraArgs = [
+      "-r"
+      "1"
+      "--prefer"
+      "^(.*/)?(nix-daemon|cc1plus|clang|rustc|cargo|java|node)$"
+      "--avoid"
+      "^(.*/)?(sway|dbus|systemd|Xwayland|pipewire|wireplumber|foot|alacritty|kitty)$"
+    ];
+  };
+  services.systembus-notify.enable = true;
+}
+
+```
+
+## `nixos/hosts/thinkpad/default.nix`
+```nix
+{ ... }:
+
+{
+  imports = [
+    ./hardware.nix
+    ./boot.nix
+    ./thinkpad.nix
+    ../../modules
+  ];
+
+  mySystem = {
+    virtualization.enable = true;
+    netLab.enable = true;
+  };
+
+  system.stateVersion = "25.11";
+  mySystem.ai = {
+    enable = true;
+    modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
+  };
+}
+
+```
+
+## `nixos/hosts/thinkpad/hardware.nix`
+```nix
+# Do not modify this file!  It was generated by ‘nixos-generate-config’
+# and may be overwritten by future invocations.  Please make changes
+# to /etc/nixos/configuration.nix instead.
+{
+  config,
+  lib,
+  modulesPath,
+  ...
+}:
+
+{
+  imports = [
+    (modulesPath + "/installer/scan/not-detected.nix")
+  ];
+
+  boot.initrd.availableKernelModules = [
+    "xhci_pci"
+    "ahci"
+    "usb_storage"
+    "sd_mod"
+    "sdhci_pci"
+  ];
+  boot.initrd.kernelModules = [ ];
+  boot.kernelModules = [ "kvm-intel" ];
+  boot.extraModulePackages = [ ];
+
+  fileSystems."/" = {
+    device = "/dev/disk/by-uuid/cf90774a-5548-4198-b227-f1eca96d1d76";
+    fsType = "ext4";
+  };
+
+  fileSystems."/boot" = {
+    device = "/dev/disk/by-uuid/D396-0168";
+    fsType = "vfat";
+    options = [
+      "fmask=0077"
+      "dmask=0077"
+    ];
+  };
+
+  swapDevices = [ ];
+
+  nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
+  hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
+}
+
+```
+
+## `nixos/hosts/thinkpad/scripts/thinkpad-led-daemon.py`
+```py
+import glob
+import os
+import signal
+import threading
+import time
+import i3ipc
+
+LED_PATH = "/proc/acpi/ibm/led"
+last_state = None
+lock = threading.Lock()
+
+def find_sway_socket() -> str:
+    uid = os.getuid()
+    while True:
+        socks = sorted(glob.glob(f"/run/user/{uid}/sway-ipc.*.sock"), key=os.path.getmtime, reverse=True)
+        for s in socks:
+            if os.path.exists(s):
+                return s
+        time.sleep(1)
+
+def set_led(state: str, force: bool = False) -> None:
+    global last_state
+    with lock:
+        if not force and state == last_state:
+            return
+        try:
+            with open(LED_PATH, "w") as f:
+                f.write(state + "\n")
+            last_state = state
+        except OSError:
+            pass
+
+def sync_layout(i3: i3ipc.Connection, force: bool = False) -> None:
+    try:
+        inputs = i3.get_inputs()
+    except Exception:
+        return
+    is_ru = any(
+        inp.ipc_data.get("type") == "keyboard"
+        and "hda intel" not in inp.ipc_data.get("name", "").lower()
+        and "russian" in inp.ipc_data.get("xkb_active_layout_name", "").lower()
+        for inp in inputs
+    )
+    set_led("0 on" if is_ru else "0 off", force=force)
+
+def battery_loop(i3: i3ipc.Connection) -> None:
+    while True:
+        time.sleep(15)
+        low_bat = False
+        for bat in glob.glob("/sys/class/power_supply/BAT*"):
+            try:
+                with open(os.path.join(bat, "capacity")) as f:
+                    cap = int(f.read().strip())
+                with open(os.path.join(bat, "status")) as f:
+                    stat = f.read().strip()
+                if stat == "Discharging" and cap < 15:
+                    low_bat = True
+            except OSError:
+                continue
+
+        if low_bat:
+            set_led("0 blink", force=True)
+            time.sleep(1.5)
+            sync_layout(i3, force=True)
+
+def main() -> None:
+    while True:
+        try:
+            sock = find_sway_socket()
+            i3 = i3ipc.Connection(socket_path=sock)
+            break
+        except Exception:
+            time.sleep(1)
+
+    signal.signal(signal.SIGUSR1, lambda *_: sync_layout(i3, force=True))
+    sync_layout(i3, force=True)
+
+    threading.Thread(target=battery_loop, args=(i3,), daemon=True).start()
+
+    def on_input(conn: i3ipc.Connection, event: i3ipc.InputEvent) -> None:
+        if event.change == "xkb_layout":
+            sync_layout(conn, force=False)
+
+    i3.on(i3ipc.Event.INPUT, on_input)
+    i3.main()
+
+if __name__ == "__main__":
+    main()
+
+```
+
+## `nixos/hosts/thinkpad/scripts/watts-step.sh`
+```sh
+f="/sys/class/powercap/intel-rapl:1/energy_uj"
+t="/tmp/psys_last_$USER"
+cur=$(sudo /run/current-system/sw/bin/cat "$f" 2>/dev/null)
+now=$(date +%s%N)
+if [ -f "$t" ] && [ -n "$cur" ]; then
+  read prev ptime < "$t"
+  echo "$cur $now" > "$t"
+  awk -v c="$cur" -v p="$prev" -v n="$now" -v pt="$ptime" 'BEGIN {
+    dt = (n - pt) / 1e9
+    if (dt > 0 && c >= p) printf "Потребление: %.2f W\n", ((c - p) / 1e6) / dt
+    else print "Калибровка..."
+  }'
+else
+  echo "$cur $now" > "$t"
+  echo "Калибровка..."
+fi
+
+```
+
+## `nixos/hosts/thinkpad/thinkpad.nix`
+```nix
+{
+  pkgs,
+  ...
+}:
+
+{
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+    extraPackages = with pkgs; [
+      intel-media-driver
+      intel-vaapi-driver
+      intel-compute-runtime
+      libvdpau-va-gl
+      libva-utils
+      vulkan-loader
+      vulkan-validation-layers
+    ];
+  };
+
+  hardware.cpu.x86.msr.enable = true;
+
+  hardware.bluetooth.enable = true;
+  hardware.bluetooth.settings.General.Experimental = true;
+  services.blueman.enable = true;
+
+  services.power-profiles-daemon.enable = false;
+
+
+  systemd.services.disable-power-led = {
+    description = "Disable ThinkPad power button LED";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "systemd-modules-load.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.bash}/bin/bash -c 'echo \"0 off\" > /proc/acpi/ibm/led || true'";
+    };
+  };
+  services.tlp = {
+    enable = true;
+    settings = {
+      USB_AUTOSUSPEND = 1;
+      CPU_BOOST_ON_AC = 1;
+      CPU_BOOST_ON_BAT = 0;
+      CPU_MIN_PERF_ON_AC = 0;
+      CPU_MIN_PERF_ON_BAT = 0;
+      CPU_MAX_PERF_ON_AC = 100;
+      CPU_MAX_PERF_ON_BAT = 80;
+      START_CHARGE_THRESH_BAT0 = 72;
+      STOP_CHARGE_THRESH_BAT0 = 82;
+      PCIE_ASPM_ON_AC = "performance";
+      PCIE_ASPM_ON_BAT = "powersupersave";
+      CPU_SCALING_GOVERNOR_ON_AC = "powersave";
+      CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+      CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
+      SOUND_POWER_SAVE_ON_AC = 0;
+      SOUND_POWER_SAVE_ON_BAT = 1;
+      SOUND_POWER_SAVE_CONTROLLER = "Y";
+      SATA_LINK_PWR_ON_AC = "med_power_with_dipm";
+      SATA_LINK_PWR_ON_BAT = "min_power";
+    };
+  };
+
+  services.undervolt = {
+    enable = true;
+    temp = 85;
+    coreOffset = -70;
+    gpuOffset = -35;
+    uncoreOffset = -70;
+    p1 = {
+      limit = 20;
+      window = 28;
+    };
+    p2 = {
+      limit = 30;
+      window = 2.0;
+    };
+  };
+
+  services.thinkfan = {
+    enable = true;
+    sensors = [
+      {
+        type = "tpacpi";
+        query = "/proc/acpi/ibm/thermal";
+      }
+    ];
+    levels = [
+      [
+        0
+        0
+        58
+      ]
+      [
+        1
+        50
+        66
+      ]
+      [
+        3
+        58
+        74
+      ]
+      [
+        5
+        66
+        82
+      ]
+      [
+        7
+        74
+        32767
+      ]
+    ];
+  };
+
+  services.thermald.enable = false;
+  services.fwupd.enable = true;
+
+  services.libinput = {
+    enable = true;
+    mouse = {
+      accelProfile = "flat";
+      accelSpeed = "1";
+    };
+    touchpad.additionalOptions = ''
+      Option "Ignore" "on"
+    '';
+  };
+
+  services.udev.extraRules = ''
+    ACTION=="add|change", KERNEL=="serio*", ATTR{sensitivity}="250"
+    ACTION=="add|change", KERNEL=="serio*", ATTR{speed}="250"
+  '';
+
+  systemd.tmpfiles.rules = [
+    "z /proc/acpi/ibm/led 0664 root users -"
+  ];
+
+  systemd.services.thinkpad-led-resume = {
+    description = "Restore ThinkPad LED permissions and resync layout after sleep";
+    after = [ "sleep.target" ];
+    wantedBy = [ "sleep.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.bash}/bin/bash -c 'chgrp users /proc/acpi/ibm/led; chmod 0664 /proc/acpi/ibm/led; ${pkgs.procps}/bin/pkill -USR1 -f thinkpad-led-daemon.py || true'";
+    };
+  };
+
+  systemd.user.services.thinkpad-led-daemon = {
+    description = "Sync ThinkPad power LED with Russian layout and periodic low battery pulse";
+    wantedBy = [ "default.target" ];
+    serviceConfig = {
+      Restart = "always";
+      RestartSec = 2;
+      ExecStart = "${pkgs.python3.withPackages (ps: [ ps.i3ipc ])}/bin/python3 ${./scripts/thinkpad-led-daemon.py}";
+    };
+  };
+
+  environment.systemPackages = [
+    (let
+      step = pkgs.writeShellScript "watts-step" (builtins.readFile ./scripts/watts-step.sh);
+    in pkgs.writeShellScriptBin "watts" ''
+      rm -f "/tmp/psys_last_$USER"
+      exec ${pkgs.viddy}/bin/viddy -n 1 ${step}
+    '')
+  ];
+
+  services.logind.settings.Login = {
+    HandleLidSwitch = "ignore";
+    HandleLidSwitchDocked = "ignore";
+  };
+}
+
+```
+
+## `nixos/modules/core/locale.nix`
+```nix
+{ ... }:
+
+{
+  console = {
+    enable = true;
+    font = "Lat2-Terminus16";
+    keyMap = "us";
+  };
+
+  time.timeZone = "Europe/Moscow";
+  i18n.defaultLocale = "en_US.UTF-8";
+  i18n.extraLocaleSettings = {
+    LC_ADDRESS = "ru_RU.UTF-8";
+    LC_IDENTIFICATION = "ru_RU.UTF-8";
+    LC_MEASUREMENT = "ru_RU.UTF-8";
+    LC_MONETARY = "ru_RU.UTF-8";
+    LC_NAME = "ru_RU.UTF-8";
+    LC_NUMERIC = "ru_RU.UTF-8";
+    LC_PAPER = "ru_RU.UTF-8";
+    LC_TELEPHONE = "ru_RU.UTF-8";
+    LC_TIME = "ru_RU.UTF-8";
+  };
+}
+
+```
+
+## `nixos/modules/core/networking.nix`
+```nix
+{ ... }:
+
+{
+  networking = {
+    hostName = "system";
+    useNetworkd = true;
+    dhcpcd.enable = false;
+    firewall = {
+      enable = true;
+      trustedInterfaces = [
+        "br+"
+        "tap+"
+        "veth+"
+        "virbr+"
+      ];
+    };
+    nftables.enable = true;
+    wireless.iwd = {
+      enable = true;
+      settings = {
+        General.EnableNetworkConfiguration = false;
+        Settings.AutoConnect = true;
+      };
+    };
+  };
+
+  systemd.network.networks = {
+    "10-unmanaged-labs" = {
+      matchConfig.Name = "br* tap* veth* virbr*";
+      linkConfig.Unmanaged = "yes";
+    };
+    "20-wireless" = {
+      matchConfig.Type = "wlan";
+      networkConfig = {
+        DHCP = "yes";
+        IPv6AcceptRA = true;
+      };
+      dhcpV4Config.RouteMetric = 300;
+      ipv6AcceptRAConfig.RouteMetric = 300;
+    };
+    "30-wired" = {
+      matchConfig.Type = "ether";
+      networkConfig = {
+        DHCP = "yes";
+        IPv6AcceptRA = true;
+      };
+      dhcpV4Config.RouteMetric = 100;
+      ipv6AcceptRAConfig.RouteMetric = 100;
+    };
+  };
+
+  services.resolved.enable = true;
+  services.openssh = {
+    enable = true;
+    settings = {
+      PermitRootLogin = "no";
+      PasswordAuthentication = false;
+    };
+  };
+
+  programs.ssh.startAgent = true;
+  programs.mtr.enable = true;
+}
+
+```
+
+## `nixos/modules/core/nix.nix`
+```nix
+{ config, pkgs, ... }:
+
+{
+  nixpkgs.config.allowUnfree = true;
+  nix.package = pkgs.lixPackageSets.stable.lix;
+
+  nixpkgs.overlays = [
+    (final: prev: {
+      inherit (prev.lixPackageSets.stable)
+        nixpkgs-review
+        nix-eval-jobs
+        nix-fast-build
+        colmena
+        ;
+    })
+  ];
+
+  documentation.doc.enable = false;
+
+  nix.settings = {
+    experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
+    auto-optimise-store = true;
+    cores = 4;
+    max-jobs = 1;
+    always-allow-substitutes = true;
+    extra-sandbox-paths = [ config.programs.ccache.cacheDir ];
+  };
+
+  programs.ccache.enable = false;
+  programs.nix-ld.enable = true;
+}
+
+```
+
+## `nixos/modules/core/users.nix`
+```nix
+{ pkgs, ... }:
+
+{
+  users.users.user = {
+    isNormalUser = true;
+    description = "user";
+    extraGroups = [
+      "audio"
+      "video"
+      "wheel"
+      "input"
+      "adbusers"
+    ];
+    packages = with pkgs; [ kitty ];
+  };
+
+  security.sudo.extraRules = [
+    {
+      users = [ "user" ];
+      commands = [
+        {
+          command = "/run/current-system/sw/bin/cat /sys/class/powercap/intel-rapl\\:1/energy_uj";
+          options = [ "NOPASSWD" ];
+        }
+        {
+          command = "/run/current-system/sw/bin/btop";
+          options = [
+            "NOPASSWD"
+            "SETENV"
+          ];
+        }
+      ];
+    }
+  ];
+}
+
+```
+
+## `nixos/modules/default.nix`
+```nix
+{ ... }:
+
+{
+  imports = [
+    ./core/nix.nix
+    ./core/locale.nix
+    ./core/networking.nix
+    ./core/users.nix
+    ./desktop/wayland.nix
+    ./desktop/audio.nix
+    ./desktop/fonts.nix
+    ./programs/shell
+    ./programs/nixvim
+    ./programs/ai.nix
+    ./programs/kanata
+    ./programs/virtualization.nix
+    ./programs/net-lab.nix
+    ./packages/cli.nix
+    ./packages/gui.nix
+    ./packages/dev.nix
+  ];
+}
+
+```
+
+## `nixos/modules/desktop/audio.nix`
+```nix
+{ pkgs, lib, ... }:
+
+{
+  services.pulseaudio.enable = false;
+  security.rtkit.enable = true;
+
+  services.pipewire = {
+    enable = true;
+    alsa = {
+      enable = true;
+      support32Bit = true;
+    };
+    pulse.enable = true;
+        extraConfig.pipewire."92-low-latency" = {
+      "context.properties" = {
+        "default.clock.rate" = 48000;
+        "default.clock.allowed-rates" = [
+          44100
+          48000
+          88200
+          96000
+        ];
+      };
+    };
+  };
+
+  services.mpd = {
+    enable = true;
+    user = "user";
+    settings = {
+      music_directory = "/home/user/Audio";
+      audio_output = [
+        {
+          type = "alsa";
+          name = "Snowsky Nano Direct";
+          device = "hw:CARD=NANO,DEV=0";
+          mixer_type = "hardware";
+          "auto_resample" = "no";
+          "auto_format" = "no";
+          "dop" = "yes";
+        }
+        {
+          type = "fifo";
+          name = "Visualizer Feed";
+          path = "/tmp/mpd.fifo";
+          format = "44100:16:2";
+        }
+      ];
+    };
+  };
+
+  systemd.services.mpd.wantedBy = lib.mkForce [ ];
+  systemd.sockets.mpd.wantedBy = [ "sockets.target" ];
+
+  environment.systemPackages = with pkgs; [
+    mpd
+    ncmpcpp
+    mpc
+    pulsemixer
+    wireplumber
+    pipewire.jack
+    easyeffects
+    blanket
+  ];
+}
+
+```
+
+## `nixos/modules/desktop/fonts.nix`
+```nix
+{
+  pkgs,
+  ...
+}:
+
+{
+  fonts.packages = with pkgs; [
+    maple-mono.NF
+    victor-mono
+    maple-mono.truetype
+    intel-one-mono
+    nerd-fonts.blex-mono # IBM Plex Mono Nerd Font
+    nerd-fonts.inconsolata
+    nerd-fonts.jetbrains-mono
+    nerd-fonts.geist-mono
+    nerd-fonts.caskaydia-mono # Cascadia Mono Nerd Font
+    nerd-fonts.iosevka
+    nerd-fonts.symbols-only # Fallback symbols for any non-patched font
+    nerd-fonts.comic-shanns-mono
+    nerd-fonts.terminess-ttf
+    nerd-fonts.gohufont
+    nerd-fonts.hack
+    nerd-fonts.monaspace
+    source-code-pro
+    tamsyn
+    terminus_font
+    font-awesome
+    noto-fonts
+    termsyn
+    dina-font
+    cascadia-code
+    fira-code
+    fira-code-symbols
+  ];
+
+  fonts.fontconfig = {
+    enable = true;
+    antialias = true;
+    allowBitmaps = true;
+
+    hinting = {
+      enable = true;
+      style = "full";
+    };
+
+    subpixel = {
+      lcdfilter = "default";
+      rgba = "rgb";
+    };
+
+    localConf = ''
+      <match target="font">
+        <test name="family" compare="contains">
+          <string>Termsyn</string>
+        </test>
+        <test name="family" compare="contains">
+          <string>Dina</string>
+        </test>
+        <test name="family" compare="contains">
+          <string>Ohsnap</string>
+        </test>
+        <edit name="antialias" mode="assign">
+          <bool>false</bool>
+        </edit>
+      </match>
+    '';
+  };
+}
+
+```
+
+## `nixos/modules/desktop/wayland.nix`
+```nix
+{ pkgs, lib, ... }:
+
+{
+  services.xserver.xkb.layout = "us";
+  environment.variables = {
+    WLR_DRM_NO_ATOMIC = "1";
+    EDITOR = "nvim";
+    XCURSOR_PATH = lib.mkForce [
+      "$HOME/.icons"
+      "$HOME/.local/share/icons"
+      "/run/current-system/sw/share/icons"
+    ];
+  };
+  environment.sessionVariables = {
+    XCURSOR_THEME = "Bibata-Modern-Classic";
+    XCURSOR_SIZE = "24";
+    PATH = [ "$HOME/.cargo/bin" ];
+  };
+  xdg.portal = {
+    enable = true;
+    wlr.enable = true;
+    extraPortals = [
+      pkgs.xdg-desktop-portal-gtk
+      pkgs.xdg-desktop-portal-gnome
+    ];
+    config.common.default = "*";
+  };
+  programs = {
+    sway = {
+      enable = true;
+      wrapperFeatures.gtk = true;
+    };
+    niri.enable = true;
+    hyprland = {
+      enable = true;
+      xwayland.enable = true;
+    };
+    dconf = {
+      enable = true;
+      profiles.user.databases = [{
+        settings."org/gnome/desktop/interface" = {
+          color-scheme = "prefer-dark";
+        };
+      }];
+    };
+    seahorse.enable = true;
+  };
+  security.polkit.enable = true;
+  services = {
+    gnome.gnome-keyring.enable = true;
+    gnome.gcr-ssh-agent.enable = false;
+    dbus.enable = true;
+    udisks2.enable = true;
+    gvfs.enable = true;
+    getty.autologinUser = "user";
+  };
+  systemd.user.services.udiskie = {
+    description = "udiskie automounter";
+    wantedBy = [ "graphical-session.target" "default.target" ];
+    serviceConfig.ExecStart = "${pkgs.udiskie}/bin/udiskie";
+  };
+  security.pam.services.login.enableGnomeKeyring = true;
+}
+
+```
+
+## `nixos/modules/packages/cli.nix`
+```nix
+{ pkgs, ... }:
+
+{
+  environment.systemPackages = with pkgs; [
+    nix-your-shell
+    moreutils
+    fd
+    jq
+    glow
+    ipcalc
+    zsh-fzf-tab
+    wget
+    inetutils
+    curlie
+    gping
+    doggo
+    tealdeer
+    tldr
+    iotop-c
+    iotop
+    xh
+    vim
+    dnsutils
+    chafa
+    libsixel
+    file
+    yazi
+    poppler
+    fontconfig
+    imagemagick
+    viu
+    ncurses
+    xdg-utils
+    ncdu
+    tmux
+    screen
+    byobu
+    zellij
+    yt-dlp
+    sshuttle
+    nix-search-cli
+    fastfetch
+    fetch
+    dmidecode
+    lm_sensors
+    viddy
+    btop
+    bottom
+    unzip
+    p7zip
+    openvpn
+    openvpn3
+    wireguard-tools
+    tree
+    glib
+    git
+    tig
+    delta
+    broot
+    ranger
+    android-tools
+    scrcpy
+    udiskie
+    speedtest-cli
+    socat
+    sshpass
+    translate-shell
+    espeak-ng
+    nh
+    navi
+    bluetui
+    bluetuith
+    nvd
+    nix-output-monitor
+    nix-tree
+    jq
+    glow
+    ipcalc
+    bat
+    pv
+    eza
+    nerdfetch
+    termdown
+    terminaltexteffects
+    (runCommand "wtf-only" { } ''
+      mkdir -p $out/bin $out/share
+      cp -d ${bsdgames}/bin/wtf $out/bin/
+      cp -rd ${bsdgames}/share/misc $out/share/
+    '')
+  ];
+}
+
+```
+
+## `nixos/modules/packages/dev.nix`
+```nix
+{ pkgs, ... }:
+
+{
+  environment.systemPackages = with pkgs; [
+    zed-editor
+    nixd
+    nixfmt
+    shfmt
+    yamlfmt
+    rustc
+    cargo
+    go
+    gcc
+    gnumake
+    pkg-config
+    linuxHeaders
+    lazygit
+    (python312.withPackages (ps: [ ps.pillow ]))
+  ];
+}
+
+```
+
+## `nixos/modules/packages/gui.nix`
+```nix
+{ pkgs, inputs, ... }:
+
+{
+  services.flatpak.enable = true;
+
+  environment.systemPackages = with pkgs; [
+    waybar
+    # Терминалы, браузеры и лаунчеры
+    foot
+    foot.terminfo
+    alacritty
+    alacritty.terminfo
+    wezterm
+    qutebrowser
+    firefox
+    vivaldi
+    google-chrome
+    tor-browser
+    rofi
+    fuzzel
+
+    # Утилиты Wayland / X11, скриншоты и буфер обмена
+    wev
+    wl-clipboard
+    wlroots
+    grim
+    satty
+    slurp
+    ksnip
+    copyq
+    clipse
+    cliphist
+    clipman
+    flameshot
+    swaynotificationcenter
+    libnotify
+    autotiling-rs
+    swaybg
+    waypipe
+    wtype
+    xwayland-satellite
+    brightnessctl
+    nwg-look
+    nwg-displays
+    # Графика, медиа, CAD, GIS и звук
+    feh
+    sxiv
+    swayimg
+    imv
+    graphicsmagick
+    ffmpegthumbnailer
+    ffmpeg
+    (mpv.override {
+      scripts = [
+        mpvScripts.uosc
+        mpvScripts.thumbfast
+      ];
+    })
+    mpvpaper
+    telegram-desktop
+    qbittorrent
+    nautilus
+    zathura
+    mousepad
+    filezilla
+    vesktop
+    qgis
+    freecad
+    xaos
+    lue
+    gaiasky
+    moonlight-qt
+    freerdp
+    remmina
+    qtractor
+    qjackctl
+    calf
+    swh_lv2
+    (pkgs.wrapOBS {
+      plugins = with pkgs.obs-studio-plugins; [
+        obs-pipewire-audio-capture
+        obs-vkcapture
+        obs-vaapi
+      ];
+    })
+
+    # Курсоры и диагностика железа/GPU
+    bibata-cursors
+    phinger-cursors
+    clinfo
+    vulkan-tools
+    stress-ng
+
+    # Кастомные флейк-пакеты
+    inputs.vortix.packages.${pkgs.stdenv.hostPlatform.system}.default
+    inputs.stream-tube.packages.${pkgs.stdenv.hostPlatform.system}.default
+  ];
+}
+
+```
+
+## `nixos/modules/programs/ai.nix`
+```nix
+{ config, lib, pkgs, ... }:
+
+let
+  cfg = config.mySystem.ai;
+  baseUrl = "http://localhost:${toString cfg.port}";
+in
+{
+  options.mySystem.ai = {
+    enable = lib.mkEnableOption "Local LLM stack (llama-server, Zsh helpers, CodeCompanion)";
+    modelPath = lib.mkOption {
+      type = lib.types.str;
+      default = "/home/user/.local/share/llama-models/qwen2.5-coder-3b-instruct-q4_k_m.gguf";
+      description = "Path to GGUF model file";
+    };
+    port = lib.mkOption {
+      type = lib.types.port;
+      default = 8080;
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    environment.systemPackages = with pkgs; [
+      llama-cpp
+      jq
+    ];
+
+    systemd.user.services.llama-server = {
+      description = "Local llama.cpp server";
+      wantedBy = [ "default.target" ];
+      serviceConfig = {
+        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -t 4 -c 4096 --jinja";
+        Restart = "on-failure";
+        RestartSec = 5;
+      };
+    };
+
+    programs.zsh.interactiveShellInit = ''
+      # Local AI helpers (llama-server :${toString cfg.port})
+      _ai_query() {
+        local sys_prompt="$1"
+        local user_content="$2"
+        [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
+        trap 'pkill -USR1 -f thinkpad-led-daemon 2>/dev/null; trap - INT; return 130' INT
+        jq -n --arg sys "$sys_prompt" --arg usr "$user_content" '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: 0.2, max_tokens: 1024, repeat_penalty: 1.15, frequency_penalty: 0.3, stream: true}' |
+          curl -sN "${baseUrl}/v1/chat/completions" -H "Content-Type: application/json" -d @- |
+          sed -u -n 's/^data: //p' |
+          jq -Rrj --unbuffered 'select(. != "[DONE]") | fromjson? | .choices[0].delta.content // empty' 2>/dev/null
+        echo ""
+        trap - INT
+        pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
+      }
+
+      ais() {
+        local pipe_data=""
+        [ ! -t 0 ] && pipe_data=$(cat)
+        local prompt="$*"
+        [ -z "$pipe_data" ] && [ -z "$prompt" ] && return 1
+        local full="$prompt"
+        [ -n "$pipe_data" ] && full="$(printf "%s\n\n%s" "$prompt" "$pipe_data")"
+        _ai_query "Be concise and direct. Summarize the provided text, logs, or command output using clear technical English." "$full" 0.2
+      }
+
+      ai() {
+        local pipe_data=""
+        [ ! -t 0 ] && pipe_data=$(cat)
+        local prompt="$*"
+        [ -z "$pipe_data" ] && [ -z "$prompt" ] && return 1
+        local full="$prompt"
+        [ -n "$pipe_data" ] && full="$(printf "%s\n\n%s" "$prompt" "$pipe_data")"
+        _ai_query "You are a senior Linux, NixOS, and network engineer. Be concise and direct: give the exact answer, commands, or config first without verbose step-by-step lectures." "$full" 0.4
+      }
+
+      _ai_cmd_widget() {
+        [ -z "$BUFFER" ] && return
+        local prompt="$BUFFER"
+        local phrases=(
+          "thinking hard..."
+          "cooking up a command..."
+          "parsing flags..."
+          "brewing bash magic..."
+          "consulting the man pages..."
+          "wiring pipes..."
+          "crunching tokens..."
+        )
+        BUFFER="# ''${phrases[$((RANDOM % ''${#phrases[@]} + 1))]}"
+        zle -R
+        [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
+        local cmd=$(jq -n --arg content "$prompt" '{messages: [{role: "system", content: "Return ONLY a single valid Linux Zsh command. No markdown code blocks, no backticks, no explanations."}, {role: "user", content: $content}], temperature: 0.1}' |
+          curl -s "${baseUrl}/v1/chat/completions" -H "Content-Type: application/json" -d @- |
+          jq -r '.choices[0].message.content // empty | gsub("`"; "")' |
+          sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' |
+          head -n 1)
+        pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
+        if [ -n "$cmd" ]; then
+          BUFFER="$cmd"
+          CURSOR=''${#BUFFER}
+        else
+          BUFFER="$prompt"
+        fi
+        zle redisplay
+      }
+      zle -N _ai_cmd_widget
+      bindkey '^A' _ai_cmd_widget
+      _ai_bind() { bindkey '^A' _ai_cmd_widget; }
+      precmd_functions+=(_ai_bind)
+    '';
+
+    programs.nixvim = {
+      plugins.codecompanion = {
+        enable = true;
+        settings = {
+          adapters = {
+            http = {
+              llama = {
+                __raw = ''
+                  function()
+                    return require("codecompanion.adapters").extend("openai_compatible", {
+                      env = {
+                        url = "${baseUrl}",
+                        api_key = "sk-local",
+                        chat_url = "/v1/chat/completions",
+                      },
+                      schema = {
+                        model = { default = "qwen2.5-coder-3b" },
+                      },
+                    })
+                  end
+                '';
+              };
+            };
+          };
+          interactions = {
+            chat = { adapter = "llama"; };
+            inline = { adapter = "llama"; };
+          };
+        };
+      };
+
+      keymaps = [
+        {
+          mode = [ "n" "v" ];
+          key = "<leader>aa";
+          action = "<cmd>CodeCompanionChat Toggle<CR>";
+          options.desc = "AI: Toggle Chat";
+        }
+        {
+          mode = "v";
+          key = "<leader>as";
+          action = ":CodeCompanion Summarize the selected text or code concisely<CR>";
+          options.desc = "AI: Summarize selection";
+        }
+        {
+          mode = "v";
+          key = "<leader>ae";
+          action = ":CodeCompanion Explain what this code or config does<CR>";
+          options.desc = "AI: Explain selection";
+        }
+      ];
+
+      autoCmd = [
+        {
+          event = "User";
+          pattern = "CodeCompanionRequestStarted";
+          command = "silent !sh -c '[ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led'";
+        }
+        {
+          event = "User";
+          pattern = "CodeCompanionRequestFinished";
+          command = "silent !pkill -USR1 -f thinkpad-led-daemon 2>/dev/null || true";
+        }
+      ];
+    };
+  };
+}
+
+```
+
+## `nixos/modules/programs/kanata/default.nix`
+```nix
+{ config, lib, ... }:
+
+{
+  options.mySystem.kanata.device = lib.mkOption {
+    type = lib.types.str;
+    default = "/dev/input/by-path/platform-i8042-serio-0-event-kbd";
+    description = "Path to the keyboard input device";
+  };
+
+  config = {
+    services.kanata = {
+      enable = true;
+      keyboards.keys = {
+        devices = [ config.mySystem.kanata.device ];
+        configFile = ./kanata.kbd;
+        extraArgs = [ "-q" ];
+      };
+    };
+
+    systemd.services."kanata-keys".serviceConfig = {
+      Type = lib.mkForce "simple";
+      CPUSchedulingPolicy = "idle";
+    };
+  };
+}
+
+```
+
+## `nixos/modules/programs/kanata/kanata.kbd`
+```kbd
+(defcfg
+  linux-dev /dev/input/by-path/platform-i8042-serio-0-event-kbd
+  ;;danger-enable-cmd yes
+  ;;linux-x11-repeat-delay-rate 200,50
+)
+
+(defsrc
+  esc
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  caps a    s    d    f    g    h    j    k    l    ;    '    ret
+  lsft z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl lmet lalt           spc            ralt cmps rctl
+)
+
+(defalias
+  esc (tap-hold-release 200 200 esc (layer-toggle extra))
+  ;;mod (tap-hold-release 200 200 spc lmet)
+  mod (multi f13 (tap-hold-release 200 200 spc lmet))
+  ' (multi f13 (tap-hold-release 200 200 ' rctl))
+  num (layer-toggle numpad)
+  off (layer-switch disabled)
+  on  (layer-switch main)
+)
+
+(deflayer main
+  caps
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  @esc a    s    d    f    g    h    j    k    l    ;    @'   ret
+  lsft z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl @off lalt           @mod           ralt cmps rctl
+)
+
+(deflayer extra
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    @num _    _    home end  pgup pgdn _    _    _    _
+  _    lctl spc  del  bspc _    left down up   rght _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _              lsft           _    _    _
+)
+
+(deflayer numpad
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    7    8    9    0    _    _    _
+  _    _    _    _    bspc _    _    4    5    6    _    _    _
+  _    _    _    _    _    _    _    1    2    3    _    _
+  _    _    _              lsft           _    _    _
+)
+
+(deflayer disabled
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    @on  _              _              _    _    _
+)
+
+(deflayer empty
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    f    _    _    j    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _              _              _    _    _
+)
+
+
+```
+
+## `nixos/modules/programs/net-lab.nix`
+```nix
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
+
+let
+  cfg = config.mySystem.netLab;
+in
+{
+  options.mySystem.netLab.enable = lib.mkEnableOption "Network lab tools (GNS3, Wireshark)";
+
+  config = lib.mkIf cfg.enable {
+    services.gns3-server = {
+      enable = true;
+      ubridge.enable = true;
+      vpcs.enable = true;
+    };
+
+    systemd.services.gns3-server.path = with pkgs; [
+      dynamips
+      vpcs
+      ubridge
+    ];
+
+    programs.wireshark = {
+      enable = true;
+      package = pkgs.wireshark;
+    };
+
+    users.users.user.extraGroups = [
+      "gns3"
+      "ubridge"
+      "wireshark"
+    ];
+
+    environment.systemPackages = with pkgs; [
+      gns3-gui
+      vpcs
+      dynamips
+      tcpdump
+      tshark
+      termshark
+      trippy
+      sniffnet
+      bandwhich
+      nethogs
+      iperf3
+    ];
+  };
+}
+
+```
+
+## `nixos/modules/programs/nixvim/default.nix`
+```nix
+# NixVim entry point: core options, leader key, and colorscheme
+{ pkgs, ... }:
+{
+  imports = [
+    ./plugins.nix
+    ./lsp.nix
+    ./keymaps.nix
+  ];
+
+  programs.nixvim = {
+    nixpkgs.source = pkgs.path;
+    enable = true;
+    defaultEditor = true;
+    extraPackages = with pkgs; [ ripgrep fd ];
+    globals.mapleader = " ";
+
+    opts = {
+      number = true;
+      relativenumber = true;
+      shiftwidth = 2;
+      tabstop = 2;
+      expandtab = true;
+      smartindent = true;
+      timeoutlen = 200;
+      termguicolors = true;
+      clipboard = "unnamedplus";
+      scrolloff = 8;
+      cursorline = true;
+      wrap = false;
+      cmdheight = 1;
+      laststatus = 3;
+      hlsearch = false;
+      incsearch = true;
+      undofile = true;
+    };
+
+    colorschemes.catppuccin = {
+      enable = true;
+      settings.flavour = "mocha";
+    };
+  };
+
+}
+
+```
+
+## `nixos/modules/programs/nixvim/keymaps.nix`
+```nix
+# Custom keybindings and which-key descriptions
+{ ... }:
+{
+  programs.nixvim.keymaps = [
+      { mode = "n"; key = "<leader>fb"; action = "<cmd>Telescope buffers<CR>"; options.desc = "Open buffers"; }
+      { mode = "n"; key = "<leader>bd"; action = "<cmd>bdelete<CR>"; options.desc = "Close buffer"; }
+      { mode = "n"; key = "<C-h>"; action = "<C-w>h"; options.desc = "Window left"; }
+      { mode = "n"; key = "<C-j>"; action = "<C-w>j"; options.desc = "Window down"; }
+      { mode = "n"; key = "<C-k>"; action = "<C-w>k"; options.desc = "Window up"; }
+      { mode = "n"; key = "<C-l>"; action = "<C-w>l"; options.desc = "Window right"; }
+      { mode = "n"; key = "gd"; action = "<cmd>lua vim.lsp.buf.definition()<CR>"; options.desc = "Go to definition"; }
+      { mode = "n"; key = "K"; action = "<cmd>lua vim.lsp.buf.hover()<CR>"; options.desc = "Symbol documentation"; }
+      { mode = "n"; key = "<leader>ca"; action = "<cmd>lua vim.lsp.buf.code_action()<CR>"; options.desc = "Code Action"; }
+      { mode = "n"; key = "<leader>cr"; action = "<cmd>lua vim.lsp.buf.rename()<CR>"; options.desc = "Rename symbol"; }
+      { mode = "n"; key = "<leader>xx"; action = "<cmd>Trouble diagnostics toggle<CR>"; options.desc = "Diagnostics list (Trouble)"; }
+      { mode = "n"; key = "<S-h>"; action = "<cmd>bprevious<CR>"; options.desc = "Previous buffer"; }
+      { mode = "n"; key = "<S-l>"; action = "<cmd>bnext<CR>"; options.desc = "Next buffer"; }
+      {
+        mode = "n";
+        key = "<leader>e";
+        action = ":Neotree toggle<CR>";
+        options.desc = "Toggle file tree";
+      }
+      {
+        mode = "n";
+        key = "<leader>ff";
+        action = ":Telescope find_files<CR>";
+        options.desc = "Find files";
+      }
+      {
+        mode = "n";
+        key = "<leader>fg";
+        action = ":Telescope live_grep<CR>";
+        options.desc = "Live grep";
+      }
+      {
+        mode = "n";
+        key = "-";
+        action = "<CMD>Oil<CR>";
+        options.desc = "Open parent directory in Oil";
+      }
+      {
+        mode = "n";
+        key = "[d";
+        action = "<cmd>lua vim.diagnostic.goto_prev()<CR>";
+        options.desc = "Previous diagnostic";
+      }
+      {
+        mode = "n";
+        key = "]d";
+        action = "<cmd>lua vim.diagnostic.goto_next()<CR>";
+        options.desc = "Next diagnostic";
+      }
+      {
+        mode = "n";
+        key = "<leader>gp";
+        action = ":Gitsigns preview_hunk<CR>";
+        options.desc = "Preview git hunk";
+      }
+      {
+        mode = "n";
+        key = "<leader>gr";
+        action = ":Gitsigns reset_hunk<CR>";
+        options.desc = "Reset git hunk";
+      }
+      {
+        mode = [
+          "n"
+          "x"
+          "o"
+        ];
+        key = "s";
+        action = "<cmd>lua require('flash').jump()<cr>";
+        options.desc = "Flash Jump";
+      }
+      {
+        mode = [
+          "n"
+          "x"
+          "o"
+        ];
+        key = "S";
+        action = "<cmd>lua require('flash').treesitter()<cr>";
+        options.desc = "Flash Treesitter";
+      }
+
+  ];
+}
+
+```
+
+## `nixos/modules/programs/nixvim/lsp.nix`
+```nix
+# Language Server Protocol (LSP) servers configuration
+{ ... }:
+{
+  programs.nixvim.plugins.lsp = {
+        enable = true;
+        servers = {
+          nil_ls.enable = true;
+          yamlls.enable = true;
+          terraformls.enable = true;
+          bashls.enable = true;
+          dockerls.enable = true;
+          gopls.enable = true;
+        };
+  };
+}
+
+```
+
+## `nixos/modules/programs/nixvim/plugins.nix`
+```nix
+# Neovim plugins, UI components, and completion settings
+{ ... }:
+{
+  programs.nixvim.plugins = {
+      luasnip.enable = true;
+      friendly-snippets.enable = true;
+      lsp-format.enable = true;
+
+      lualine = {
+        enable = true;
+        settings = {
+          sections.lualine_c = [
+            ""
+            {
+              __unkeyed-1 = "filename";
+              symbols = {
+                modified = "●";
+                readonly = "  ";
+                unnamed = "[No Name]";
+                newfile = "[New]";
+              };
+            }
+            "%="
+          ];
+          options = {
+            globalstatus = true;
+            section_separators = {
+              left = "";
+              right = "";
+            };
+            component_separators = {
+              left = "";
+              right = "";
+            };
+          };
+        };
+      };
+
+      web-devicons.enable = true;
+
+      noice = {
+        enable = true;
+        settings = {
+          cmdline.view = "cmdline";
+          presets.command_palette = false;
+          lsp.override = {
+            "vim.lsp.util.convert_input_to_markdown_lines" = true;
+            "vim.lsp.util.stylize_markdown" = true;
+          };
+          presets = {
+            bottom_search = true;
+            long_message_to_split = true;
+          };
+          views.cmdline_popup = {
+            position = {
+              row = "110%";
+              col = "50%";
+            };
+          };
+        };
+      };
+
+      notify.enable = true;
+      nui.enable = true;
+
+      telescope.enable = true;
+      treesitter.enable = true;
+
+      neo-tree = {
+        enable = true;
+        settings.enable_git_status = true;
+        settings.close_if_last_window = true;
+      };
+
+      oil = {
+        enable = true;
+        settings = {
+          skip_confirm_for_simple_edits = true;
+          view_options.show_hidden = true;
+        };
+      };
+
+      flash = {
+        enable = true;
+        settings = {
+          labels = "asdfghjklweruiovm";
+          search.enabled = true;
+        };
+      };
+
+      which-key = {
+        enable = true;
+        settings.spec = [
+          { __unkeyed-1 = "<leader>c"; group = "Code"; }
+          { __unkeyed-1 = "<leader>f"; group = "Find"; }
+          { __unkeyed-1 = "<leader>g"; group = "Git"; }
+          { __unkeyed-1 = "<leader>x"; group = "Diagnostics"; }
+          { __unkeyed-1 = "<leader>b"; group = "Buffer"; }
+        { __unkeyed-1 = "<leader>a"; group = "AI"; }
+        ];
+      };
+      ts-comments.enable = true;
+
+      nvim-autopairs.enable = true;
+      indent-blankline.enable = true;
+      trouble.enable = true;
+
+      cmp = {
+        enable = true;
+        autoEnableSources = true;
+        settings = {
+          sources = [
+            { name = "nvim_lsp"; }
+            { name = "path"; }
+            { name = "luasnip"; }
+            { name = "buffer"; }
+          ];
+          mapping = {
+            "<C-Space>" = "cmp.mapping.complete()";
+            "<CR>" = "cmp.mapping.confirm({ select = true })";
+            "<Tab>" = "cmp.mapping(cmp.mapping.select_next_item(), {'i', 's'})";
+            "<S-Tab>" = "cmp.mapping(cmp.mapping.select_prev_item(), {'i', 's'})";
+          };
+        };
+      };
+
+      gitsigns = {
+        enable = true;
+        settings = {
+          current_line_blame = true;
+          signs = {
+            add = {
+              text = "▎";
+            };
+            change = {
+              text = "▎";
+            };
+          };
+        };
+      };
+
+
+    render-markdown = {
+      enable = true;
+      settings = {
+        file_types = [ "markdown" "codecompanion" ];
+      };
+    };
+  };
+}
+
+```
+
+## `nixos/modules/programs/shell/default.nix`
+```nix
+{ config, pkgs, ... }:
+{
+  imports = [
+    ./zsh.nix
+    ./leader.nix
+  ];
+  programs.bash = {
+    enable = true;
+    vteIntegration = false;
+
+    interactiveShellInit = ''
+        export ATUIN_NOBIND="true"
+        export STARSHIP_ASYNC="1"
+
+        alias ssh="TERM=xterm-256color ssh"
+
+      if grep -qv zsh /proc/$PPID/comm && [[ $SHLVL == 1 ]]; then
+        SHELL=${pkgs.zsh}/bin/zsh
+        exec ${pkgs.zsh}/bin/zsh
+      fi
+
+    '';
+  };
+
+  programs.bash.completion.enable = true;
+  #  programs.bash.promptInit = ''
+  #    PS1='\n [\e[1;34m]\w/[\e[0m]\n[\e[$(if [ $UID -eq 0 ]; then echo "1;31"; else echo "1;32"; fi)m] \$ [\e[0m]'
+  #  '';
+
+  programs.bash.loginShellInit = ''
+    if [[ -z "$DISPLAY" && -z "$WAYLAND_DISPLAY" && "$(tty)" == "/dev/tty1" ]]; then
+      exec dbus-run-session sway
+    fi
+  '';
+
+  programs.starship = {
+    enable = true;
+    interactiveOnly = true;
+    settings = {
+      format = " \${env_var.STARSHIP_ERR_CODE}\${env_var.STARSHIP_WARN_CODE}\${env_var.STARSHIP_INT_CODE}\${env_var.STARSHIP_TIME}\${env_var.STARSHIP_FAST_ERR}\${env_var.STARSHIP_FAST_WARN}\${env_var.STARSHIP_FAST_INT}$line_break $username$hostname$directory$git_branch$git_status$nix_shell$direnv$container$python$golang$rust$terraform$kubernetes$jobs$line_break\${env_var.SHLVL_PREFIX}$character";
+      add_newline = false;
+      scan_timeout = 10;
+
+      directory = {
+      style = "bold cyan";
+      truncate_to_repo = true;
+      format = "[$path]($style)[$read_only]($read_only_style) ";
+    };
+
+      git_branch = {
+        format = "on [$branch]($style) ";
+        style = "bold magenta";
+      };
+
+      git_status = {
+      format = "([$all_status$ahead_behind]($style) )";
+      style = "bold red";
+      conflicted = "=";
+      ahead = "⇡\${count}";
+      behind = "⇣\${count}";
+      diverged = "⇕⇡\${ahead_count}⇣\${behind_count}";
+      modified = "!";
+      staged = "+";
+      renamed = "»";
+      deleted = "✘";
+      untracked = "?";
+      stashed = "$";
+    };
+
+      nix_shell = {
+      symbol = "nix";
+      format = "via [$symbol]($style) ";
+      style = "bold blue";
+    };
+
+      direnv = {
+        disabled = false;
+        symbol = "direnv";
+        format = "via [$symbol]($style) ";
+        style = "bold yellow";
+      };
+
+      container = {
+        symbol = "box";
+        format = "via [$symbol [$name]]($style) ";
+        style = "bold dimmed white";
+      };
+
+      python = {
+        symbol = "py";
+        detect_extensions = [];
+        detect_files = [ "pyproject.toml" "requirements.txt" "Pipfile" "setup.py" ];
+        format = "via [$symbol \${version}( ($virtualenv))]($style) ";
+        style = "bold yellow";
+      };
+
+      golang = {
+        symbol = "go";
+        format = "via [$symbol \${version}]($style) ";
+        style = "bold cyan";
+      };
+
+      rust = {
+        symbol = "rs";
+        format = "via [$symbol \${version}]($style) ";
+        style = "bold red";
+      };
+
+      terraform = {
+        symbol = "tf";
+        format = "via [$symbol \${version}]($style) ";
+        style = "bold purple";
+      };
+
+      kubernetes = {
+        disabled = false;
+        symbol = "k8s";
+        detect_env_vars = [ "KUBECONFIG" "STARSHIP_K8S" ];
+        format = "via [$symbol $context]($style) ";
+        style = "bold blue";
+      };
+
+      jobs = {
+      symbol = "+";
+      style = "bold blue";
+    };
+      username = {
+        style_user = "white bold";
+        style_root = "red bold";
+        format = "[$user ]($style)";
+        disabled = false;
+        show_always = false;
+      };
+
+      hostname = {
+        ssh_only = true;
+        format = "@[$hostname]($style) ";
+        style = "green bold";
+        disabled = false;
+      };
+
+      cmd_duration.disabled = true;
+
+      env_var.STARSHIP_ERR_CODE = {
+        variable = "STARSHIP_ERR_CODE";
+        format = "[✗ ](bold #ea6962)[\\[](dimmed #ea6962)[$env_value](bold #ea6962)[\\]](dimmed #ea6962) ";
+      };
+
+      env_var.STARSHIP_WARN_CODE = {
+        variable = "STARSHIP_WARN_CODE";
+        format = "[! ](bold #e78a4e)[\\[](#e78a4e)[$env_value](bold #e78a4e)[\\]](#e78a4e) ";
+      };
+
+      env_var.STARSHIP_FAST_WARN = {
+        variable = "STARSHIP_FAST_WARN";
+        format = "[! ](bold #e78a4e)[\\[](#e78a4e)[$env_value](bold #e78a4e)[\\]](#e78a4e)\n";
+      };
+
+      env_var.STARSHIP_INT_CODE = {
+        variable = "STARSHIP_INT_CODE";
+        format = "[✖ ](bold #928374)[\\[](#928374)[$env_value](bold #928374)[\\]](#928374) ";
+      };
+
+      env_var.STARSHIP_FAST_INT = {
+        variable = "STARSHIP_FAST_INT";
+        format = "[✖ ](bold #928374)[\\[](#928374)[$env_value](bold #928374)[\\]](#928374)\n";
+      };
+
+      env_var.STARSHIP_TIME = {
+        variable = "STARSHIP_TIME";
+        format = "[∑ ](#928374)[$env_value](bold yellow)\n";
+      };
+
+      env_var.STARSHIP_FAST_ERR = {
+        variable = "STARSHIP_FAST_ERR";
+        format = "[✗ ](bold #ea6962)[\\[](dimmed #ea6962)[$env_value](bold #ea6962)[\\]](dimmed #ea6962)\n";
+      };
+
+      character = {
+        success_symbol = "[↳](bold green)";
+        error_symbol = "[↳](bold green)";
+      };
+
+      env_var.SHLVL_PREFIX = {
+        variable = "SHLVL_PREFIX";
+        default = " ";
+        format = "[$env_value](bold yellow)";
+      };
+    };
+  };
+
+  programs.fzf = {
+    fuzzyCompletion = true;
+    keybindings = true;
+  };
+
+  environment.variables = {
+    FZF_DEFAULT_OPTS = "--color=bg+:#32302f,fg+:#d4be98,hl:#d8a657,hl+:#ea6962,pointer:#ea6962,info:#928374,prompt:#a9b665,marker:#a9b665";
+    FZF_DEFAULT_COMMAND = "fd --type f --strip-cwd-prefix --hidden --follow --exclude .git --exclude .cache --exclude .local --exclude .mozilla --exclude .cargo --exclude .npm --exclude GNS3 --exclude node_modules --exclude .steam --exclude '.chrome-*'";
+    FZF_CTRL_T_COMMAND = "fd --strip-cwd-prefix --hidden --follow --exclude .git --exclude .cache --exclude .local --exclude .mozilla --exclude .cargo --exclude .npm --exclude GNS3 --exclude node_modules --exclude .steam --exclude '.chrome-*' --exclude '*.tmp'";
+    FZF_CTRL_T_OPTS = "--preview 'if [ ! -e {} ]; then echo Broken symlink; elif [ -d {} ]; then eza -1 --icons --color=always {}; elif file --mime-encoding -b {} | grep -qv binary; then bat -n --color=always --line-range :200 {}; else file -b {} && ls -lh {}; fi'";
+    FZF_ALT_C_COMMAND = "fd --type d --strip-cwd-prefix --hidden --follow --exclude .git --exclude .cache --exclude .local --exclude .mozilla --exclude .cargo --exclude .npm --exclude GNS3 --exclude node_modules --exclude .steam --exclude '.chrome-*'";
+    FZF_ALT_C_OPTS = "--preview 'eza -T -L 2 --icons --color=always {}'";
+  };
+
+  programs.atuin = {
+    enable = true;
+    enableBashIntegration = true;
+    enableZshIntegration = false;
+    settings = {
+      auto_sync = true;
+      update_check = false;
+      search_mode = "fuzzy";
+      filter_mode = "global";
+      history_filter = [
+        "(?s).*\\n.*"
+        "^#"
+        "^python3 -c"
+      ];
+    };
+  };
+
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+  };
+
+  security.sudo.extraConfig = ''
+    Defaults env_keep += "_SHELL_DEPTH"
+  '';
+}
+```
+
+## `nixos/modules/programs/shell/leader.nix`
+```nix
+{ ... }:
+{
+  programs.zsh.interactiveShellInit = ''
+    # --- Лидер-префикс Ctrl+Space (как в tmux) ---
+    _zleader() {
+      local key
+      local nl=$'\n'
+      local menu="╭─ Ctrl+Space ────────────────────────────────────────────────────────╮''${nl}"
+      menu+="│ Jobs : [z] fg        [j] list/fg     [k] kill                       │''${nl}"
+      menu+="│ Git  : [s] status    [d] diff        [l] log    [b] branch  [m] mrg │''${nl}"
+      menu+="│ Sys  : [n] nrs       [c] ~/.dotfiles [i] ip     [p] ports           │''${nl}"
+      menu+="╰─────────────────────────────────────────────────────────────────────╯"
+
+      zle -M "$menu"
+      zle -R
+      read -k 1 key || return
+      zle -M ""
+      zle -R
+
+      case "$key" in
+        z|я|Z|Я|$'\C-z'|' '|$'\0')
+          if [[ -n $(jobs) ]]; then
+            BUFFER="fg"
+            zle accept-line
+          else
+            zle -M "Нет фоновых задач"
+          fi
+          ;;
+        j|о|J|О)
+          if [[ -z $(jobs) ]]; then
+            zle -M "Нет фоновых задач"
+            return
+          fi
+          local job_line
+          job_line=$(jobs -l | fzf --height=30% --reverse --prompt="Jobs (Enter = fg) > ")
+          if [[ -n "$job_line" ]]; then
+            local job_id=$(echo "$job_line" | sed -E 's/^\[([0-9]+)\].*/%\1/')
+            BUFFER="fg $job_id"
+            zle accept-line
+          fi
+          zle reset-prompt
+          ;;
+        k|л|K|Л)
+          if [[ -z $(jobs) ]]; then
+            zle -M "Нет фоновых задач"
+            return
+          fi
+          local job_line
+          job_line=$(jobs -l | fzf --height=30% --reverse --prompt="Kill job > ")
+          if [[ -n "$job_line" ]]; then
+            local job_id=$(echo "$job_line" | sed -E 's/^\[([0-9]+)\].*/%\1/')
+            BUFFER="kill $job_id"
+            zle accept-line
+          fi
+          zle reset-prompt
+          ;;
+        s|ы|S|Ы) BUFFER="git status -sb"; zle accept-line ;;
+        d|в|D|В) BUFFER="git diff"; zle accept-line ;;
+        l|д|L|Д) BUFFER="git log --oneline --graph -n 10"; zle accept-line ;;
+        b|и|B|И)
+          local branch
+          branch=$(git branch --all --format='%(refname:short)' 2>/dev/null | fzf --height=30% --reverse --prompt="Checkout branch > ")
+          if [[ -n "$branch" ]]; then
+            BUFFER="git checkout ''${branch#origin/}"
+            zle accept-line
+          fi
+          zle reset-prompt
+          ;;
+        m|ь|M|Ь)
+          BUFFER="git push origin refactor && git checkout main && git merge refactor && git push origin main && git checkout refactor"
+          zle accept-line
+          ;;
+        n|т|N|Т) BUFFER="nrs"; zle accept-line ;;
+        c|с|C|С) BUFFER="cd ~/.dotfiles"; zle accept-line ;;
+        i|ш|I|Ш) BUFFER="ip -c -br a"; zle accept-line ;;
+        p|з|P|З) BUFFER="ss -tulpn"; zle accept-line ;;
+        '?') zle -M "$menu" ;;
+        *) zle -M "Отменено" ;;
+      esac
+    }
+    zle -N _zleader
+    bindkey -M emacs '^@' _zleader
+    bindkey -M viins '^@' _zleader
+  '';
+}
+
+```
+
+## `nixos/modules/programs/shell/zsh.nix`
+```nix
+{ pkgs, ... }:
+{
+  programs.zsh = {
+    enable = true;
+    enableCompletion = true;
+    autosuggestions.enable = true;
+    syntaxHighlighting = {
+      enable = true;
+      styles = {
+        "command" = "fg=green,bold";
+        "builtin" = "fg=green,bold";
+        "alias" = "fg=green,bold";
+        "function" = "fg=green,bold";
+        "precommand" = "fg=yellow,bold";
+        "single-hyphen-option" = "fg=cyan";
+        "double-hyphen-option" = "fg=cyan";
+        "single-quoted-argument" = "fg=yellow";
+        "double-quoted-argument" = "fg=yellow";
+        "path" = "fg=white";
+        "unknown-token" = "fg=red";
+      };
+    };
+
+    shellAliases = {
+      lg = "lazygit";
+      ls = "eza --icons --group-directories-first";
+      ll = "eza -la --icons --group-directories-first --git";
+      lt = "eza -T -L 2 --icons --group-directories-first";
+      cat = "bat --paging=never";
+      gs = "git status -sb";
+      gd = "git diff";
+      gp = "git push";
+      gl = "git log --oneline --graph --decorate -n 15";
+      nrs = "nh os switch -H thinkpad";
+      nrb = "nh os build -H thinkpad";
+      ssh = "TERM=xterm-256color ssh";
+    };
+
+    interactiveShellInit = ''
+      zmodload zsh/datetime
+      unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR STARSHIP_INT_CODE STARSHIP_FAST_INT STARSHIP_WARN_CODE STARSHIP_FAST_WARN
+    _timer_preexec() { _CMD_START=$EPOCHSECONDS; }
+      export _SHELL_DEPTH=$(( ''${_SHELL_DEPTH:-0} + 1 ))
+    _update_shlvl_prefix() {
+      if [ "$_SHELL_DEPTH" -le 1 ]; then
+        export SHLVL_PREFIX=" "
+      elif [ "$_SHELL_DEPTH" -eq 2 ]; then
+        export SHLVL_PREFIX=" ↳"
+      else
+        export SHLVL_PREFIX=" +$((_SHELL_DEPTH - 1)) "
+      fi
+    }
+    _update_shlvl_prefix
+    _timer_precmd() {
+        local -a ps=($pipestatus)
+      _update_shlvl_prefix
+      local rc=$ps[-1]
+      for code in $ps; do [[ $code -ne 0 ]] && rc=$code && break; done
+        unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR STARSHIP_INT_CODE STARSHIP_FAST_INT STARSHIP_WARN_CODE STARSHIP_FAST_WARN
+        if [ -n "$_CMD_START" ]; then
+          local diff=$(( EPOCHSECONDS - _CMD_START ))
+      local time_str
+      if [ "$diff" -ge 60 ]; then
+        time_str="$(( diff / 60 ))m $(( diff % 60 ))s"
+      else
+        time_str="''${diff}s"
+      fi
+          local err_label="$rc"
+          case $rc in
+            1)   err_label="1:ERR" ;;
+            2)   err_label="2:ARG" ;;
+            126) err_label="126:PERM" ;;
+            127) err_label="127:CMD?" ;;
+            128) err_label="128:EXIT" ;;
+            129) err_label="129:HUP" ;;
+            130) err_label="130:INT" ;;
+            131) err_label="131:QUIT" ;;
+            134) err_label="134:ABRT" ;;
+            137) err_label="137:KILL" ;;
+            139) err_label="139:SEGV" ;;
+            141) err_label="141:PIPE" ;;
+            143) err_label="143:TERM" ;;
+            255) err_label="255:SSH" ;;
+          *)
+            if [ "$rc" -ge 3 ] && [ "$rc" -le 125 ]; then
+              local ename=$(errno "$rc" 2>/dev/null | awk '{print $1}')
+              [ -n "$ename" ] && err_label="$rc:$ename"
+            fi
+            ;;
+          esac
+
+          case "$rc" in
+            0)
+              [ "$diff" -ge 2 ] && export STARSHIP_TIME="$time_str"
+              ;;
+            130|141|143|148)
+              if [ "$diff" -ge 2 ]; then
+                export STARSHIP_INT_CODE=$err_label
+                export STARSHIP_TIME="$time_str"
+              else
+                export STARSHIP_FAST_INT=$err_label
+              fi
+              ;;
+            2|126|127)
+              if [ "$diff" -ge 2 ]; then
+                export STARSHIP_WARN_CODE=$err_label
+                export STARSHIP_TIME="$time_str"
+              else
+                export STARSHIP_FAST_WARN=$err_label
+              fi
+              ;;
+            *)
+              if [ "$diff" -ge 2 ]; then
+                export STARSHIP_ERR_CODE=$err_label
+                export STARSHIP_TIME="$time_str"
+              else
+                export STARSHIP_FAST_ERR=$err_label
+              fi
+              ;;
+          esac
+          unset _CMD_START
+        fi
+      }
+      preexec_functions+=(_timer_preexec)
+      precmd_functions=(_timer_precmd $precmd_functions)
+                export STARSHIP_ASYNC="1"
+
+                # 1. Принудительно включаем стандартный режим ввода (отключаем Vi-mode)
+                bindkey -e
+
+                # 2. Убираем задержку ожидания Esc и отключаем одиночный Esc как префикс
+                KEYTIMEOUT=1
+                bindkey -s '\e' ""
+
+                # Atuin продолжает записывать историю из Zsh в общую базу, но не перехватывает Ctrl+R
+                eval "$(atuin init zsh --disable-ctrl-r --disable-up-arrow)"
+
+                # Кастомный виджет fzf для Ctrl+R, берущий общую историю из Atuin (в цветах Fish)
+                atuin-fzf-history-widget() {
+                  local selected
+                  setopt localoptions noglobsubst noposixbuiltins pipefail no_aliases 2>/dev/null
+
+                                  local atuin_cmd=(atuin)
+        [ "$EUID" -eq 0 ] && atuin_cmd=(sudo -H -u user env -u XDG_DATA_HOME -u ATUIN_CONFIG_DIR -u ATUIN_DB_PATH ATUIN_SESSION="''${ATUIN_SESSION:-00000000000000000000000000000000}" atuin)
+        selected=$("''${atuin_cmd[@]}" search --reverse --format $'{time}\t{command}' |
+                    awk -F'\t' '{
+                      if ($1 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}/) next
+                      cmd = $2
+                      sub(/^[ \t]+/, "", cmd)
+                      space = index(cmd, " ")
+                      if (space > 0) {
+                        first = substr(cmd, 1, space - 1)
+                        rest  = substr(cmd, space)
+
+                        # Если команда начинается с sudo/doas/env — красим префикс в жёлтый, а саму команду в зелёный
+                        if (first == "sudo" || first == "doas" || first == "env") {
+                          sub(/^[ \t]+/, "", rest)
+                          sp2 = index(rest, " ")
+                          if (sp2 > 0) {
+                            real_cmd = substr(rest, 1, sp2 - 1)
+                            args = substr(rest, sp2)
+                            prefix = sprintf("\033[1;33m%s \033[1;32m%s\033[0;37m", first, real_cmd)
+                          } else {
+                            prefix = sprintf("\033[1;33m%s \033[1;32m%s\033[0m", first, rest)
+                            args = ""
+                          }
+                        } else {
+                          prefix = sprintf("\033[1;32m%s\033[0;37m", first)
+                          args = rest
+                        }
+
+                        if (args != "") {
+                          # 1. Флаги (-s, --flag) голубым (cyan)
+                          gsub(/[[:space:]]--?[a-zA-Z0-9_-]+/, "\033[0;36m&\033[0;37m", args)
+                          # 2. Строки в кавычках жёлтым
+                          gsub(/"[^"]*"/, "\033[0;33m&\033[0;37m", args)
+                          gsub(/\047[^\047]*\047/, "\033[0;33m&\033[0;37m", args)
+                        }
+
+                        printf "\033[38;5;246m%s\033[0m  %s%s\033[0m\n", $1, prefix, args
+                      } else {
+                        printf "\033[38;5;246m%s\033[0m  \033[1;32m%s\033[0m\n", $1, cmd
+                      }
+                    }' |
+                    FZF_DEFAULT_OPTS="--ansi --height ''${FZF_TMUX_HEIGHT:-40%} $FZF_DEFAULT_OPTS --scheme=history --tiebreak=index --bind=ctrl-r:toggle-sort $FZF_CTRL_R_OPTS --query=''${(qqq)LBUFFER} +m" $(__fzfcmd))
+                  local ret=$?
+                  if [ -n "$selected" ]; then
+                    # Отрезаем дату и время в начале строки (первые 21 символ) и вставляем чистую команду
+                    LBUFFER="''${selected:21}"
+                  fi
+                  zle reset-prompt
+                  return $ret
+                }
+                zle -N atuin-fzf-history-widget
+
+                # Привязываем виджет и клавиши навигации после инициализации fzf
+                _atuin_fzf_late_bind() {
+                  bindkey '^r' atuin-fzf-history-widget
+                  bindkey '^[OH' beginning-of-line
+                  bindkey '^[OF' end-of-line
+                  bindkey '^[[H' beginning-of-line
+                  bindkey '^[[F' end-of-line
+                  bindkey '^[[3~' delete-char
+                  bindkey '^[[5~' history-beginning-search-backward
+                  bindkey '^[[6~' history-beginning-search-forward
+                  precmd_functions=(''${precmd_functions:#_atuin_fzf_late_bind})
+                }
+                precmd_functions+=(_atuin_fzf_late_bind)
+
+                # 1. Включаем интерактивное меню выбора при нажатии Tab (как в Fish)
+                zstyle ':completion:*' menu select
+                zmodload zsh/complist
+
+                # 2. Показывать подсказки и описания для команд/флагов, и группировать их
+                zstyle ':completion:*' verbose yes
+                zstyle ':completion:*:descriptions' format '[%d]'
+                zstyle ':completion:*' group-name ""
+
+                # 3. Умный поиск без учёта регистра при дополнении (например, down -> Downloads)
+                zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
+
+                # 4. Разрешаем Tab открывать меню дополнения даже в пустой строке (вместо вставки отступа)
+                zstyle ':completion:*' insert-tab false
+
+                  # Load fzf-tab (must come after compinit, before syntax-highlighting/autosuggestions)
+            source ${pkgs.zsh-fzf-tab}/share/fzf-tab/fzf-tab.plugin.zsh
+
+            # Use your Gruvbox FZF_DEFAULT_OPTS inside fzf-tab
+            zstyle ':fzf-tab:*' use-fzf-default-opts yes
+
+            # Disable default zsh menu sort when using git checkout
+            zstyle ':completion:*:git-checkout:*' sort false
+
+            # Live previews when tab-completing cd, nvim, cat, etc.
+            zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
+            zstyle ':fzf-tab:complete:(nvim|vim|cat|bat):*' fzf-preview 'bat -n --color=always --line-range :200 $realpath 2>/dev/null || eza -1 --color=always $realpath'
+
+          
+            export NH_FLAKE="$HOME/.dotfiles/nixos"
+            export NAVI_PATH="$HOME/.dotfiles/cheats"
+            eval "$(${pkgs.navi}/bin/navi widget zsh)"
+            # Локальный AI помощник (llama-server :8080)
+      _ai_query() {
+        local sys_prompt="$1"
+        local user_content="$2"
+        local temp="${"3:-0.2"}"
+        [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
+        trap 'pkill -USR1 -f thinkpad-led-daemon 2>/dev/null' RETURN INT TERM
+        jq -n --arg sys "$sys_prompt" --arg usr "$user_content" '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: 0.2}' |
+        curl -s http://127.0.0.1:8080/v1/chat/completions -H "Content-Type: application/json" -d @- |
+        jq -r '.choices[0].message.content // .error.message // "Error: llama-server unavailable"'
+      }
+
+      ais() {
+        local pipe_data=""
+        [ ! -t 0 ] && pipe_data=$(cat)
+        local prompt="$*"
+        [ -z "$pipe_data" ] && [ -z "$prompt" ] && return 1
+        local full="$prompt"
+        [ -n "$pipe_data" ] && full="$(printf "%s
+
+%s" "$prompt" "$pipe_data")"
+        _ai_query "Be concise and direct. Summarize the provided text, logs, or command output using clear technical English." "$full" 0.2
+      }
+
+      ai() {
+        local pipe_data=""
+        [ ! -t 0 ] && pipe_data=$(cat)
+        local prompt="$*"
+        [ -z "$pipe_data" ] && [ -z "$prompt" ] && return 1
+        local full="$prompt"
+        [ -n "$pipe_data" ] && full="$(printf "%s
+
+%s" "$prompt" "$pipe_data")"
+        _ai_query "You are an experienced Linux, NixOS, and network engineer. Provide clear, structured, and accurate technical answers in English." "$full" 0.4
+      }
+
+      _ai_cmd_widget() {
+        [ -z "$BUFFER" ] && return
+        local prompt="$BUFFER"
+        local phrases=(
+          "thinking hard..."
+          "cooking up a command..."
+          "parsing flags..."
+          "brewing bash magic..."
+          "consulting the man pages..."
+          "wiring pipes..."
+          "crunching tokens..."
+        )
+        BUFFER="# ''${phrases[$((RANDOM % ''${#phrases[@]} + 1))]}" 
+        zle -R
+        [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
+        local url="http://localhost:8080/v1/chat/completions"
+        local cmd=$(jq -n --arg content "$prompt" '{messages: [{role: "system", content: "Return ONLY a single valid Linux Zsh command. No markdown code blocks, no backticks, no explanations."}, {role: "user", content: $content}], temperature: 0.1}' |
+          curl -s "$url" -H "Content-Type: application/json" -d @- |
+          jq -r '.choices[0].message.content // empty | gsub("`"; "")' |
+          sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' |
+          head -n 1)
+        pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
+        if [ -n "$cmd" ]; then
+          BUFFER="$cmd"
+          CURSOR=''${#BUFFER}
+        else
+          BUFFER="$prompt"
+        fi
+        zle redisplay
+      }
+      zle -N _ai_cmd_widget
+      bindkey '^A' _ai_cmd_widget
+      _ai_bind() { bindkey '^A' _ai_cmd_widget; }
+      precmd_functions+=(_ai_bind)
+  
+    command -v nix-your-shell >/dev/null && nix-your-shell zsh | source /dev/stdin
+  '';
+  };
+
+}
+
+```
+
+## `nixos/modules/programs/virtualization.nix`
+```nix
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
+
+let
+  cfg = config.mySystem.virtualization;
+in
+{
+  options.mySystem.virtualization.enable = lib.mkEnableOption "Virtualization and containers (Libvirt, Podman)";
+
+  config = lib.mkIf cfg.enable {
+    virtualisation.libvirtd = {
+      enable = true;
+      onShutdown = "suspend";
+    };
+    systemd.services.libvirtd.wantedBy = lib.mkForce [ ];
+    systemd.services.systemd-machined.wantedBy = lib.mkForce [ ];
+    programs.virt-manager.enable = true;
+
+    virtualisation.podman = {
+      enable = true;
+      dockerCompat = true;
+      defaultNetwork.settings.dns_enabled = true;
+    };
+    systemd.user.settings.Manager.DefaultDelegate = "yes";
+    environment.etc."containers/containers.conf".text = lib.mkForce ''
+      [engine]
+      cgroup_manager = "cgroupfs"
+      events_logger = "file"
+    '';
+
+    users.users.user.extraGroups = [
+      "libvirtd"
+      "kvm"
+      "qemu-libvirtd"
+      "podman"
+    ];
+
+    environment.systemPackages = with pkgs; [
+      virt-viewer
+      quickemu
+      distrobox
+    ];
+  };
+}
+
+```
+
+## `README.md`
+```md
+# NixOS Dotfiles (ThinkPad)
+
+## Архитектура репозитория
+
+```text
+.dotfiles/
+├── cheats/                     # Интерактивные шпаргалки (navi)
+│   ├── git.cheat               # Ветки, origin, stash и откаты
+│   ├── net.cheat               # nftables, ss, tcpdump, termshark, iperf3
+│   ├── nixos.cheat             # Сборка, обновление флейка, поиск пакетов и gc
+│   ├── system.cheat            # networkctl, iwctl, kanata, логи и питание
+│   └── virt.cheat              # Podman, Distrobox и Libvirt/virsh
+└── nixos/
+    ├── flake.nix               # Входы (nixpkgs, nixvim, kanata, etc.) и outputs
+    ├── flake.lock              # Зафиксированные версии зависимостей
+    ├── hosts/
+    │   └── thinkpad/           # Конфигурация конкретного железа
+    │       ├── default.nix     # Точка входа хоста
+    │       ├── boot.nix        # Ядро, загрузчик systemd-boot, ZRAM и earlyoom
+    │       ├── hardware.nix    # Файловые системы и аппаратные модули
+    │       ├── thinkpad.nix    # Питание, TLP/throttled и трекпоинт
+    │       └── scripts/        # thinkpad-led-daemon.py и watts-step.sh
+    └── modules/
+        ├── default.nix         # Агрегатор системных модулей
+        ├── core/               # Базовая система
+        │   ├── locale.nix      # Локаль, раскладки и часовой пояс
+        │   ├── networking.nix  # systemd-networkd, iwd, resolved, nftables
+        │   ├── nix.nix         # Настройки Nix/Lix, оверлеи и nix-ld
+        │   └── users.nix       # Пользователь и точечные правила sudo NOPASSWD
+        ├── desktop/            # Графическая подсистема
+        │   ├── audio.nix       # PipeWire и MPD (прямой вывод ALSA)
+        │   ├── fonts.nix       # Системные, моноширинные и растровые шрифты
+        │   └── wayland.nix     # Sway, Hyprland, Niri, XDG-порталы и курсоры
+        ├── packages/           # Наборы пакетов по назначению
+        │   ├── cli.nix         # Современные CLI-утилиты (eza, bat, fd, rg, etc.)
+        │   ├── dev.nix         # Инструменты разработки и Python-окружение
+        │   └── gui.nix         # Графические приложения и утилиты Wayland
+        └── programs/           # Декларативная настройка программ
+            ├── kanata/         # Ремаппинг клавиатуры на уровне evdev
+            ├── shell/          # Zsh, Bash, Starship, Atuin, fzf и navi
+            ├── net-lab.nix     # Сетевые лаборатории (GNS3, Wireshark, tcpdump)
+            ├── nixvim/             # Neovim (default, plugins, lsp, keymaps)
+            └── virtualization.nix # Libvirt/KVM, Podman и Distrobox
+```
+
+## Команды управления (`nh` / `nix`)
+
+Переменная `NH_FLAKE="$HOME/.dotfiles/nixos"` экспортирована в Zsh, поэтому путь к флейку указывать не требуется:
+
+```bash
+# Применить конфигурацию системы
+nh os switch -H thinkpad
+
+# Собрать конфигурацию без активации (тестовая сборка)
+nh os build -H thinkpad
+
+# Обновить все входы flake.lock и пересобрать систему
+nh os switch --update -H thinkpad
+
+# Обновить только один конкретный input в flake.lock (например, nixpkgs или nixvim)
+nix flake update nixpkgs --flake ~/.dotfiles/nixos
+
+# Развёртывание на чистой системе (без установленного nh)
+sudo nixos-rebuild switch --flake ~/.dotfiles/nixos#thinkpad
+
+# Проверить синтаксис и оценку флейка без сборки
+nix flake check ~/.dotfiles/nixos --no-build
+
+# Посмотреть список всех поколений системы
+nh os info
+
+# Сравнить изменения пакетов между текущей системой и тестовой сборкой (result)
+nvd diff /run/current-system result
+
+# Очистить старые поколения (оставить последние 3) и запустить сборку мусора
+nh clean all --keep 3
+```
+
+```
+
+## `scripts/build-dump.sh`
+```sh
+#!/usr/bin/env bash
+set -euo pipefail
+
+OUT="docs/system-dump.md"
+mkdir -p "(dirname "OUT")"
+
+{
+  echo "# System Configuration Dump"
+  echo ""
+  echo "> Auto-generated on commit. Contains tracked repository files."
+  echo ""
+  echo "## Repository Tree"
+  echo '```text'
+  git ls-files | sort
+  echo '```'
+  echo ""
+
+  git ls-files | grep -Ev '^(flake\.lock|docs/system-dump\.md)$' | sort | while IFS= read -r file; do
+    [ -f "$file" ] || continue
+    ext="${file##*.}"
+    [ "$ext" = "$file" ] && ext="text"
+    echo "## \`$file\`"
+    echo "\`\`\`$ext"
+    cat "$file"
+    echo ""
+    echo "\`\`\`"
+    echo ""
+  done
+} > "$OUT"
+
+```
+
