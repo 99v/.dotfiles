@@ -4665,56 +4665,63 @@ prepend_keymap = [
 ## `config/yazi/theme.toml`
 ```text
 [mgr]
-cwd = { fg = "#87d7d7", bold = true }
+cwd = { fg = "#87afaf", bold = true }
 
-hovered         = { fg = "#121212", bg = "#87afd7", bold = true }
+hovered         = { fg = "#eeeeee", bg = "#262626", bold = true }
 preview_hovered = { underline = true }
 
-find_keyword  = { fg = "#d7d787", bold = true, italic = true, underline = true }
-find_position = { fg = "#afafd7", bg = "reset", bold = true }
+find_keyword  = { fg = "#d7d787", bold = true, underline = true }
+find_position = { fg = "#87afaf", bg = "reset", bold = true }
 
-marker_copied   = { fg = "#87d7af", bg = "#87d7af" }
+marker_copied   = { fg = "#87af87", bg = "#87af87" }
 marker_cut      = { fg = "#d78787", bg = "#d78787" }
-marker_marked   = { fg = "#87d7d7", bg = "#87d7d7" }
+marker_marked   = { fg = "#87afaf", bg = "#87afaf" }
 marker_selected = { fg = "#d7d787", bg = "#d7d787" }
 
-tab_active   = { fg = "#121212", bg = "#87d7d7", bold = true }
-tab_inactive = { fg = "#bcbcbc", bg = "#262626" }
+tab_active   = { fg = "#eeeeee", bg = "#303030", bold = true }
+tab_inactive = { fg = "#808080", bg = "#121212" }
 tab_width    = 1
 
 border_symbol = "│"
-border_style  = { fg = "#585858" }
+border_style  = { fg = "#444444" }
+
+[mode]
+normal_main = { fg = "#121212", bg = "#87afaf", bold = true }
+normal_alt  = { fg = "#bcbcbc", bg = "#262626" }
+
+select_main = { fg = "#121212", bg = "#87af87", bold = true }
+select_alt  = { fg = "#bcbcbc", bg = "#262626" }
+
+unset_main  = { fg = "#121212", bg = "#d78787", bold = true }
+unset_alt   = { fg = "#bcbcbc", bg = "#262626" }
 
 [status]
-separator_open  = ""
-separator_close = ""
-separator_style = { fg = "#262626", bg = "#262626" }
+overall   = { fg = "#808080", bg = "#121212" }
+sep_left  = { open = "", close = "" }
+sep_right = { open = "", close = "" }
 
-mode_normal = { fg = "#121212", bg = "#87afd7", bold = true }
-mode_select = { fg = "#121212", bg = "#87d7af", bold = true }
-mode_unset  = { fg = "#121212", bg = "#d78787", bold = true }
+progress_label  = { fg = "#d0d0d0", bold = true }
+progress_normal = { fg = "#87afaf", bg = "#1c1c1c" }
+progress_error  = { fg = "#d78787", bg = "#1c1c1c" }
 
-progress_label  = { fg = "#e4e4e4", bold = true }
-progress_normal = { fg = "#87afd7", bg = "#262626" }
-progress_error  = { fg = "#d78787", bg = "#262626" }
-
-permissions_t = { fg = "#87d7af" }
-permissions_r = { fg = "#d7d787" }
+permissions_t = { fg = "#87af87" }
+permissions_r = { fg = "#bcbcbc" }
 permissions_w = { fg = "#d78787" }
-permissions_x = { fg = "#87d7d7" }
-permissions_s = { fg = "#6c6c6c" }
+permissions_x = { fg = "#87afaf" }
+permissions_s = { fg = "#585858" }
 
 [filetype]
 rules = [
-    { mime = "image/*", fg = "#87d7d7" },
+    { mime = "image/*", fg = "#87afaf" },
     { mime = "video/*", fg = "#afafd7" },
     { mime = "audio/*", fg = "#afafd7" },
     { mime = "application/zip", fg = "#d78787" },
     { mime = "application/x-tar", fg = "#d78787" },
     { mime = "application/gzip", fg = "#d78787" },
     { mime = "application/x-7z-compressed", fg = "#d78787" },
-    { url = "*", is = "exec", fg = "#87d7af", bold = true },
-    { url = "*/", fg = "#87afd7", bold = true },
+    { url = "*", is = "exec", fg = "#87af87" },
+    { url = "*/", fg = "#87afaf", bold = true },
+    { url = "*", fg = "#bcbcbc" },
 ]
 
 ```
