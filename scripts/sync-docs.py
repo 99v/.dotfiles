@@ -14,7 +14,7 @@ def replace_marker(file_path: Path, marker: str, new_body: str) -> None:
 
 # 1. Собираем актуальное дерево из git ls-files
 files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
-files = sorted(f for f in files if f not in {"docs/system-dump.md", "docs/config-dump.md"})
+files = sorted(files)
 
 tree_lines = [".dotfiles/"]
 dirs_seen = set()

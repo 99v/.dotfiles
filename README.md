@@ -34,7 +34,6 @@
 │   │   │   │   └── main.conf
 │   │   ├── scripts/
 │   │   │   └── mpv-i3-floating-centered.lua
-│   │   │   └── mpv-i3-floating-centered.lua.orig
 │   │   │   └── osd_clock.lua
 │   │   │   └── progressbar.lua
 │   ├── niri/
@@ -53,6 +52,7 @@
 │   │   └── desktop.md
 │   │   └── shell.md
 │   │   └── thinkpad.md
+│   └── config-dump.md
 │   └── context.md
 │   └── handoff-config.md
 │   └── handoff.md
@@ -62,6 +62,7 @@
 │   │   └── git.md
 │   │   └── nix.md
 │   │   └── sum.md
+│   └── system-dump.md
 │   └── todo.md
 ├── nixos/
 │   └── flake.lock

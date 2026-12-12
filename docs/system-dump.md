@@ -22,7 +22,6 @@ config/mpv/input.conf
 config/mpv/mpv.conf
 config/mpv/script-opts/torque-progressbar/main.conf
 config/mpv/scripts/mpv-i3-floating-centered.lua
-config/mpv/scripts/mpv-i3-floating-centered.lua.orig
 config/mpv/scripts/osd_clock.lua
 config/mpv/scripts/progressbar.lua
 config/niri/config.kdl
@@ -576,6 +575,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - `nixos/modules/programs/shell/` — `default.nix` (Starship, fzf, Atuin, direnv), `zsh.nix` (aliases, prompt timer/exit codes), `leader.nix` (`Ctrl+Space` menu).
 - `nixos/modules/programs/nixvim/` — `default.nix`, `plugins.nix`, `lsp.nix`, `keymaps.nix`.
 - `nixos/modules/programs/` — `ai.nix` (`mySystem.ai`), `kanata/`, `net-lab.nix` (`mySystem.netLab`), `virtualization.nix` (`mySystem.virtualization`).
+- `config/` — User dotfiles (`sway`, `waybar`, `niri`, `foot`, `kitty`, `mpv`, `clipse`, `yazi`) symlinked to `~/.config`.
 - `cheats/` — `navi` cheat sheets (`ai`, `files`, `git`, `net`, `nixos`, `ssh-crypto`, `system`, `virt`).
 - `docs/arch/` — Detailed subsystem docs (`shell.md`, `thinkpad.md`, `desktop.md`).
 
@@ -3283,7 +3283,6 @@ in
 │   │   │   │   └── main.conf
 │   │   ├── scripts/
 │   │   │   └── mpv-i3-floating-centered.lua
-│   │   │   └── mpv-i3-floating-centered.lua.orig
 │   │   │   └── osd_clock.lua
 │   │   │   └── progressbar.lua
 │   ├── niri/
@@ -3302,6 +3301,7 @@ in
 │   │   └── desktop.md
 │   │   └── shell.md
 │   │   └── thinkpad.md
+│   └── config-dump.md
 │   └── context.md
 │   └── handoff-config.md
 │   └── handoff.md
@@ -3311,6 +3311,7 @@ in
 │   │   └── git.md
 │   │   └── nix.md
 │   │   └── sum.md
+│   └── system-dump.md
 │   └── todo.md
 ├── nixos/
 │   └── flake.lock
@@ -3480,7 +3481,7 @@ def replace_marker(file_path: Path, marker: str, new_body: str) -> None:
 
 # 1. Собираем актуальное дерево из git ls-files
 files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
-files = sorted(f for f in files if f not in {"docs/system-dump.md", "docs/config-dump.md"})
+files = sorted(files)
 
 tree_lines = [".dotfiles/"]
 dirs_seen = set()
