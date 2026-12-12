@@ -4657,17 +4657,19 @@ output "eDP-1" {
 {
     "layer": "top",
     "position": "top",
-    "height": 20,
-    "spacing": 2,
-
+    "height": 22,
+    "spacing": 4,
     "modules-left": [
         "sway/workspaces",
-        "sway/mode"
+        "sway/mode",
+        "niri/workspaces"
     ],
     "modules-center": [
-        "sway/window"
+        "sway/window",
+        "niri/window"
     ],
     "modules-right": [
+        "wireplumber",
         "network",
         "cpu",
         "memory",
@@ -4675,54 +4677,87 @@ output "eDP-1" {
         "tray",
         "clock"
     ],
-
     "sway/window": {
-        "max-length": 200,
+        "max-length": 120,
         "separate-outputs": true
     },
-
+    "niri/window": {
+        "max-length": 120,
+        "separate-outputs": true
+    },
     "sway/mode": {
         "format": "{}",
         "tooltip": false
     },
-
-    "clock": {
-        "format": "{:%H:%M:%S}",
-        "interval": 1,
-        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>"
-    },
-
-    "cpu": {
-        "interval": 2,
-        "format": "<span size='14pt'></span> {usage}%",
+    "wireplumber": {
+        "format": "{icon} {volume}%",
+        "format-muted": " mute",
+        "format-icons": [
+            "",
+            "",
+            ""
+        ],
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "scroll-step": 5,
         "tooltip": false
     },
-
+    "network": {
+        "format-wifi": "",
+        "tooltip-format-wifi": "{essid} ({signalStrength}%)",
+        "format-ethernet": "",
+        "format-disconnected": "⚠"
+    },
+    "cpu": {
+        "interval": 2,
+        "format": " {usage}%",
+        "tooltip": false
+    },
     "memory": {
         "format": " {}%"
     },
-
     "battery": {
         "states": {
             "warning": 65,
             "critical": 15
         },
         "format": "{icon} {capacity}%",
-        "format-charging": " {capacity}%",
+        "format-charging": " {capacity}%",
         "format-plugged": " {capacity}%",
-        "format-icons": ["", "", "", "", ""]
+        "format-icons": [
+            "",
+            "",
+            "",
+            "",
+            ""
+        ]
     },
-
-    "network": {
-        "format-wifi": "",
-        "tooltip-format-wifi": "{essid}",
-        "format-ethernet": "",
-        "format-disconnected": "⚠"
-    },
-
     "tray": {
-        "icon-size": 20,
-        "spacing": 10
+        "icon-size": 16,
+        "spacing": 8
+    },
+    "clock": {
+        "interval": 1,
+        "format": "{:%H:%M:%S}",
+        "format-alt": "{:%a %d %b  %H:%M:%S}",
+        "tooltip-format": "<tt><small>{calendar}</small></tt>",
+        "calendar": {
+            "mode": "month",
+            "mode-mon-col": 3,
+            "weeks-pos": "left",
+            "on-scroll": 1,
+            "format": {
+                "months": "<span color=\"#7aa2f7\"><b>{}</b></span>",
+                "days": "<span color=\"#cfc9c2\">{}</span>",
+                "weeks": "<span color=\"#565f89\">W{}</span>",
+                "weekdays": "<span color=\"#bb9af7\"><b>{}</b></span>",
+                "today": "<span color=\"#f7768e\"><b><u>{}</u></b></span>"
+            }
+        },
+        "actions": {
+            "on-click-right": "mode",
+            "on-scroll-up": "shift_up",
+            "on-scroll-down": "shift_down"
+        }
     }
 }
 
@@ -4731,80 +4766,80 @@ output "eDP-1" {
 ## `config/waybar/style.css`
 ```text
 * {
-    font-family: "Intel One Mono Light";
-    font-size: 16px;
+    font-family: "Intel One Mono Light", "Symbols Nerd Font Mono", monospace;
+    font-size: 14px;
     border: none;
     border-radius: 0px;
-    margin: 0px 0px 0px 0px;
-    padding: 0px 0px 0px 0px;
+    margin: 0px;
+    padding: 0px;
 }
 
 window#waybar {
     background-color: #1a1b26;
     color: #cfc9c2;
-    border-bottom: 0px solid #333648;
 }
 
-#clock, #cpu, #memory, #battery, #network, #mode, #window, #workspaces, #tray {
-    padding: 0px 0px;
-    margin: 0px 2px;
-}
-
-/* Заголовок окна по центру */
-#window {
-    font-weight: bold;
-    color: #7aa2f7;
-}
-
-#cpu {
-}
-
-#memory {
-}
-
-#battery {
-}
-
-#network {
-    font-size: 20px;
-    padding: 0px 0px;
-    margin: 0px 0px;
-}
-
-/* Время в самом конце правой части */
-#clock {
-    font-family: "Terminess Nerd Font Mono";
-    color: #aa9af7;
-    background-color: #24283b;
-    margin: -4px 0px;
-    padding: 0 6px;
-    border-radius: 4px;
-}
-
-/* Режим Sway (resize) слева */
-#mode {
-    background-color: #ff7ffe;
-    color: #1a1b26;
-    font-weight: bold;
-    border-radius: 0px;
-    margin: 0px 0px 0px 0px;
-    padding: 0px 10px 0px 10px;
-}
-
-/* Рабочие столы слева */
 #workspaces button {
-    padding: 0 2px;
+    padding: 0 5px;
     color: #565f89;
 }
 
-#workspaces button.focused {
+#workspaces button.focused,
+#workspaces button.active {
     color: #7aa2f7;
     background-color: #24283b;
     border-bottom: 2px solid #7aa2f7;
 }
 
+#mode {
+    background-color: #ff7ffe;
+    color: #1a1b26;
+    font-weight: bold;
+    padding: 0 8px;
+}
+
+#window {
+    font-weight: bold;
+    color: #7aa2f7;
+}
+
+#wireplumber,
+#network,
+#cpu,
+#memory,
+#battery,
 #tray {
-    margin-right: 0px;
+    padding: 0 6px;
+}
+
+#wireplumber.muted {
+    color: #565f89;
+}
+
+#battery.warning:not(.charging) {
+    color: #e0af68;
+}
+
+#battery.critical:not(.charging) {
+    color: #f7768e;
+}
+
+#clock {
+    color: #aa9af7;
+    background-color: #24283b;
+    padding: 0 8px;
+    margin-left: 4px;
+}
+
+tooltip {
+    background-color: #1a1b26;
+    border: 1px solid #414868;
+    border-radius: 4px;
+}
+
+tooltip label {
+    color: #cfc9c2;
+    padding: 4px;
 }
 
 ```

@@ -1,17 +1,19 @@
 {
     "layer": "top",
     "position": "top",
-    "height": 20,
-    "spacing": 2,
-
+    "height": 22,
+    "spacing": 4,
     "modules-left": [
         "sway/workspaces",
-        "sway/mode"
+        "sway/mode",
+        "niri/workspaces"
     ],
     "modules-center": [
-        "sway/window"
+        "sway/window",
+        "niri/window"
     ],
     "modules-right": [
+        "wireplumber",
         "network",
         "cpu",
         "memory",
@@ -19,53 +21,86 @@
         "tray",
         "clock"
     ],
-
     "sway/window": {
-        "max-length": 200,
+        "max-length": 120,
         "separate-outputs": true
     },
-
+    "niri/window": {
+        "max-length": 120,
+        "separate-outputs": true
+    },
     "sway/mode": {
         "format": "{}",
         "tooltip": false
     },
-
-    "clock": {
-        "format": "{:%H:%M:%S}",
-        "interval": 1,
-        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>"
-    },
-
-    "cpu": {
-        "interval": 2,
-        "format": "<span size='14pt'></span> {usage}%",
+    "wireplumber": {
+        "format": "{icon} {volume}%",
+        "format-muted": " mute",
+        "format-icons": [
+            "",
+            "",
+            ""
+        ],
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "scroll-step": 5,
         "tooltip": false
     },
-
+    "network": {
+        "format-wifi": "",
+        "tooltip-format-wifi": "{essid} ({signalStrength}%)",
+        "format-ethernet": "",
+        "format-disconnected": "⚠"
+    },
+    "cpu": {
+        "interval": 2,
+        "format": " {usage}%",
+        "tooltip": false
+    },
     "memory": {
         "format": " {}%"
     },
-
     "battery": {
         "states": {
             "warning": 65,
             "critical": 15
         },
         "format": "{icon} {capacity}%",
-        "format-charging": " {capacity}%",
+        "format-charging": " {capacity}%",
         "format-plugged": " {capacity}%",
-        "format-icons": ["", "", "", "", ""]
+        "format-icons": [
+            "",
+            "",
+            "",
+            "",
+            ""
+        ]
     },
-
-    "network": {
-        "format-wifi": "",
-        "tooltip-format-wifi": "{essid}",
-        "format-ethernet": "",
-        "format-disconnected": "⚠"
-    },
-
     "tray": {
-        "icon-size": 20,
-        "spacing": 10
+        "icon-size": 16,
+        "spacing": 8
+    },
+    "clock": {
+        "interval": 1,
+        "format": "{:%H:%M:%S}",
+        "format-alt": "{:%a %d %b  %H:%M:%S}",
+        "tooltip-format": "<tt><small>{calendar}</small></tt>",
+        "calendar": {
+            "mode": "month",
+            "mode-mon-col": 3,
+            "weeks-pos": "left",
+            "on-scroll": 1,
+            "format": {
+                "months": "<span color=\"#7aa2f7\"><b>{}</b></span>",
+                "days": "<span color=\"#cfc9c2\">{}</span>",
+                "weeks": "<span color=\"#565f89\">W{}</span>",
+                "weekdays": "<span color=\"#bb9af7\"><b>{}</b></span>",
+                "today": "<span color=\"#f7768e\"><b><u>{}</u></b></span>"
+            }
+        },
+        "actions": {
+            "on-click-right": "mode",
+            "on-scroll-up": "shift_up",
+            "on-scroll-down": "shift_down"
+        }
     }
 }
