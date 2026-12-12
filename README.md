@@ -4,43 +4,25 @@
 
 ```text
 .dotfiles/
+├── AI.md                       # Документация по локальному AI-стеку (Zsh + Neovim)
 ├── cheats/                     # Интерактивные шпаргалки (navi)
-│   ├── git.cheat               # Ветки, origin, stash и откаты
-│   ├── net.cheat               # nftables, ss, tcpdump, termshark, iperf3
-│   ├── nixos.cheat             # Сборка, обновление флейка, поиск пакетов и gc
-│   ├── system.cheat            # networkctl, iwctl, kanata, логи и питание
-│   └── virt.cheat              # Podman, Distrobox и Libvirt/virsh
+├── docs/                       # База знаний для LLM, роли промптов, архитектура и TODO
+│   ├── arch/                   # Детальные справки (shell.md, thinkpad.md, desktop.md)
+│   ├── prompts/                # Шаблоны ролей для ai (-n, -s, -g, -c, -p)
+│   ├── context.md              # Компактный паспорт системы для локальной модели
+│   ├── system-dump.md          # Автогенерируемый при коммите слепок репозитория
+│   └── todo.md                 # Роадмап и бэклог развития конфигурации
+├── scripts/
+│   └── build-dump.sh           # Скрипт сборки docs/system-dump.md
 └── nixos/
-    ├── flake.nix               # Входы (nixpkgs, nixvim, kanata, etc.) и outputs
+    ├── flake.nix               # Входы (nixpkgs, nixvim, vortix, stream-tube) и outputs
     ├── flake.lock              # Зафиксированные версии зависимостей
-    ├── hosts/
-    │   └── thinkpad/           # Конфигурация конкретного железа
-    │       ├── default.nix     # Точка входа хоста
-    │       ├── boot.nix        # Ядро, загрузчик systemd-boot, ZRAM и earlyoom
-    │       ├── hardware.nix    # Файловые системы и аппаратные модули
-    │       ├── thinkpad.nix    # Питание, TLP/throttled и трекпоинт
-    │       └── scripts/        # thinkpad-led-daemon.py и watts-step.sh
+    ├── hosts/thinkpad/         # Железо, ядро, TLP, undervolt, thinkfan и LED-демон
     └── modules/
-        ├── default.nix         # Агрегатор системных модулей
-        ├── core/               # Базовая система
-        │   ├── locale.nix      # Локаль, раскладки и часовой пояс
-        │   ├── networking.nix  # systemd-networkd, iwd, resolved, nftables
-        │   ├── nix.nix         # Настройки Nix/Lix, оверлеи и nix-ld
-        │   └── users.nix       # Пользователь и точечные правила sudo NOPASSWD
-        ├── desktop/            # Графическая подсистема
-        │   ├── audio.nix       # PipeWire и MPD (прямой вывод ALSA)
-        │   ├── fonts.nix       # Системные, моноширинные и растровые шрифты
-        │   └── wayland.nix     # Sway, Hyprland, Niri, XDG-порталы и курсоры
-        ├── packages/           # Наборы пакетов по назначению
-        │   ├── cli.nix         # Современные CLI-утилиты (eza, bat, fd, rg, etc.)
-        │   ├── dev.nix         # Инструменты разработки и Python-окружение
-        │   └── gui.nix         # Графические приложения и утилиты Wayland
-        └── programs/           # Декларативная настройка программ
-            ├── kanata/         # Ремаппинг клавиатуры на уровне evdev
-            ├── shell/          # Zsh, Bash, Starship, Atuin, fzf и navi
-            ├── net-lab.nix     # Сетевые лаборатории (GNS3, Wireshark, tcpdump)
-            ├── nixvim/             # Neovim (default, plugins, lsp, keymaps)
-            └── virtualization.nix # Libvirt/KVM, Podman и Distrobox
+        ├── core/               # locale, networking, nix/lix, users
+        ├── desktop/            # wayland (Sway/Niri/Hyprland), pipewire/mpd, fonts
+        ├── packages/           # cli, dev, gui
+        └── programs/           # ai, kanata, net-lab, nixvim, shell, virtualization
 ```
 
 ## Команды управления (`nh` / `nix`)

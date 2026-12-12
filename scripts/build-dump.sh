@@ -2,7 +2,7 @@
 set -euo pipefail
 
 OUT="docs/system-dump.md"
-mkdir -p "(dirname "OUT")"
+mkdir -p "$(dirname "$OUT")"
 
 {
   echo "# System Configuration Dump"
