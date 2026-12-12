@@ -1443,6 +1443,16 @@ fi
 
   programs.ccache.enable = false;
   programs.nix-ld.enable = true;
+
+  programs.ssh.extraConfig = ''
+    Host github.com
+      Hostname ssh.github.com
+      Port 443
+      User git
+      AddressFamily inet
+      ServerAliveInterval 15
+      ServerAliveCountMax 3
+  '';
 }
 
 ```
