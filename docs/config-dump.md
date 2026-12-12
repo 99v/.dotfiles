@@ -4686,8 +4686,15 @@ output "eDP-1" {
         "clock"
     ],
     "sway/window": {
-        "max-length": 120,
-        "separate-outputs": true
+        "max-length": 80,
+        "separate-outputs": true,
+        "tooltip": true,
+        "tooltip-format": "<tt>{title}\n<span color=\"#565f89\">app_id: {app_id}</span></tt>",
+        "rewrite": {
+            "(.*) — Mozilla Firefox": "  $1",
+            "(.*) - Google Chrome": "  $1",
+            "nvim (.*)": "  $1"
+        }
     },
     "niri/window": {
         "max-length": 120,
@@ -4705,7 +4712,7 @@ output "eDP-1" {
         "interval": 1,
         "format": "{:%H:%M:%S}",
         "format-alt": "{:%a %d %b  %H:%M:%S}",
-        "tooltip-format": "<tt><span size='13pt'>{calendar}</span></tt>",
+        "tooltip-format": "<tt>{calendar}</tt>",
         "calendar": {
             "mode": "month",
             "mode-mon-col": 3,
@@ -4716,7 +4723,7 @@ output "eDP-1" {
                 "days": "<span color=\"#cfc9c2\">{}</span>",
                 "weeks": "<span color=\"#565f89\">W{}</span>",
                 "weekdays": "<span color=\"#bb9af7\"><b>{}</b></span>",
-                "today": "<span color=\"#f7768e\"><b><u>{}</u></b></span>"
+                "today": "<span color=\"#f7768e\"><b>{}</b></span>"
             }
         },
         "actions": {
@@ -4740,7 +4747,7 @@ output "eDP-1" {
     "custom/battery": {
         "exec": "~/.config/waybar/scripts/bat-tooltip.py",
         "return-type": "json",
-        "interval": 3,
+        "interval": 10,
         "on-click": "kitty --app-id=floating_clip -e watts"
     },
     "custom/audio": {
@@ -4757,7 +4764,7 @@ output "eDP-1" {
     "custom/network": {
         "exec": "~/.config/waybar/scripts/net-tooltip.py",
         "return-type": "json",
-        "interval": 5
+        "interval": 10
     }
 }
 
@@ -5344,7 +5351,8 @@ tooltip {
 
 tooltip label {
     color: #cfc9c2;
-    padding: 4px;
+    font-size: 16px;
+    padding: 6px;
 }
 
 #custom-memory.warning {

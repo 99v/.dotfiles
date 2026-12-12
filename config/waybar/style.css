@@ -72,7 +72,8 @@ tooltip {
 
 tooltip label {
     color: #cfc9c2;
-    padding: 4px;
+    font-size: 16px;
+    padding: 6px;
 }
 
 #custom-memory.warning {
