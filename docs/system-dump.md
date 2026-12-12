@@ -1315,7 +1315,19 @@ fi
     };
   };
 
-  services.resolved.enable = true;
+  networking.nameservers = [
+    "1.1.1.1#one.one.one.one"
+    "9.9.9.9#dns.quad9.net"
+  ];
+
+  services.resolved = {
+    enable = true;
+    settings.Resolve = {
+      DNSOverTLS = "opportunistic";
+      DNSSEC = "allow-downgrade";
+      FallbackDNS = [ "1.1.1.1" "9.9.9.9" ];
+    };
+  };
   services.openssh = {
     enable = true;
     settings = {
