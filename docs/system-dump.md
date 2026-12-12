@@ -31,7 +31,6 @@ config/mpv/scripts/osd_clock.lua
 config/niri/config.kdl
 config/sway/config
 config/sway/outputs
-config/sway/workspaces
 config/waybar/config
 config/waybar/style.css
 config/yazi/keymap.toml
@@ -3406,7 +3405,6 @@ in
 │   ├── sway/
 │   │   └── config
 │   │   └── outputs
-│   │   └── workspaces
 │   ├── waybar/
 │   │   └── config
 │   │   └── style.css

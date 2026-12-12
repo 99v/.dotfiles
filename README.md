@@ -51,7 +51,6 @@
 │   ├── sway/
 │   │   └── config
 │   │   └── outputs
-│   │   └── workspaces
 │   ├── waybar/
 │   │   └── config
 │   │   └── style.css
