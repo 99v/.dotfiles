@@ -39,9 +39,11 @@ in
       _ai_query() {
         local sys_prompt="$1"
         local user_content="$2"
+        local temp="''${3:-0.2}"
         [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
         trap 'pkill -USR1 -f thinkpad-led-daemon 2>/dev/null; trap - INT; return 130' INT
-        jq -n --arg sys "$sys_prompt" --arg usr "$user_content" '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: 0.2, max_tokens: 1024, repeat_penalty: 1.15, frequency_penalty: 0.3, stream: true}' |
+        jq -n --arg sys "$sys_prompt" --arg usr "$user_content" --argjson t "$temp" \
+          '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: $t, max_tokens: 1024, repeat_penalty: 1.15, frequency_penalty: 0.3, stream: true}' |
           curl -sN "${baseUrl}/v1/chat/completions" -H "Content-Type: application/json" -d @- |
           sed -u -n 's/^data: //p' |
           jq -Rrj --unbuffered 'select(. != "[DONE]") | fromjson? | .choices[0].delta.content // empty' 2>/dev/null
@@ -50,25 +52,76 @@ in
         pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
       }
 
-      ais() {
-        local pipe_data=""
-        [ ! -t 0 ] && pipe_data=$(cat)
-        local prompt="$*"
-        [ -z "$pipe_data" ] && [ -z "$prompt" ] && return 1
-        local full="$prompt"
-        [ -n "$pipe_data" ] && full="$(printf "%s\n\n%s" "$prompt" "$pipe_data")"
-        _ai_query "Be concise and direct. Summarize the provided text, logs, or command output using clear technical English." "$full" 0.2
-      }
-
       ai() {
         local pipe_data=""
         [ ! -t 0 ] && pipe_data=$(cat)
+
+        local role="default"
+        local temp="0.3"
+        local prompts_dir="$HOME/.dotfiles/docs/prompts"
+        local context_file="$HOME/.dotfiles/docs/context.md"
+
+        case "$1" in
+          -n|--nix)  role="nix";  temp="0.2"; shift ;;
+          -s|--sum)  role="sum";  temp="0.2"; shift ;;
+          -g|--git)  role="git";  temp="0.1"; shift ;;
+          -c|--code) role="code"; temp="0.2"; shift ;;
+          -p|--pick)
+            shift
+            if [ -d "$prompts_dir" ]; then
+              local picked
+              picked=$(ls -1 "$prompts_dir" | sed 's/\.md$//' | fzf --height=30% --reverse --prompt="AI Role > " --preview "bat --color=always $prompts_dir/{}.md 2>/dev/null || cat $prompts_dir/{}.md")
+              [ -z "$picked" ] && return 1
+              role="$picked"
+            fi
+            ;;
+          -h|--help)
+            echo "Usage: ai [-n|--nix] [-s|--sum] [-g|--git] [-c|--code] [-p|--pick] [prompt]"
+            return 0
+            ;;
+        esac
+
         local prompt="$*"
-        [ -z "$pipe_data" ] && [ -z "$prompt" ] && return 1
+        if [ -z "$pipe_data" ] && [ -z "$prompt" ]; then
+          if [ -t 0 ] && [ -d "$prompts_dir" ]; then
+            local picked
+            picked=$(ls -1 "$prompts_dir" | sed 's/\.md$//' | fzf --height=30% --reverse --prompt="AI Role > " --preview "bat --color=always $prompts_dir/{}.md 2>/dev/null || cat $prompts_dir/{}.md")
+            [ -z "$picked" ] && return 1
+            role="$picked"
+            vared -p "[$role] > " -c prompt
+            [ -z "$prompt" ] && return 1
+          else
+            return 1
+          fi
+        fi
+
+        local sys_prompt=""
+        if [ -f "$prompts_dir/$role.md" ]; then
+          sys_prompt=$(cat "$prompts_dir/$role.md")
+        else
+          sys_prompt="You are a helpful, concise technical assistant."
+        fi
+
+        if [ "$role" = "nix" ] && [ -f "$context_file" ]; then
+          sys_prompt="$(printf "%s
+
+--- SYSTEM CONTEXT ---
+%s" "$sys_prompt" "$(cat "$context_file")")"
+        fi
+
         local full="$prompt"
-        [ -n "$pipe_data" ] && full="$(printf "%s\n\n%s" "$prompt" "$pipe_data")"
-        _ai_query "You are a senior Linux, NixOS, and network engineer. Be concise and direct: give the exact answer, commands, or config first without verbose step-by-step lectures." "$full" 0.4
+        [ -n "$pipe_data" ] && full="$(printf "%s
+
+%s" "$prompt" "$pipe_data")"
+
+        _ai_query "$sys_prompt" "$full" "$temp"
       }
+
+      alias ais='ai -s'
+      alias ain='ai -n'
+      alias aig='ai -g'
+      alias aic='ai -c'
+      alias aip='ai -p'
 
       _ai_cmd_widget() {
         [ -z "$BUFFER" ] && return
