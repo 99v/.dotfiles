@@ -227,6 +227,11 @@
     };
   };
 
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+  };
+
   security.sudo.extraConfig = ''
     Defaults env_keep += "_SHELL_DEPTH"
   '';
