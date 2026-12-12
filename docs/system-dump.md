@@ -35,7 +35,9 @@ config/yazi/yazi.toml
 docs/arch/desktop.md
 docs/arch/shell.md
 docs/arch/thinkpad.md
+docs/config-dump.md
 docs/context.md
+docs/handoff-config.md
 docs/handoff.md
 docs/prompts/code.md
 docs/prompts/default.md
@@ -199,6 +201,9 @@ $ arch_doc: ls -1 ~/.dotfiles/docs/arch 2>/dev/null
 
 # Скопировать стартовый промпт (handoff) для новой сессии внешней LLM в буфер обмена
 wl-copy < ~/.dotfiles/docs/handoff.md
+
+# Скопировать стартовый промпт для рефакторинга пользовательских конфигов (config/) в буфер
+wl-copy < ~/.dotfiles/docs/handoff-config.md
 
 ```
 
@@ -610,6 +615,27 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 2. **Starship ASCII Only:** Do not use Nerd Font icons in Starship config; use plain ASCII/Unicode symbols (`nix`, `direnv`, `py`, `go`, `rs`, `tf`, `k8s`).
 3. **Commit Format:** Always use Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`).
 4. **Conciseness:** Output exact commands or Nix snippets first without boilerplate explanations.
+
+```
+
+## `docs/handoff-config.md`
+```text
+Ты помогаешь мне рефакторить и настраивать мои пользовательские конфиги в репозитории `~/.dotfiles` (ветка `refactor`, директория `config/`).
+
+Вот актуальный слепок всех пользовательских конфигов (`sway`, `waybar`, `niri`, `foot`, `kitty`, `mpv`, `clipse`, `yazi`):
+https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/config-dump.md
+
+При необходимости можешь также свериться с системным контекстом NixOS (установленные пакеты, сервисы, окружение):
+https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/system-dump.md
+
+Прочитай `config-dump.md` перед ответом и придерживайся следующих правил:
+
+1. **Архитектура:** Все конфиги лежат в `~/.dotfiles/config/` и линкуются в `~/.config/` через `system.userActivationScripts.linkDotfiles` (без Home Manager). Правки в `config/` применяются мгновенно после перезагрузки соответствующего приложения/WM без пересборки NixOS (`nrs`).
+2. **Формат подачи правок:** Давай конкретные, самодостаточные однострочники на `python3` или `bash` для изменения файлов в `config/`, а также готовые цепочки `git add config/... && git commit -m "..." && git push`. Без лишней воды.
+3. **Коммиты:** Строго Conventional Commits с областью по имени приложения, например: `feat(sway): ...`, `style(waybar): ...`, `fix(mpv): ...`, `chore(kitty): ...`.
+4. **Чистота:** Не добавляй в `config/` временные файлы, логи или историю (например, `clipboard_history.json` для `clipse` или `watch_later` для `mpv`).
+
+Подтверди, что `config-dump.md` прочитан, и спроси, какой из конфигов (`sway`, `waybar`, `niri`, `foot`, `kitty`, `mpv`, `clipse`, `yazi`) будем разбирать и приводить в порядок первым.
 
 ```
 
@@ -3277,6 +3303,7 @@ in
 │   │   └── shell.md
 │   │   └── thinkpad.md
 │   └── context.md
+│   └── handoff-config.md
 │   └── handoff.md
 │   ├── prompts/
 │   │   └── code.md

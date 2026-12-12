@@ -29,3 +29,6 @@ $ arch_doc: ls -1 ~/.dotfiles/docs/arch 2>/dev/null
 
 # Скопировать стартовый промпт (handoff) для новой сессии внешней LLM в буфер обмена
 wl-copy < ~/.dotfiles/docs/handoff.md
+
+# Скопировать стартовый промпт для рефакторинга пользовательских конфигов (config/) в буфер
+wl-copy < ~/.dotfiles/docs/handoff-config.md

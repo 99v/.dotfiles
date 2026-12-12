@@ -54,6 +54,7 @@
 │   │   └── shell.md
 │   │   └── thinkpad.md
 │   └── context.md
+│   └── handoff-config.md
 │   └── handoff.md
 │   ├── prompts/
 │   │   └── code.md
