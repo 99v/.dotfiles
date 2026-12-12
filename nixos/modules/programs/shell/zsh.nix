@@ -52,13 +52,19 @@
     }
     _update_shlvl_prefix
     _timer_precmd() {
-      _update_shlvl_prefix
         local -a ps=($pipestatus)
+      _update_shlvl_prefix
       local rc=$ps[-1]
       for code in $ps; do [[ $code -ne 0 ]] && rc=$code && break; done
         unset STARSHIP_ERR_CODE STARSHIP_TIME STARSHIP_FAST_ERR STARSHIP_INT_CODE STARSHIP_FAST_INT STARSHIP_WARN_CODE STARSHIP_FAST_WARN
         if [ -n "$_CMD_START" ]; then
           local diff=$(( EPOCHSECONDS - _CMD_START ))
+      local time_str
+      if [ "$diff" -ge 60 ]; then
+        time_str="$(( diff / 60 ))m $(( diff % 60 ))s"
+      else
+        time_str="''${diff}s"
+      fi
           local err_label="$rc"
           case $rc in
             1)   err_label="1:ERR" ;;
@@ -85,12 +91,12 @@
 
           case "$rc" in
             0)
-              [ "$diff" -ge 2 ] && export STARSHIP_TIME="''${diff}s"
+              [ "$diff" -ge 2 ] && export STARSHIP_TIME="$time_str"
               ;;
             130|141|143|148)
               if [ "$diff" -ge 2 ]; then
                 export STARSHIP_INT_CODE=$err_label
-                export STARSHIP_TIME="''${diff}s"
+                export STARSHIP_TIME="$time_str"
               else
                 export STARSHIP_FAST_INT=$err_label
               fi
@@ -98,7 +104,7 @@
             2|126|127)
               if [ "$diff" -ge 2 ]; then
                 export STARSHIP_WARN_CODE=$err_label
-                export STARSHIP_TIME="''${diff}s"
+                export STARSHIP_TIME="$time_str"
               else
                 export STARSHIP_FAST_WARN=$err_label
               fi
@@ -106,7 +112,7 @@
             *)
               if [ "$diff" -ge 2 ]; then
                 export STARSHIP_ERR_CODE=$err_label
-                export STARSHIP_TIME="''${diff}s"
+                export STARSHIP_TIME="$time_str"
               else
                 export STARSHIP_FAST_ERR=$err_label
               fi
