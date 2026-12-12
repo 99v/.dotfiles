@@ -18,6 +18,8 @@ config/sway/outputs
 config/sway/workspaces
 config/waybar/config
 config/waybar/style.css
+config/yazi/keymap.toml
+config/yazi/theme.toml
 config/yazi/yazi.toml
 ```
 
@@ -4636,32 +4638,146 @@ window#waybar {
 
 ```
 
+## `config/yazi/keymap.toml`
+```text
+[mgr]
+prepend_keymap = [
+    # Быстрые переходы (Go to)
+    { on = [ "g", "d" ], run = "cd ~/.dotfiles", desc = "Go to ~/.dotfiles" },
+    { on = [ "g", "w" ], run = "cd ~/wrk", desc = "Go to ~/wrk" },
+    { on = [ "g", "n" ], run = "cd ~/.dotfiles/nixos", desc = "Go to NixOS config" },
+    { on = [ "g", "c" ], run = "cd ~/.dotfiles/config", desc = "Go to user configs" },
+    { on = [ "g", "t" ], run = "cd /tmp", desc = "Go to /tmp" },
+
+    # Интеграция с Git и Zsh
+    { on = [ "g", "l" ], run = 'shell "lazygit" --block', desc = "Open Lazygit in current dir" },
+    { on = [ "S" ],      run = 'shell "$SHELL" --block', desc = "Drop to Zsh in current dir" },
+
+    # Копирование содержимого файла в Wayland clipboard
+    { on = [ "Y" ],      run = 'shell "wl-copy < \"$0\"" --confirm', desc = "Copy file content to clipboard" },
+
+    # Скрыть/показать скрытые файлы по классическому Ctrl+H или .
+    { on = [ "." ],      run = "hidden toggle", desc = "Toggle hidden files" },
+]
+
+```
+
+## `config/yazi/theme.toml`
+```text
+[mgr]
+cwd = { fg = "#7aa2f7", bold = true }
+
+hovered         = { fg = "#1a1b26", bg = "#7aa2f7", bold = true }
+preview_hovered = { underline = true }
+
+find_keyword  = { fg = "#ffe162", bold = true, italic = true, underline = true }
+find_position = { fg = "#be95ff", bg = "reset", bold = true }
+
+marker_copied   = { fg = "#42be65", bg = "#42be65" }
+marker_cut      = { fg = "#ff7e66", bg = "#ff7e66" }
+marker_marked   = { fg = "#33b1ff", bg = "#33b1ff" }
+marker_selected = { fg = "#ffe162", bg = "#ffe162" }
+
+tab_active   = { fg = "#1a1b26", bg = "#7aa2f7", bold = true }
+tab_inactive = { fg = "#cfc9c2", bg = "#24283b" }
+tab_width    = 1
+
+border_symbol = "│"
+border_style  = { fg = "#414868" }
+
+[status]
+separator_open  = ""
+separator_close = ""
+separator_style = { fg = "#24283b", bg = "#24283b" }
+
+mode_normal = { fg = "#1a1b26", bg = "#7aa2f7", bold = true }
+mode_select = { fg = "#1a1b26", bg = "#42be65", bold = true }
+mode_unset  = { fg = "#1a1b26", bg = "#ff7e66", bold = true }
+
+progress_label  = { fg = "#ffffff", bold = true }
+progress_normal = { fg = "#7aa2f7", bg = "#24283b" }
+progress_error  = { fg = "#ff7e66", bg = "#24283b" }
+
+permissions_t = { fg = "#42be65" }
+permissions_r = { fg = "#ffe162" }
+permissions_w = { fg = "#ff7e66" }
+permissions_x = { fg = "#33b1ff" }
+permissions_s = { fg = "#565f89" }
+
+[filetype]
+rules = [
+    { mime = "image/*", fg = "#33b1ff" },
+    { mime = "video/*", fg = "#be95ff" },
+    { mime = "audio/*", fg = "#be95ff" },
+    { mime = "application/zip", fg = "#ff7e66" },
+    { mime = "application/x-tar", fg = "#ff7e66" },
+    { mime = "application/gzip", fg = "#ff7e66" },
+    { mime = "application/x-7z-compressed", fg = "#ff7e66" },
+    { name = "*", is = "exec", fg = "#42be65", bold = true },
+    { name = "*/", fg = "#7aa2f7", bold = true },
+]
+
+```
+
 ## `config/yazi/yazi.toml`
 ```text
+[mgr]
+ratio          = [ 1, 4, 3 ]
+sort_by        = "natural"
+sort_sensitive = false
+sort_reverse   = false
+sort_dir_first = true
+linemode       = "size"
+show_hidden    = true
+show_symlink   = true
+scrolloff      = 5
+
+[preview]
+wrap            = "no"
+tab_size        = 2
+max_width       = 1600
+max_height      = 1200
+image_delay     = 20
+image_filter    = "triangle"
+image_quality   = 80
+
 [opener]
+edit = [
+    { run = 'nvim "$@"', desc = "Edit in NixVim", block = true }
+]
 image_viewer = [
     { run = 'swayimg "$@"', desc = "Open with swayimg", block = false }
 ]
-
 video_player = [
     { run = 'mpv --title="mpv-floating" "$@"', desc = "Play with mpv (Floating)", detach = true }
 ]
-
 pdf_viewer = [
     { run = 'zathura "$@"', desc = "Open PDF with Zathura", detach = true }
 ]
-
 torrent_add = [
     { run = 'qbittorrent "$@"', desc = "Add to qBittorrent", detach = true }
+]
+archive = [
+    { run = 'ouch decompress "$@"', desc = "Extract with ouch", block = true }
 ]
 
 [open]
 rules = [
+    { mime = "text/*", use = "edit" },
+    { mime = "application/json", use = "edit" },
+    { mime = "application/x-ndjson", use = "edit" },
+    { url = "*.nix", use = "edit" },
+    { url = "*.kdl", use = "edit" },
+    { url = "*.toml", use = "edit" },
     { mime = "image/*", use = "image_viewer" },
     { mime = "video/*", use = "video_player" },
     { mime = "application/pdf", use = "pdf_viewer" },
     { mime = "application/x-bittorrent", use = "torrent_add" },
     { url = "*.torrent", use = "torrent_add" },
+    { mime = "application/zip", use = "archive" },
+    { mime = "application/x-tar", use = "archive" },
+    { mime = "application/gzip", use = "archive" },
+    { mime = "application/x-7z-compressed", use = "archive" },
 ]
 
 ```

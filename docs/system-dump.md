@@ -27,6 +27,8 @@ config/sway/outputs
 config/sway/workspaces
 config/waybar/config
 config/waybar/style.css
+config/yazi/keymap.toml
+config/yazi/theme.toml
 config/yazi/yazi.toml
 docs/arch/desktop.md
 docs/arch/shell.md
@@ -3329,6 +3331,8 @@ in
 │   │   └── config
 │   │   └── style.css
 │   ├── yazi/
+│   │   └── keymap.toml
+│   │   └── theme.toml
 │   │   └── yazi.toml
 ├── docs/
 │   ├── arch/

@@ -1,0 +1,52 @@
+[mgr]
+cwd = { fg = "#7aa2f7", bold = true }
+
+hovered         = { fg = "#1a1b26", bg = "#7aa2f7", bold = true }
+preview_hovered = { underline = true }
+
+find_keyword  = { fg = "#ffe162", bold = true, italic = true, underline = true }
+find_position = { fg = "#be95ff", bg = "reset", bold = true }
+
+marker_copied   = { fg = "#42be65", bg = "#42be65" }
+marker_cut      = { fg = "#ff7e66", bg = "#ff7e66" }
+marker_marked   = { fg = "#33b1ff", bg = "#33b1ff" }
+marker_selected = { fg = "#ffe162", bg = "#ffe162" }
+
+tab_active   = { fg = "#1a1b26", bg = "#7aa2f7", bold = true }
+tab_inactive = { fg = "#cfc9c2", bg = "#24283b" }
+tab_width    = 1
+
+border_symbol = "│"
+border_style  = { fg = "#414868" }
+
+[status]
+separator_open  = ""
+separator_close = ""
+separator_style = { fg = "#24283b", bg = "#24283b" }
+
+mode_normal = { fg = "#1a1b26", bg = "#7aa2f7", bold = true }
+mode_select = { fg = "#1a1b26", bg = "#42be65", bold = true }
+mode_unset  = { fg = "#1a1b26", bg = "#ff7e66", bold = true }
+
+progress_label  = { fg = "#ffffff", bold = true }
+progress_normal = { fg = "#7aa2f7", bg = "#24283b" }
+progress_error  = { fg = "#ff7e66", bg = "#24283b" }
+
+permissions_t = { fg = "#42be65" }
+permissions_r = { fg = "#ffe162" }
+permissions_w = { fg = "#ff7e66" }
+permissions_x = { fg = "#33b1ff" }
+permissions_s = { fg = "#565f89" }
+
+[filetype]
+rules = [
+    { mime = "image/*", fg = "#33b1ff" },
+    { mime = "video/*", fg = "#be95ff" },
+    { mime = "audio/*", fg = "#be95ff" },
+    { mime = "application/zip", fg = "#ff7e66" },
+    { mime = "application/x-tar", fg = "#ff7e66" },
+    { mime = "application/gzip", fg = "#ff7e66" },
+    { mime = "application/x-7z-compressed", fg = "#ff7e66" },
+    { name = "*", is = "exec", fg = "#42be65", bold = true },
+    { name = "*/", fg = "#7aa2f7", bold = true },
+]

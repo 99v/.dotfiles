@@ -1,0 +1,19 @@
+[mgr]
+prepend_keymap = [
+    # Быстрые переходы (Go to)
+    { on = [ "g", "d" ], run = "cd ~/.dotfiles", desc = "Go to ~/.dotfiles" },
+    { on = [ "g", "w" ], run = "cd ~/wrk", desc = "Go to ~/wrk" },
+    { on = [ "g", "n" ], run = "cd ~/.dotfiles/nixos", desc = "Go to NixOS config" },
+    { on = [ "g", "c" ], run = "cd ~/.dotfiles/config", desc = "Go to user configs" },
+    { on = [ "g", "t" ], run = "cd /tmp", desc = "Go to /tmp" },
+
+    # Интеграция с Git и Zsh
+    { on = [ "g", "l" ], run = 'shell "lazygit" --block', desc = "Open Lazygit in current dir" },
+    { on = [ "S" ],      run = 'shell "$SHELL" --block', desc = "Drop to Zsh in current dir" },
+
+    # Копирование содержимого файла в Wayland clipboard
+    { on = [ "Y" ],      run = 'shell "wl-copy < \"$0\"" --confirm', desc = "Copy file content to clipboard" },
+
+    # Скрыть/показать скрытые файлы по классическому Ctrl+H или .
+    { on = [ "." ],      run = "hidden toggle", desc = "Toggle hidden files" },
+]

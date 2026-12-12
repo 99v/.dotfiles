@@ -43,6 +43,8 @@
 │   │   └── config
 │   │   └── style.css
 │   ├── yazi/
+│   │   └── keymap.toml
+│   │   └── theme.toml
 │   │   └── yazi.toml
 ├── docs/
 │   ├── arch/
