@@ -124,13 +124,6 @@
       symbol = "+";
       style = "bold blue";
     };
-
-    cmd_duration = {
-        min_time = 2000;
-        format = "∑[$duration]($style)\n";
-        style = "bold yellow";
-      };
-
       username = {
         style_user = "white bold";
         style_root = "red bold";
