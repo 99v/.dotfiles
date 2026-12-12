@@ -44,7 +44,7 @@
       directory = {
       style = "bold cyan";
       truncate_to_repo = true;
-      format = "[💻 $path]($style)[$read_only]($read_only_style) ";
+      format = "[$path]($style)[$read_only]($read_only_style) ";
     };
 
       git_branch = {
@@ -53,54 +53,32 @@
       };
 
       git_status = {
-        disabled = false;
-        style = "bold red";
-        format = "([$all_status$ahead_behind]($style))";
-        conflicted = "❗ ";
-        ahead = "⬆ ";
-        behind = "⬇ ";
-        diverged = "↕ ";
-        modified = "⚡ ";
-        staged = "➕ ";
-        renamed = "➡ ";
-        deleted = "❌ ";
-        untracked = "❓ ";
-        stashed = "";
-      };
+      format = "([$all_status$ahead_behind]($style) )";
+      style = "bold red";
+      conflicted = "=";
+      ahead = "⇡\${count}";
+      behind = "⇣\${count}";
+      diverged = "⇕⇡\${ahead_count}⇣\${behind_count}";
+      modified = "!";
+      staged = "+";
+      renamed = "»";
+      deleted = "✘";
+      untracked = "?";
+      stashed = "$";
+    };
 
       nix_shell = {
-        symbol = "❄️";
-        format = "[$symbol]($style)";
-        style = "bold blue";
-      };
-
-      jobs = {
-      symbol = "⚙";
+      symbol = "nix";
+      format = "via [$symbol]($style) ";
       style = "bold blue";
     };
 
-    sudo = {
-      disabled = false;
-      symbol = "🔑";
-      format = "[$symbol]($style)";
+      jobs = {
+      symbol = "+";
+      style = "bold blue";
     };
 
-    container = {
-      symbol = "📦";
-      format = "[$symbol [$name]]($style) ";
-    };
-
-    python = {
-      symbol = "🐍";
-      format = "[$symbol($version )]($style)";
-    };
-
-    rust = {
-      symbol = "🦀";
-      format = "[$symbol($version )]($style)";
-    };
-
-      cmd_duration = {
+    cmd_duration = {
         min_time = 2000;
         format = "∑[$duration]($style)\n";
         style = "bold yellow";
