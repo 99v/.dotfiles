@@ -4489,11 +4489,10 @@ output "eDP-1" {
 
     "modules-left": [
         "sway/workspaces",
-        "sway/mode",
+        "sway/mode"
     ],
     "modules-center": [
-        "sway/window",
-        "niri/window"
+        "sway/window"
     ],
     "modules-right": [
         "network",
@@ -4503,11 +4502,6 @@ output "eDP-1" {
         "tray",
         "clock"
     ],
-
-    "niri/window": {
-        "max-length": 200,
-        "separate-outputs": true
-},
 
     "sway/window": {
         "max-length": 200,
@@ -4552,9 +4546,10 @@ output "eDP-1" {
         "format-ethernet": "",
         "format-disconnected": "⚠"
     },
+
     "tray": {
-        "icon-size": 20, // Увеличьте это число (например, до 21 или 24)
-        "spacing": 10    // Расстояние между иконками
+        "icon-size": 20,
+        "spacing": 10
     }
 }
 
