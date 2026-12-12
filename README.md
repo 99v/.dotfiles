@@ -17,6 +17,37 @@
 │   └── ssh-crypto.cheat
 │   └── system.cheat
 │   └── virt.cheat
+├── config/
+│   ├── clipse/
+│   │   └── config.json
+│   │   └── custom_theme.json
+│   ├── foot/
+│   │   └── foot.ini
+│   ├── kitty/
+│   │   └── current-theme.conf
+│   │   └── kitty.conf
+│   ├── mpv/
+│   │   └── input.conf
+│   │   └── mpv.conf
+│   │   ├── script-opts/
+│   │   │   ├── torque-progressbar/
+│   │   │   │   └── main.conf
+│   │   ├── scripts/
+│   │   │   └── mpv-i3-floating-centered.lua
+│   │   │   └── mpv-i3-floating-centered.lua.orig
+│   │   │   └── osd_clock.lua
+│   │   │   └── progressbar.lua
+│   ├── niri/
+│   │   └── config.kdl
+│   ├── sway/
+│   │   └── config
+│   │   └── outputs
+│   │   └── workspaces
+│   ├── waybar/
+│   │   └── config
+│   │   └── style.css
+│   ├── yazi/
+│   │   └── yazi.toml
 ├── docs/
 │   ├── arch/
 │   │   └── desktop.md

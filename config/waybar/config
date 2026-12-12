@@ -1,0 +1,76 @@
+{
+    "layer": "top",
+    "position": "top",
+    "height": 20,
+    "spacing": 2,
+
+    "modules-left": [
+        "sway/workspaces",
+        "sway/mode",
+    ],
+    "modules-center": [
+        "sway/window",
+        "niri/window"
+    ],
+    "modules-right": [
+        "network",
+        "cpu",
+        "memory",
+        "battery",
+        "tray",
+        "clock"
+    ],
+
+    "niri/window": {
+        "max-length": 200,
+        "separate-outputs": true
+},
+
+    "sway/window": {
+        "max-length": 200,
+        "separate-outputs": true
+    },
+
+    "sway/mode": {
+        "format": "{}",
+        "tooltip": false
+    },
+
+    "clock": {
+        "format": "{:%H:%M:%S}",
+        "interval": 1,
+        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>"
+    },
+
+    "cpu": {
+        "interval": 2,
+        "format": "<span size='14pt'></span> {usage}%",
+        "tooltip": false
+    },
+
+    "memory": {
+        "format": " {}%"
+    },
+
+    "battery": {
+        "states": {
+            "warning": 65,
+            "critical": 15
+        },
+        "format": "{icon} {capacity}%",
+        "format-charging": " {capacity}%",
+        "format-plugged": " {capacity}%",
+        "format-icons": ["", "", "", "", ""]
+    },
+
+    "network": {
+        "format-wifi": "",
+        "tooltip-format-wifi": "{essid}",
+        "format-ethernet": "",
+        "format-disconnected": "⚠"
+    },
+    "tray": {
+        "icon-size": 20, // Увеличьте это число (например, до 21 или 24)
+        "spacing": 10    // Расстояние между иконками
+    }
+}

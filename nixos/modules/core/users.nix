@@ -32,4 +32,36 @@
       ];
     }
   ];
+
+  system.userActivationScripts.linkDotfiles = {
+    text = ''
+      DOTFILES="/home/user/.dotfiles/config"
+      CFG="/home/user/.config"
+      mkdir -p "$CFG"
+
+      link_item() {
+        local src="$1"
+        local dst="$2"
+        if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+          rm -rf "''${dst}.bak"
+          mv "$dst" "''${dst}.bak"
+        fi
+        ln -sfn "$src" "$dst"
+      }
+
+      for dir in sway waybar niri foot kitty yazi; do
+        [ -d "$DOTFILES/$dir" ] && link_item "$DOTFILES/$dir" "$CFG/$dir"
+      done
+
+      mkdir -p "$CFG/mpv"
+      for item in mpv.conf input.conf script-opts scripts; do
+        [ -e "$DOTFILES/mpv/$item" ] && link_item "$DOTFILES/mpv/$item" "$CFG/mpv/$item"
+      done
+
+      mkdir -p "$CFG/clipse"
+      for item in config.json custom_theme.json; do
+        [ -e "$DOTFILES/clipse/$item" ] && link_item "$DOTFILES/clipse/$item" "$CFG/clipse/$item"
+      done
+    '';
+  };
 }

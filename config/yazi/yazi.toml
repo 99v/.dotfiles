@@ -1,0 +1,27 @@
+[opener]
+# Определяем правило для запуска sxiv/nsxiv
+image_viewer = [
+	{ run = 'nsxiv "$@"', desc = "Open with nsxiv", block = false }
+]
+
+video_player = [
+    { run = 'mpv --title="mpv-floating" "$@"', desc = "Play with mpv (Floating)", detach = true }
+]
+
+pdf_viewer = [
+    { run = 'zathura "$@"', desc = "Open PDF with Zathura", detach = true }
+]
+
+torrent_add = [
+    { run = 'qbittorrent "$@"', desc = "Add to qBittorrent", detach = true }
+]
+
+[open]
+# Указываем использовать этот opener для всех картинок
+rules = [
+    { mime = "image/*", use = "image_viewer" },
+    { mime = "video/*", use = "video_player" },
+    { mime = "application/pdf", use = "pdf_viewer" },
+    { mime = "application/x-bittorrent", use = "torrent_add" },
+    { name = "*.torrent", use = "torrent_add" },
+]

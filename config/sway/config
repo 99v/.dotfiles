@@ -1,0 +1,434 @@
+#exec mpvpaper ALL /home/user/vid/1.mp4 -o "--no-loop" && swaymsg "output * bg /home/user/tp.jpg fill"
+#exec mpvpaper -s -d 5 ALL /home/user/vid/1.mp4 && swaymsg "output * bg /home/user/tp.jpg fill"
+
+#ffmpeg -f lavfi -i color=c=black:s=1920x1080:d=3 -loop 1 -t 3 -i tp.jpg -filter_complex "[1:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,boxblur=40:5[blurred]; \
+#[1:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080[clear]; \
+#[0:v][blurred]blend=all_expr='A*(1-T/3)+B*(T/3)'[temp]; \
+#[temp][clear]blend=all_expr='A*(1-T/3)+B*(T/3)'[out]" -map "[out]" -c:v libx264 -pix_fmt yuv420p -r 30 transition_simultaneous.mp4
+#https://share.google/aimode/nG3MjsD9J4solf2ZR
+
+#exec mpvpaper ALL /home/user/vid/'NASA Releases 25 Jaw-Dropping Space Images of 2025 [MRfU9RR95A4].mp4' -o "--no-loop --loop-playlist=no --loop-file=no" 
+#&& swaymsg "output * bg  /home/user/tp.jpg fill"
+
+#exec swaymsg seat seat0 cursor set 960 540
+#exec_always /home/user/.local/bin/kb_layout_led.sh
+#exec foot --app-id="btop_full" -e sudo -E btop
+
+# Прокидывает переменные в системную шину (исправляет задержки запуска)
+#exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway
+exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway QT_QPA_PLATFORM=wayland
+# Гарантирует, что QT приложения используют Wayland
+set $gnome-schema org.gnome.desktop.interface
+
+exec copyq
+#exec env QT_QPA_PLATFORM=xcb copyq
+
+exec clipse -listen
+exec flameshot
+exec swaync
+#exec_always autotiling-rs
+#exec_always "pkill -x autotiling-rs; autotiling-rs"
+exec_always "pkill waybar; waybar"
+#exec swaybg --image tp.jpg
+
+#exec ironbar
+
+#seat seat0 hide_cursor 2000
+seat seat0 xcursor_theme Bibata-Modern-Classic 22
+
+focus_follows_mouse no
+
+# output eDP-1 scale 1.30
+input "type:keyboard" {
+    repeat_rate 50
+    repeat_delay 200
+    xkb_layout "us,ru"
+    xkb_options "grp:alt_shift_toggle"
+}
+
+# command to get id: swaymsg -t get_inputs
+input "1267:47:Elan_TrackPoint" {
+#input "2:1:PS/2_Generic_Mouse" {
+    pointer_accel 0.22    # Скорость: от -1.0 (медленно) до 1.0 (быстро)
+    accel_profile flat   # Рекомендуется 'flat' для предсказуемого движения или 'adaptive'
+}
+
+# Default config for sway
+#
+# Copy this to ~/.config/sway/config and edit it to your liking.
+#
+# Read `man 5 sway` for a complete reference.
+
+### Variables
+#
+# Logo key. Use Mod1 for Alt.
+set $mod Mod4
+# Home row direction keys, like vim
+set $left h
+set $down j
+set $up k
+set $right l
+# Your preferred terminal emulator
+set $term kitty
+#set $term alacritty
+# Your preferred application launcher
+#set $menu wmenu-run
+set $menu rofi -show run
+
+for_window [app_id="flameshot"] border pixel 0, floating enable, fullscreen disable, move absolute position 0 0
+
+
+mode "passthrough" {
+    bindsym $mod+Escape mode "default"
+}
+bindsym $mod+p mode "passthrough"
+
+bindsym --to-code $mod+n exec swaync-client -t -sw
+
+
+bindsym --to-code $mod+q exec copyq toggle
+
+#bindsym --release Print exec XDG_CURRENT_DESKTOP=sway flameshot gui; pkill flameshot
+bindsym Print exec XDG_CURRENT_DESKTOP=sway flameshot gui
+
+# 1. Привязка клавиш: запуск foot с уникальным app_id
+#bindsym $mod+Shift+d exec foot -e clipse
+# Запуск foot с определенным app-id для идентификации
+bindsym --to-code $mod+Shift+d exec kitty --app-id="floating_clip" -e clipse
+#bindsym $mod+Shift+d exec noctalia msg panel-toggle clipboard
+
+# Правило для автоматического перевода этого окна в плавающий режим
+for_window [app_id="floating_clip"] floating enable, border pixel 10, resize set 920 640, move position center
+
+# 2. Правило для плавающего окна по app_id
+#for_window [app_id="clipse_term"] floating enable, resize set 800 600, move position center
+
+bindsym --to-code $mod+y exec kitty -e yazi
+for_window [app_id="com.github.hluk.copyq"] floating enable, border pixel 0, resize set 100 ppt 100 ppt, move position 0 0, inhibit_idle open
+
+
+
+#bindsym $mod+Shift+y exec google-chrome --user-data-dir="$HOME/.chrome-yt-profile" --app=https://youtube.com
+bindsym --to-code $mod+o mode "open youtube app mode: [n]ormal / [i]ncognito ?"
+mode "open youtube app mode: [n]ormal / [i]ncognito ?" {
+    # Запуск в инкогнито (i)
+    bindsym --to-code i exec google-chrome --incognito --app=https://youtube.com, mode "default"
+    
+    # Обычный запуск с профилем (n)
+    bindsym --to-code n exec google-chrome --user-data-dir="$HOME/.chrome-yt-profile" --app=https://youtube.com, mode "default"
+
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+
+
+
+
+for_window [class="(?i)feh"] floating enable, move position center
+for_window [title="(?i)PangoCairo"] floating enable, move position center
+bindsym --to-code $mod+c exec sh -c '\
+    if wl-paste --list-types | grep -q "image/"; then \
+        wl-paste | feh -; \
+    else \
+        wl-paste | pango-view --background=white --foreground=black --output=- /dev/stdin | feh -; \
+    fi'
+
+
+bindsym --to-code $mod+t exec kitty --app-id="btop_full" -e sudo -E btop
+for_window [app_id="btop_full"] fullscreen enable
+
+bindsym --to-code $mod+Shift+b border toggle
+
+for_window [window_role="pop-up"] floating enable
+for_window [window_role="task_dialog"] floating enable
+for_window [window_type="dialog"] floating enable
+for_window [app_id="(?i)pinentry"] floating enable
+
+# Цветовая палитра (Tokyo Night / Deep Blue)
+set $bg      #1a1b26
+set $active  #7aa2f7
+set $inactive #414868
+set $urgent  #ff3333
+set $text    #cfc9c2
+
+# Настройка границ окон (Border Math)
+# class                 border    backgr    text    indicator child_border
+client.focused          $active   $active   $bg     $urgent   $active
+client.focused_inactive $inactive $inactive $text   $inactive $inactive
+client.unfocused        $bg       $bg       $text   $bg       $bg
+client.urgent           $urgent   $urgent   $bg     $urgent   $urgent
+
+# Убираем стандартный заголовок Sway (оставляем только тонкую рамку)
+default_border pixel 2
+default_floating_border pixel 2
+hide_edge_borders smart
+
+bindsym --to-code $mod+x sticky toggle
+
+#bindsym $mod+z bar mode toggle
+bindsym --to-code $mod+z exec pkill -USR1 waybar
+
+### Output configuration
+#
+# Default wallpaper (more resolutions are available in /run/current-system/sw/share/backgrounds/sway/)
+#output * bg /run/current-system/sw/share/backgrounds/sway/Sway_Wallpaper_Blue_1920x1080.png fill
+#
+# Example configuration:
+#
+#   output HDMI-A-1 resolution 1920x1080 position 1920,0
+#
+# You can get the names of your outputs by running: swaymsg -t get_outputs
+
+### Idle configuration
+#
+# Example configuration:
+#
+# exec swayidle -w \
+#          timeout 300 'swaylock -f -c 000000' \
+#          timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
+#          before-sleep 'swaylock -f -c 000000'
+#
+# This will lock your screen after 300 seconds of inactivity, then turn off
+# your displays after another 300 seconds, and turn your screens back on when
+# resumed. It will also lock your screen before your computer goes to sleep.
+
+### Input configuration
+#
+# Example configuration:
+#
+#   input type:touchpad {
+#       dwt enabled
+#       tap enabled
+#       natural_scroll enabled
+#       middle_emulation enabled
+#   }
+#
+#   input type:keyboard {
+#       xkb_layout "eu"
+#   }
+#
+# You can also configure each device individually.
+# Read `man 5 sway-input` for more information about this section.
+
+### Key bindings
+#
+# Basics:
+#
+    # Start a terminal
+    bindsym $mod+Return exec $term
+    bindsym $mod+Shift+Return exec foot
+
+    # Kill focused window
+    bindsym --to-code $mod+Shift+q kill
+
+    # Start your launcher
+    bindsym --to-code $mod+d exec $menu
+
+    # Drag floating windows by holding down $mod and left mouse button.
+    # Resize them with right mouse button + $mod.
+    # Despite the name, also works for non-floating windows.
+    # Change normal to inverse to use left mouse button for resizing and right
+    # mouse button for dragging.
+    floating_modifier $mod normal
+
+    # Reload the configuration file
+    bindsym --to-code $mod+Shift+c reload
+
+    # Exit sway (logs you out of your Wayland session)
+    bindsym --to-code $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
+#
+# Moving around:
+#
+    # Move your focus around
+    bindsym --to-code $mod+$left focus left
+    bindsym --to-code $mod+$down focus down
+    bindsym --to-code $mod+$up focus up
+    bindsym --to-code $mod+$right focus right
+    # Or use $mod+[up|down|left|right]
+    bindsym --to-code $mod+Left focus left
+    bindsym --to-code $mod+Down focus down
+    bindsym --to-code $mod+Up focus up
+    bindsym --to-code $mod+Right focus right
+
+    # Move the focused window with the same, but add Shift
+    bindsym --to-code $mod+Shift+$left move left
+    bindsym --to-code $mod+Shift+$down move down
+    bindsym --to-code $mod+Shift+$up move up
+    bindsym --to-code $mod+Shift+$right move right
+    # Ditto, with arrow keys
+    bindsym --to-code $mod+Shift+Left move left
+    bindsym --to-code $mod+Shift+Down move down
+    bindsym --to-code $mod+Shift+Up move up
+    bindsym --to-code $mod+Shift+Right move right
+#
+# Workspaces:
+#
+    # Switch to workspace
+    bindsym $mod+1 workspace number 1
+    bindsym $mod+2 workspace number 2
+    bindsym $mod+3 workspace number 3
+    bindsym $mod+4 workspace number 4
+    bindsym $mod+5 workspace number 5
+    bindsym $mod+6 workspace number 6
+    bindsym $mod+7 workspace number 7
+    bindsym $mod+8 workspace number 8
+    bindsym $mod+9 workspace number 9
+    bindsym $mod+0 workspace number 10
+    # Move focused container to workspace
+    bindsym --to-code $mod+Shift+1 move container to workspace number 1
+    bindsym --to-code $mod+Shift+2 move container to workspace number 2
+    bindsym --to-code $mod+Shift+3 move container to workspace number 3
+    bindsym --to-code $mod+Shift+4 move container to workspace number 4
+    bindsym --to-code $mod+Shift+5 move container to workspace number 5
+    bindsym --to-code $mod+Shift+6 move container to workspace number 6
+    bindsym --to-code $mod+Shift+7 move container to workspace number 7
+    bindsym --to-code $mod+Shift+8 move container to workspace number 8
+    bindsym --to-code $mod+Shift+9 move container to workspace number 9
+    bindsym --to-code $mod+Shift+0 move container to workspace number 10
+    # Note: workspaces can have any name you want, not just numbers.
+    # We just use 1-10 as the default.
+#
+# Layout stuff:
+#
+    # You can "split" the current object of your focus with
+    # $mod+b or $mod+v, for horizontal and vertical splits
+    # respectively.
+
+    #bindsym --to-code $mod+apostrophe splitt
+    #bindsym --to-code $mod+Escape splitt
+    bindsym --to-code $mod+v splitt
+
+    # Switch the current container between different layout styles
+    bindsym --to-code $mod+s layout stacking
+    bindsym --to-code $mod+w layout tabbed
+    bindsym --to-code $mod+e layout toggle split
+
+    # Make the current focus fullscreen
+    bindsym --to-code $mod+f fullscreen
+
+    # Toggle the current focus between tiling and floating mode
+    # bindsym --to-code $mod+Shift+f floating toggle
+    #bindsym --to-code $mod+Shift+f floating toggle; [tiling con_id=__focused__] border none; [floating con_id=__focused__] border pixel 2, resize set 1000 600, move position center
+    bindsym --to-code $mod+Shift+f floating toggle; [tiling con_id=__focused__] border pixel 2; [floating con_id=__focused__] border pixel 2, resize set 1000 600, move position center
+
+    # Swap focus between the tiling area and the floating area
+    bindsym --to-code $mod+b focus mode_toggle
+
+    # Move focus to the parent container
+    bindsym --to-code $mod+a focus parent
+    bindsym --to-code $mod+Shift+a focus child
+
+#
+# Scratchpad:
+#
+    # Sway has a "scratchpad", which is a bag of holding for windows.
+    # You can send windows there and get them back later.
+
+    # Move the currently focused window to the scratchpad
+    bindsym $mod+Shift+minus move scratchpad
+
+    # Show the next scratchpad window or hide the focused scratchpad window.
+    # If there are multiple scratchpad windows, this command cycles through them.
+    bindsym $mod+minus scratchpad show
+#
+# Resizing containers:
+#
+mode "resize" {
+    # left will shrink the containers width
+    # right will grow the containers width
+    # up will shrink the containers height
+    # down will grow the containers height
+    bindsym --to-code $left resize shrink width 10px
+    bindsym --to-code $down resize grow height 10px
+    bindsym --to-code $up resize shrink height 10px
+    bindsym --to-code $right resize grow width 10px
+
+    # Ditto, with arrow keys
+    bindsym Left resize shrink width 10px
+    bindsym Down resize grow height 10px
+    bindsym Up resize shrink height 10px
+    bindsym Right resize grow width 10px
+
+    # Return to default mode
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym --to-code $mod+r mode "resize"
+#
+# Utilities:
+#
+
+# Special keys to adjust volume via PulseAudio
+
+    # Special keys to adjust volume via PulseAudio
+#    bindsym --locked XF86AudioMicMute exec pactl set-source-mute \@DEFAULT_SOURCE@ toggle
+#
+#    bindsym --locked XF86AudioMute exec pactl set-sink-mute \@DEFAULT_SINK@ toggle
+#    bindsym --locked XF86AudioLowerVolume exec pactl set-sink-volume \@DEFAULT_SINK@ -5%
+#    bindsym --locked XF86AudioRaiseVolume exec pactl set-sink-volume \@DEFAULT_SINK@ +5%
+#    # Special keys to adjust brightness via brightnessctl
+#    bindsym --locked XF86MonBrightnessDown exec brightnessctl set 5%-
+#    bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
+#    bindsym --locked XF86Display exec swaymsg output eDP-1 toggle
+
+    # Управление звуком (PulseAudio / PipeWire)
+#bindsym --locked --to-code XF86AudioMute exec pactl set-sink-mute @DEFAULT_SINK@ toggle
+#bindsym --locked --to-code XF86AudioLowerVolume exec pactl set-sink-volume @DEFAULT_SINK@ -5%
+#bindsym --locked --to-code XF86AudioRaiseVolume exec pactl set-sink-volume @DEFAULT_SINK@ +5%
+#
+## Переключение микрофона + управление светодиодом
+#bindsym --locked --to-code XF86AudioMicMute exec pactl set-source-mute @DEFAULT_SOURCE@ toggle
+#
+## Управление яркостью экрана (напрямую через brightnessctl)
+#bindsym --locked --to-code XF86MonBrightnessDown exec brightnessctl set 5%-
+#bindsym --locked --to-code XF86MonBrightnessUp exec brightnessctl set 5%+
+#
+## Энергосберегающий toggle монитора (Вариант 1, который мы обсуждали)
+#bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle
+
+# Управление звуком (PulseAudio / PipeWire)
+bindsym --locked --to-code XF86AudioMute exec pactl set-sink-mute @DEFAULT_SINK@ toggle
+bindsym --locked --to-code XF86AudioLowerVolume exec pactl set-sink-volume @DEFAULT_SINK@ -5%
+bindsym --locked --to-code XF86AudioRaiseVolume exec pactl set-sink-volume @DEFAULT_SINK@ +5%
+
+# Переключение микрофона + управление светодиодом
+bindsym --locked --to-code XF86AudioMicMute exec pactl set-source-mute @DEFAULT_SOURCE@ toggle
+
+# Управление яркостью экрана (напрямую через brightnessctl)
+bindsym --locked --to-code XF86MonBrightnessDown exec brightnessctl set 5%-
+bindsym --locked --to-code XF86MonBrightnessUp exec brightnessctl set 5%+
+
+# Энергосберегающий toggle монитора
+bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle
+
+
+    # Special key to take a screenshot with grim
+#    bindsym Print exec grim
+
+#
+# Status Bar:
+#
+# Read `man 5 sway-bar` for more information about this section.
+#bar {
+#    position top
+#    height 21
+#
+#    mode hide
+#    hidden_state hide
+#    modifier Mod1 
+## Замените на Mod1, если используете Alt
+#
+#    # When the status_command prints a new line to stdout, swaybar updates.
+#    # The default just shows the current date and time.
+#    status_command while date +'%X (%d/%m)'; do sleep 1; done
+#
+#    colors {
+#        statusline #ffffff
+#        background #323232
+##        inactive_workspace #32323200 #32323200 #5c5c5c
+#        inactive_workspace  #333333    #222222   #888888
+#    }
+#}
+
+#
+#include /etc/sway/config.d/*
