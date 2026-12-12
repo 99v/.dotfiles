@@ -1,23 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-OUT="docs/system-dump.md"
-mkdir -p "$(dirname "$OUT")"
+SYS_OUT="docs/system-dump.md"
+CFG_OUT="docs/config-dump.md"
+mkdir -p "$(dirname "$SYS_OUT")"
 
-{
-  echo "# System Configuration Dump"
-  echo ""
-  echo "> Auto-generated on commit. Contains tracked repository files."
-  echo ""
-  echo "## Repository Tree"
-  echo '```text'
-  git ls-files | sort
-  echo '```'
-  echo ""
-
-  git ls-files | grep -Ev '(^|/)flake\.lock$|^docs/system-dump\.md$' | sort | while IFS= read -r file; do
+dump_files() {
+  while IFS= read -r file; do
     [ -f "$file" ] || continue
-    ext="${file##*.}"
+    ext="${file##.*}"
     [ "$ext" = "$file" ] && ext="text"
     echo "## \`$file\`"
     echo "\`\`\`$ext"
@@ -26,4 +17,34 @@ mkdir -p "$(dirname "$OUT")"
     echo "\`\`\`"
     echo ""
   done
-} > "$OUT"
+}
+
+# 1. Системный дамп (всё кроме config/, flake.lock и самих дампов)
+{
+  echo "# System Configuration Dump"
+  echo ""
+  echo "> Auto-generated on commit. Contains NixOS modules, scripts, cheats, and docs."
+  echo ""
+  echo "## Repository Tree"
+  echo '```text'
+  git ls-files | sort
+  echo '```'
+  echo ""
+
+  git ls-files | grep -Ev '(^|/)flake\.lock$|^docs/(system|config)-dump\.md$|^config/' | sort | dump_files
+} > "$SYS_OUT"
+
+# 2. Дамп пользовательских конфигов (волько config/)
+{
+  echo "# User Configs Dump (\`config/\`i"
+  echo ""
+  echo "> Auto-generated on commit. Contains tracked dotfiles from \`config/\`."
+  echo ""
+  echo "## Config Tree"
+  echo '```text'
+  git ls-files config/ | sort
+  echo '```'
+  echo ""
+
+  git ls-files config/ | sort | dump_files
+} > "$CFG_OUT"
