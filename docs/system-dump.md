@@ -1859,7 +1859,7 @@ in
                         chat_url = "/v1/chat/completions",
                       },
                       schema = {
-                        model = { default = "qwen2.5-coder-3b" },
+                        model = { default = "local-model" },
                       },
                     })
                   end
