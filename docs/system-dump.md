@@ -16,7 +16,6 @@ cheats/virt.cheat
 config/clipse/config.json
 config/clipse/custom_theme.json
 config/foot/foot.ini
-config/kitty/current-theme.conf
 config/kitty/kitty.conf
 config/mpv/input.conf
 config/mpv/mpv.conf
@@ -3311,7 +3310,6 @@ in
 │   ├── foot/
 │   │   └── foot.ini
 │   ├── kitty/
-│   │   └── current-theme.conf
 │   │   └── kitty.conf
 │   ├── mpv/
 │   │   └── input.conf

@@ -7,7 +7,6 @@
 config/clipse/config.json
 config/clipse/custom_theme.json
 config/foot/foot.ini
-config/kitty/current-theme.conf
 config/kitty/kitty.conf
 config/mpv/input.conf
 config/mpv/mpv.conf
@@ -100,18 +99,8 @@ config/yazi/yazi.toml
 pad=0x0 center
 font=Intel One Mono Light:size=14
 font-size-adjustment=1px
-line-height=18  # обычно 1.2-1.5 от размера шрифта
+line-height=18
 letter-spacing=0.36
-
-# Essential for Wayland resizing stability:
-# 'yes' uses the older sizing logic which can be more stable for some bitmap setups.
-# 'no' (default in 1.15+) uses modern scaling; try 'yes' if resizing breaks 'watch'.
-#dpi-aware=yes
-
-# Adds a slight delay before redrawing to let the terminal 'settle' during a resize
-#resize-delay-ms=100
-
-# Forces the window to resize only in increments of a full character cell
 resize-by-cells=yes
 
 [cursor]
@@ -120,15 +109,11 @@ blink=yes
 
 [colors-dark]
 alpha=1
-foreground=dcdccc
-background=000000
+foreground=f2f4f8
+background=121212
 selection-foreground=111111
 selection-background=dcdccc
 urls=8fb28f
-
-[colors-dark]
-foreground=f2f4f8
-background=121212
 
 regular0=393939
 regular1=ff7e66
@@ -148,21 +133,15 @@ bright5=be95ff
 bright6=33b1ff
 bright7=dde1e6
 
-
 [key-bindings]
-# Remap font controls to Alt+Up and Alt+Down
 font-increase=Shift+Right
 font-decrease=Shift+Left
-# Highly recommended: a 'reset' key to jump back to your 14px baseline
 font-reset=Shift+Return
-
 search-start=Control+Shift+r
-
 scrollback-up-page=Shift+Page_Up
 scrollback-down-page=Shift+Page_Down
 scrollback-up-line=Shift+Up
 scrollback-down-line=Shift+Down
-
 show-urls-launch=Alt+o
 
 [search-bindings]
@@ -177,257 +156,109 @@ urgent=yes
 notify=no
 command=pw-play /home/user/Audio/bell.wav
 
-
-
-```
-
-## `config/kitty/current-theme.conf`
-```text
-# vim:ft=kitty
-## name: Constant Perceptual Luminosity (dark)
-## author: Aaron Hall
-## license: MIT, I prefer credit (and money) to none, but I won't sue
-## upstream: none (yet)
-## blurb: ANSI term colors picked with OKHSL maximizing difference
-## in color subject to constant perceptual luminosity so that all
-## colors are readable on dark screens even against transparency
-## yet gentle on the eyes in dark environments. 
-## for colors (starting with red at 30 degrees) luminosity is .4, .6 (bright)
-## .5 for white(gray), .7 bright white (light gray)
-## 0 for black and .3 for bright black
-## For transparency I find these work ok: 
-## background_opacity 0.7
-## dynamic_background_opacity yes
-#: All the settings below are colors, which you can choose to modify, or use the
-#: defaults. You can also add non-color based settings if needed but note that
-#: these will not work with using kitty @ set-colors with this theme. For a
-#: reference on what these settings do see https://sw.kovidgoyal.net/kitty/conf/
-
-#: The basic colors
-
-foreground                      #777777
-background                      #000000
-selection_foreground #745b00
-selection_background #464646
-
-#: Cursor colors
-
-# cursor                          #cccccc
-# cursor_text_color               #111111
-
-
-#: URL underline color when hovering with mouse
-
-# url_color                       #0087bd
-
-
-#: kitty window border colors and terminal bell colors
-
-# active_border_color             #00ff00
-# inactive_border_color           #cccccc
-# bell_border_color               #ff5a00
-# visual_bell_color               none
-
-
-#: OS Window titlebar colors
-
-# wayland_titlebar_color          system
-# macos_titlebar_color            system
-
-
-#: Tab bar colors
-
-# active_tab_foreground           #000
-# active_tab_background           #eee
-# inactive_tab_foreground         #444
-# inactive_tab_background         #999
-# tab_bar_background              none
-# tab_bar_margin_color            none
-
-
-#: Colors for marks (marked text in the terminal)
-
-mark1_foreground #000000
-mark1_background #3123ff
-mark2_foreground #000000
-mark2_background #745b00
-mark3_foreground #000000
-mark3_background #9b0097
-
-#: The basic 16 colors
-color0 #000000
-color1 #b10b00
-color2 #007232
-color3 #745b00
-color4 #3123ff
-color5 #9b0097
-color6 #006a78
-color7 #777777
-color8 #464646
-color9 #ff3d2b
-color10 #00ae50
-color11 #b18c00
-color12 #6786ff
-color13 #eb00e4
-color14 #00a3b7
-color15 #ababab
-
-
 ```
 
 ## `config/kitty/kitty.conf`
 ```text
-# Input delay and repaint latency optimization
-input_delay 1
-repaint_delay 8
-
-# Enable sync to monitor refresh rate (prevents tearing under Sway)
-sync_to_monitor yes
-
-# Strict Wayland backend configuration
+### Wayland & Latency
 linux_display_server wayland
 wayland_fractional_scaling yes
 wayland_enable_ime no
-
-
-# BEGIN_KITTY_THEME
-# Constant Perceptual Luminosity (dark)
-include current-theme.conf
-# END_KITTY_THEME
-#
-# # === Основные настройки ===
-placement_strategy  center
-window_padding_width 0
+sync_to_monitor yes
+input_delay 1
+repaint_delay 8
 resize_debounce_time 0.0
-# В Kitty инкрементальный размер по ячейкам включен по умолчанию
 
-# === Шрифты ===
-#font_family      Cascadia Code PL Light
-#font_family      Cascadia Mono NF Light
-#font_family      CaskaydiaCove NFP Light
-#font_family      Maple Mono NF Light
-#font_family      Monaspace Radon NF
-#font_family     GohuFont uni11 Nerd Font Propo
-font_family     Intel One Mono Light
-#font_family      Source Code Pro Light
+### Window & Layout
+placement_strategy center
+window_padding_width 0
+hide_window_decorations yes
+confirm_os_window_close 0
+focus_follows_mouse no
+inactive_text_alpha 0.6
+background_opacity 1.0
+dynamic_background_opacity no
+
+### Fonts
+font_family      Intel One Mono Light
 bold_font        auto
 italic_font      auto
 bold_italic_font auto
 font_size        15.0
-#line_height 18 пересчитывается в добавку к межстрочному интервалу (+4px к 14px)
 modify_font cell_height 0px
 modify_font baseline 0px
 modify_font cell_width 100%
-#modify_font cell_width 0px
 disable_ligatures always
 narrow_symbols U+E0A0-U+E0A3,U+E0C0-U+E0C8,U+FA52 1
-#bold_font        Cascadia Code PL Bold
-#italic_font      Cascadia Code PL Light Italic
-#bold_italic_font Cascadia Code PL Bold Italic
+box_drawing_scale 0.001, 1, 1.5, 2
 
-# === Курсор ===
+### Cursor & Trail
 cursor none
-cursor_shape     block
+cursor_shape block
 cursor_blink_interval 0.35
 cursor_trail 10
 cursor_trail_start_threshold 0
 cursor_trail_decay 0.1 0.4
 cursor_trail_color none
 
-
-#cursor_trail_color #ffb000
-
-
-
-# === Цветовая схема ===
-# Секция [colors-dark] №2
-foreground       #f2f4f8
-background       #000001
-#background       #131211
+### Colors (Oxocarbon Dark)
+foreground           #f2f4f8
+background           #000001
 selection_foreground #111111
 selection_background #dcdccc
-url_color        #8fb28f
+url_color            #8fb28f
 
-# Основная палитра
-color0           #393939
-color1           #ff7e66
-color2           #42be65
-color3           #ffe162
-color4           #78a9ff
-color5           #be95ff
-color6           #33b1ff
-color7           #dde1e6
+color0  #393939
+color1  #ff7e66
+color2  #42be65
+color3  #ffe162
+color4  #78a9ff
+color5  #be95ff
+color6  #33b1ff
+color7  #dde1e6
 
-# Яркая палитра
-color8           #393939
-color9           #ff7e66
-color10          #42be65
-color11          #ffe162
-color12          #78a9ff
-color13          #be95ff
-color14          #33b1ff
-color15          #dde1e6
+color8  #393939
+color9  #ff7e66
+color10 #42be65
+color11 #ffe162
+color12 #78a9ff
+color13 #be95ff
+color14 #33b1ff
+color15 #dde1e6
 
-# === История прокрутки ===
+### Scrollback, Clipboard & Bell
 scrollback_lines 9999
-
-# === Системный сигнал (Bell) ===
-#enable_audio_bell yes
+scrollback_pager_history_size 32
+scroll_on_output no
+touch_scroll_multiplier 2.0
+strip_trailing_spaces smart
+copy_on_select no
+clipboard_control write-clipboard write-primary no-append
+paste_actions quote-urls-at-prompt,replace-dangerous-control-codes
+mouse_hide_wait -1.0
 enable_audio_bell no
-# Команда воспроизведения при получении сигнала
-#command_on_bell  pw-play /home/user/Audio/bell.wav
 command_on_bell none
 
-# === Горячие клавиши ===
-# Изменение размера шрифта (Alt + Up / Down / Enter)
-map shift+right       change_font_size all +1.0
-map shift+left     change_font_size all -1.0
-map shift+enter    change_font_size all 15.0
+### URLs & Media
+url_style straight
+open_url_with default
+url_prefixes file ftp ftps gemini git gopher http https irc ircs kitty mailto news sftp ssh
+image_data_cache_max_size 64
+max_text_with_markers_to_render 1000
 
-# Поиск по истории (в Kitty поиск открывается через встроенный пейджер)
-map ctrl+shift+r show_scrollback
-
-# Навигация по истории (Shift + PageUp/PageDown/Up/Down)
+### Keybindings
+map shift+right     change_font_size all +1.0
+map shift+left      change_font_size all -1.0
+map shift+enter     change_font_size all 15.0
+map ctrl+shift+r    show_scrollback
 map shift+page_up   scroll_page_up
 map shift+page_down scroll_page_down
 map shift+up        scroll_line_up
 map shift+down      scroll_line_down
-
-# Интерактивный запуск URL с экрана (аналог show-urls-launch)
-map alt+o        kitten hints --type url --program default
-
-#kanata issue fix
-map XF86Tools discard_event
+map alt+o           kitten hints --type url --program default
+map XF86Tools       discard_event
 
 mouse_map shift+left press ungrabbed mouse_selection rectangle
-
-confirm_os_window_close 0
-copy_on_select no
-image_data_cache_max_size 64
-max_text_with_markers_to_render 1000
-focus_follows_mouse no
-url_style straight
-open_url_with default
-url_prefixes file ftp ftps gemini git gopher http https irc ircs kitty mailto news sftp ssh
-strip_trailing_spaces smart
-hide_window_decorations yes
-box_drawing_scale 0.001, 1, 1.5, 2
-inactive_text_alpha 0.6
-clipboard_control write-clipboard write-primary no-append
-scrollback_pager_history_size 32
-touch_scroll_multiplier 2.0
-background_opacity 1.0
-dynamic_background_opacity no
-#shell_integration no-cursor
-#shell fish
-mouse_hide_wait -1.0
-scroll_on_output no
-paste_actions quote-urls-at-prompt,replace-dangerous-control-codes
-
-
-
-
-
 
 ```
 

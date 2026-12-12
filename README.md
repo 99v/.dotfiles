@@ -24,7 +24,6 @@
 │   ├── foot/
 │   │   └── foot.ini
 │   ├── kitty/
-│   │   └── current-theme.conf
 │   │   └── kitty.conf
 │   ├── mpv/
 │   │   └── input.conf
