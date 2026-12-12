@@ -4560,12 +4560,12 @@ bindsym --to-code $mod+Shift+q kill
 bindsym --to-code $mod+Shift+c reload
 bindsym --to-code $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
 
-bindsym --to-code $mod+Shift+b border toggle && pkill -RTMIN+10 -f waybar'
-bindsym --to-code $mod+x sticky toggle && pkill -RTMIN+10 -f waybar'
+bindsym --to-code $mod+Shift+b border toggle && pkill -RTMIN+10 -f waybar
+bindsym --to-code $mod+x sticky toggle && pkill -RTMIN+10 -f waybar
 bar {
     swaybar_command waybar
 }
-bindsym --to-code $mod+z bar mode toggle && pkill -RTMIN+10 -f waybar'
+bindsym --to-code $mod+z bar mode toggle && pkill -RTMIN+10 -f waybar
 
 # Focus & Movement
 bindsym --to-code $mod+$left focus left
@@ -4593,7 +4593,7 @@ bindsym --to-code $mod+w layout tabbed
 bindsym --to-code $mod+e layout toggle split
 bindsym --to-code $mod+f fullscreen
 bindsym --to-code $mod+Shift+f floating toggle; [tiling con_id=__focused__] border pixel 2; [floating con_id=__focused__] border pixel 2, resize set 1000 600, move position center
-bindsym --to-code $mod+b focus mode_toggle && pkill -RTMIN+10 -f waybar'
+bindsym --to-code $mod+b focus mode_toggle && pkill -RTMIN+10 -f waybar
 bindsym --to-code $mod+a focus parent
 bindsym --to-code $mod+Shift+a focus child
 
@@ -4626,14 +4626,14 @@ bindsym --to-code $mod+Shift+9 move container to workspace number 9
 bindsym --to-code $mod+Shift+0 move container to workspace number 10
 
 # Hardware Keys (Audio, Brightness, Display)
-bindsym --locked --to-code XF86AudioMute exec sh -c 'pactl set-sink-mute @DEFAULT_SINK@ toggle && pkill -RTMIN+10 -f waybar'
-bindsym --locked --to-code XF86AudioLowerVolume exec sh -c 'pactl set-sink-volume @DEFAULT_SINK@ -5% && pkill -RTMIN+10 -f waybar'
-bindsym --locked --to-code XF86AudioRaiseVolume exec sh -c 'pactl set-sink-volume @DEFAULT_SINK@ +5% && pkill -RTMIN+10 -f waybar'
-bindsym --locked --to-code XF86AudioMicMute exec sh -c 'pactl set-source-mute @DEFAULT_SOURCE@ toggle && pkill -RTMIN+10 -f waybar'
+bindsym --locked --to-code XF86AudioMute exec sh -c 'pactl set-sink-mute @DEFAULT_SINK@ toggle && pkill -RTMIN+10 -f waybar
+bindsym --locked --to-code XF86AudioLowerVolume exec sh -c 'pactl set-sink-volume @DEFAULT_SINK@ -5% && pkill -RTMIN+10 -f waybar
+bindsym --locked --to-code XF86AudioRaiseVolume exec sh -c 'pactl set-sink-volume @DEFAULT_SINK@ +5% && pkill -RTMIN+10 -f waybar
+bindsym --locked --to-code XF86AudioMicMute exec sh -c 'pactl set-source-mute @DEFAULT_SOURCE@ toggle && pkill -RTMIN+10 -f waybar
 
 bindsym --locked --to-code XF86MonBrightnessDown exec brightnessctl set 5%-
 bindsym --locked --to-code XF86MonBrightnessUp exec brightnessctl set 5%+
-bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -f waybar'
+bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -f waybar
 
 include outputs
 include /etc/sway/config.d/*
