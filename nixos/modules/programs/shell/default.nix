@@ -184,7 +184,7 @@
       env_var.SHLVL_PREFIX = {
         variable = "SHLVL_PREFIX";
         default = " ";
-        format = "[$env_value](bold yellow)";
+        format = "[$env_value](bold blue)";
       };
     };
   };
