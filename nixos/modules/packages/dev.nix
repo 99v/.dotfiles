@@ -15,6 +15,7 @@
     pkg-config
     linuxHeaders
     lazygit
+    gitleaks
     (python312.withPackages (ps: [ ps.pillow ]))
   ];
 }
