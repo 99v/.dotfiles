@@ -15,7 +15,7 @@ mkdir -p "(dirname "OUT")"
   echo '```'
   echo ""
 
-  git ls-files | grep -Ev '^(flake\.lock|docs/system-dump\.md)$' | sort | while IFS= read -r file; do
+  git ls-files | grep -Ev '(^|/)flake\.lock$|^docs/system-dump\.md$' | sort | while IFS= read -r file; do
     [ -f "$file" ] || continue
     ext="${file##*.}"
     [ "$ext" = "$file" ] && ext="text"

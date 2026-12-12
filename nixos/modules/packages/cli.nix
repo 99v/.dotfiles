@@ -73,9 +73,6 @@
     nvd
     nix-output-monitor
     nix-tree
-    jq
-    glow
-    ipcalc
     bat
     pv
     eza

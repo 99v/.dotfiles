@@ -13,6 +13,7 @@ cheats/nixos.cheat
 cheats/ssh-crypto.cheat
 cheats/system.cheat
 cheats/virt.cheat
+docs/system-dump.md
 docs/todo.md
 .gitignore
 nixos/flake.lock
@@ -52,9 +53,9 @@ scripts/build-dump.sh
 
 ## `AI.md`
 ```md
-# Local LLM Infrastructure (`llama.cpp` + `Qwen2.5-Coder-3B`)
+# Local LLM Infrastructure (`llama.cpp` + `Qwen2.5-Coder-7B`)
 
-Локальный AI-стек на базе `llama-server` (`localhost:8080`, контекст `16384` токенов, модель `Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf`). Работает полностью офлайн без отправки данных во внешние API.
+Локальный AI-стек на базе `llama-server` (`localhost:8080`, контекст `4096` токенов, модель `Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf`). Работает полностью офлайн без отправки данных во внешние API.
 
 ---
 
@@ -71,7 +72,7 @@ mySystem.ai = {
 ```
 
 ### Оперативное включение/отключение (без пересборки)
-В простое `llama-server` потребляет **0% CPU**, но удерживает в оперативной памяти около **2.2 ГБ** (веса модели и KV-кэш на 16k контекста). Чтобы мгновенно освободить память под виртуальные машины или сетевые лабы:
+В простое `llama-server` потребляет **0% CPU**, но удерживает в оперативной памяти около **2.2 ГБ** (веса модели и KV-кэш на 4k контекста). Чтобы мгновенно освободить память под виртуальные машины или сетевые лабы:
 - **`ai-off`** (`systemctl --user stop llama-server`) — мгновенно выгружает модель из RAM.
 - **`ai-on`** (`systemctl --user start llama-server`) — запускает сервер обратно за 1–2 секунды.
 - **`systemctl --user status llama-server`** — проверка состояния сервиса.
@@ -350,7 +351,7 @@ systemctl --failed; systemctl --user --failed
 journalctl -u <unit> -f
 
 # Перезапустить пользовательский индикатор раскладки/батареи
-systemctl --user restart ru-led-indicator
+systemctl --user restart thinkpad-led-daemon
 
 # Посмотреть текущее энергопотребление от батареи (Ватты)
 awk '{print $1*10^-6 " W"}' /sys/class/power_supply/BAT0/power_now
@@ -496,225 +497,6 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 ```gitignore
 raw.links
 /result
-
-```
-
-## `nixos/flake.lock`
-```lock
-{
-  "nodes": {
-    "crane": {
-      "locked": {
-        "lastModified": 1771121070,
-        "narHash": "sha256-aIlv7FRXF9q70DNJPI237dEDAznSKaXmL5lfK/Id/bI=",
-        "owner": "ipetkov",
-        "repo": "crane",
-        "rev": "a2812c19f1ed2e5ed5ce2ef7109798b575c180e1",
-        "type": "github"
-      },
-      "original": {
-        "owner": "ipetkov",
-        "repo": "crane",
-        "type": "github"
-      }
-    },
-    "flake-parts": {
-      "inputs": {
-        "nixpkgs-lib": [
-          "nixvim",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1793576659,
-        "narHash": "sha256-V1h85lUaJBQoHFrB2vpXZOE0Ju1MYSnIpsehoVZYlDo=",
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "rev": "ea2630b7470978622c7689a1ff75d2b389175399",
-        "type": "github"
-      },
-      "original": {
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "type": "github"
-      }
-    },
-    "flake-utils": {
-      "inputs": {
-        "systems": "systems_2"
-      },
-      "locked": {
-        "lastModified": 1794427683,
-        "narHash": "sha256-o7ey9gEilsxaifqJWnBDlYSKbNWYQYtKwDyXeZU2kaU=",
-        "owner": "numtide",
-        "repo": "flake-utils",
-        "rev": "cd489559845d81f673a12885576016c65cbe9363",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "flake-utils",
-        "type": "github"
-      }
-    },
-    "flake-utils_2": {
-      "inputs": {
-        "systems": "systems_3"
-      },
-      "locked": {
-        "lastModified": 1731533236,
-        "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
-        "owner": "numtide",
-        "repo": "flake-utils",
-        "rev": "11707dc2f618dd54ca8739b309ec4fc024de578b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "flake-utils",
-        "type": "github"
-      }
-    },
-    "nixpkgs": {
-      "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixvim": {
-      "inputs": {
-        "flake-parts": "flake-parts",
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "systems": "systems"
-      },
-      "locked": {
-        "lastModified": 1796767873,
-        "narHash": "sha256-x3cu6AZKei3BG8NfQTQ0jX06tDyxgHGB1hl9WzNx1ug=",
-        "owner": "nix-community",
-        "repo": "nixvim",
-        "rev": "7a670a66c735f4d27b61975625582d535ae85644",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "nixvim",
-        "type": "github"
-      }
-    },
-    "root": {
-      "inputs": {
-        "nixpkgs": "nixpkgs",
-        "nixvim": "nixvim",
-        "stream-tube": "stream-tube",
-        "vortix": "vortix"
-      }
-    },
-    "stream-tube": {
-      "inputs": {
-        "flake-utils": "flake-utils",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796763495,
-        "narHash": "sha256-DTvJ2qLb8ihri3NXI4vZecxjcSjcwCYYKNOK5RaogHI=",
-        "owner": "Avaneesh-Inamdar",
-        "repo": "Stream-Tube-Desktop",
-        "rev": "ba5f3e1e280a70e89b3703ba4f64bb147ef78e7e",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Avaneesh-Inamdar",
-        "repo": "Stream-Tube-Desktop",
-        "type": "github"
-      }
-    },
-    "systems": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1791244623,
-        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
-        "owner": "nix-systems",
-        "repo": "default",
-        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-systems",
-        "ref": "future-26.11",
-        "repo": "default",
-        "type": "github"
-      }
-    },
-    "systems_2": {
-      "locked": {
-        "lastModified": 1791244623,
-        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
-        "owner": "nix-systems",
-        "repo": "default",
-        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-systems",
-        "repo": "default",
-        "type": "github"
-      }
-    },
-    "systems_3": {
-      "locked": {
-        "lastModified": 1681028828,
-        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
-        "owner": "nix-systems",
-        "repo": "default",
-        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-systems",
-        "repo": "default",
-        "type": "github"
-      }
-    },
-    "vortix": {
-      "inputs": {
-        "crane": "crane",
-        "flake-utils": "flake-utils_2",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796749237,
-        "narHash": "sha256-m1U6DguVtrK+SeM3ZCLBYH+Y/7rQvTj0uTdMCVKSvzI=",
-        "owner": "Harry-kp",
-        "repo": "vortix",
-        "rev": "55cb76acda4a9151546e8e4731e13721b04b8adc",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Harry-kp",
-        "repo": "vortix",
-        "type": "github"
-      }
-    }
-  },
-  "root": "root",
-  "version": 7
-}
 
 ```
 
@@ -1695,9 +1477,6 @@ fi
     nvd
     nix-output-monitor
     nix-tree
-    jq
-    glow
-    ipcalc
     bat
     pv
     eza
@@ -3067,76 +2846,6 @@ in
             export NH_FLAKE="$HOME/.dotfiles/nixos"
             export NAVI_PATH="$HOME/.dotfiles/cheats"
             eval "$(${pkgs.navi}/bin/navi widget zsh)"
-            # Локальный AI помощник (llama-server :8080)
-      _ai_query() {
-        local sys_prompt="$1"
-        local user_content="$2"
-        local temp="${"3:-0.2"}"
-        [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
-        trap 'pkill -USR1 -f thinkpad-led-daemon 2>/dev/null' RETURN INT TERM
-        jq -n --arg sys "$sys_prompt" --arg usr "$user_content" '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: 0.2}' |
-        curl -s http://127.0.0.1:8080/v1/chat/completions -H "Content-Type: application/json" -d @- |
-        jq -r '.choices[0].message.content // .error.message // "Error: llama-server unavailable"'
-      }
-
-      ais() {
-        local pipe_data=""
-        [ ! -t 0 ] && pipe_data=$(cat)
-        local prompt="$*"
-        [ -z "$pipe_data" ] && [ -z "$prompt" ] && return 1
-        local full="$prompt"
-        [ -n "$pipe_data" ] && full="$(printf "%s
-
-%s" "$prompt" "$pipe_data")"
-        _ai_query "Be concise and direct. Summarize the provided text, logs, or command output using clear technical English." "$full" 0.2
-      }
-
-      ai() {
-        local pipe_data=""
-        [ ! -t 0 ] && pipe_data=$(cat)
-        local prompt="$*"
-        [ -z "$pipe_data" ] && [ -z "$prompt" ] && return 1
-        local full="$prompt"
-        [ -n "$pipe_data" ] && full="$(printf "%s
-
-%s" "$prompt" "$pipe_data")"
-        _ai_query "You are an experienced Linux, NixOS, and network engineer. Provide clear, structured, and accurate technical answers in English." "$full" 0.4
-      }
-
-      _ai_cmd_widget() {
-        [ -z "$BUFFER" ] && return
-        local prompt="$BUFFER"
-        local phrases=(
-          "thinking hard..."
-          "cooking up a command..."
-          "parsing flags..."
-          "brewing bash magic..."
-          "consulting the man pages..."
-          "wiring pipes..."
-          "crunching tokens..."
-        )
-        BUFFER="# ''${phrases[$((RANDOM % ''${#phrases[@]} + 1))]}" 
-        zle -R
-        [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
-        local url="http://localhost:8080/v1/chat/completions"
-        local cmd=$(jq -n --arg content "$prompt" '{messages: [{role: "system", content: "Return ONLY a single valid Linux Zsh command. No markdown code blocks, no backticks, no explanations."}, {role: "user", content: $content}], temperature: 0.1}' |
-          curl -s "$url" -H "Content-Type: application/json" -d @- |
-          jq -r '.choices[0].message.content // empty | gsub("`"; "")' |
-          sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' |
-          head -n 1)
-        pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
-        if [ -n "$cmd" ]; then
-          BUFFER="$cmd"
-          CURSOR=''${#BUFFER}
-        else
-          BUFFER="$prompt"
-        fi
-        zle redisplay
-      }
-      zle -N _ai_cmd_widget
-      bindkey '^A' _ai_cmd_widget
-      _ai_bind() { bindkey '^A' _ai_cmd_widget; }
-      precmd_functions+=(_ai_bind)
   
     command -v nix-your-shell >/dev/null && nix-your-shell zsh | source /dev/stdin
   '';
@@ -3300,7 +3009,7 @@ mkdir -p "(dirname "OUT")"
   echo '```'
   echo ""
 
-  git ls-files | grep -Ev '^(flake\.lock|docs/system-dump\.md)$' | sort | while IFS= read -r file; do
+  git ls-files | grep -Ev '(^|/)flake\.lock$|^docs/system-dump\.md$' | sort | while IFS= read -r file; do
     [ -f "$file" ] || continue
     ext="${file##*.}"
     [ "$ext" = "$file" ] && ext="text"

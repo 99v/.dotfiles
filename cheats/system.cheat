@@ -7,7 +7,7 @@ systemctl --failed; systemctl --user --failed
 journalctl -u <unit> -f
 
 # Перезапустить пользовательский индикатор раскладки/батареи
-systemctl --user restart ru-led-indicator
+systemctl --user restart thinkpad-led-daemon
 
 # Посмотреть текущее энергопотребление от батареи (Ватты)
 awk '{print $1*10^-6 " W"}' /sys/class/power_supply/BAT0/power_now
