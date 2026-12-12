@@ -1,4 +1,4 @@
-# User Configs Dump (`config/`i
+# User Configs Dump (`config/`)
 
 > Auto-generated on commit. Contains tracked dotfiles from `config/`.
 

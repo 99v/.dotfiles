@@ -36,7 +36,7 @@ dump_files() {
 
 # 2. Дамп пользовательских конфигов (волько config/)
 {
-  echo "# User Configs Dump (\`config/\`i"
+  echo "# User Configs Dump (\`config/\`)"
   echo ""
   echo "> Auto-generated on commit. Contains tracked dotfiles from \`config/\`."
   echo ""
