@@ -45,6 +45,12 @@
     };
     seahorse.enable = true;
   };
+  environment.systemPackages = [
+    (pkgs.runCommand "waybar-widgets" { nativeBuildInputs = [ pkgs.go ]; } ''
+      mkdir -p $out/bin
+      GOCACHE=/tmp go build -o $out/bin/waybar-widgets ${./scripts/waybar-widgets.go}
+    '')
+  ];
   security.polkit.enable = true;
   services = {
     gnome.gnome-keyring.enable = true;

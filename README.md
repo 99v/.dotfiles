@@ -53,12 +53,6 @@
 │   │   └── outputs
 │   ├── waybar/
 │   │   └── config
-│   │   ├── scripts/
-│   │   │   └── audio-tooltip.py
-│   │   │   └── bat-tooltip.py
-│   │   │   └── cpu-tooltip.py
-│   │   │   └── mem-tooltip.py
-│   │   │   └── net-tooltip.py
 │   │   └── style.css
 │   ├── yazi/
 │   │   └── keymap.toml
@@ -105,6 +99,8 @@
 │   │   ├── desktop/
 │   │   │   └── audio.nix
 │   │   │   └── fonts.nix
+│   │   │   ├── scripts/
+│   │   │   │   └── waybar-widgets.go
 │   │   │   └── wayland.nix
 │   │   ├── packages/
 │   │   │   └── cli.nix

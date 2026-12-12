@@ -69,25 +69,25 @@
         }
     },
     "custom/memory": {
-        "exec": "~/.config/waybar/scripts/mem-tooltip.py",
+        "exec": "waybar-widgets mem",
         "return-type": "json",
         "interval": 3,
         "on-click": "kitty --app-id=\"btop_full\" -e sudo -E btop"
     },
     "custom/cpu": {
-        "exec": "~/.config/waybar/scripts/cpu-tooltip.py",
+        "exec": "waybar-widgets cpu",
         "return-type": "json",
         "interval": 2,
         "on-click": "kitty --app-id=\"btop_full\" -e sudo -E btop"
     },
     "custom/battery": {
-        "exec": "~/.config/waybar/scripts/bat-tooltip.py",
+        "exec": "waybar-widgets bat",
         "return-type": "json",
         "interval": 10,
         "on-click": "kitty --app-id=floating_clip -e watts"
     },
     "custom/audio": {
-        "exec": "~/.config/waybar/scripts/audio-tooltip.py",
+        "exec": "waybar-widgets audio",
         "return-type": "json",
         "interval": 10,
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && pkill -RTMIN+10 -f waybar",
@@ -98,7 +98,7 @@
         "signal": 10
     },
     "custom/network": {
-        "exec": "~/.config/waybar/scripts/net-tooltip.py",
+        "exec": "waybar-widgets net",
         "return-type": "json",
         "interval": 10
     }

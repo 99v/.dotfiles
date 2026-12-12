@@ -50,6 +50,7 @@ input "1267:47:Elan_TrackPoint" {
 for_window [app_id="flameshot"] border pixel 0, floating enable, fullscreen disable, move absolute position 0 0
 for_window [app_id="floating_clip"] floating enable, border pixel 10, resize set 920 640, move position center
 for_window [app_id="btop_full"] fullscreen enable
+for_window [class="(?i)feh"] floating enable, move position center
 for_window [app_id="(?i)swayimg"] floating enable, move position center
 for_window [title="mpv-floating"] floating enable
 for_window [window_role="pop-up"] floating enable
@@ -98,7 +99,7 @@ bindsym --to-code $mod+Shift+d exec kitty --app-id="floating_clip" -e clipse
 bindsym --to-code $mod+y exec kitty -e yazi
 bindsym --to-code $mod+t exec kitty --app-id="btop_full" -e sudo -E btop
 bindsym Print exec XDG_CURRENT_DESKTOP=sway flameshot gui
-bindsym --to-code $mod+c exec sh -c 'wl-paste --list-types | grep -q "image/" && wl-paste | swayimg -'
+bindsym --to-code $mod+c exec sh -c 'if wl-paste --list-types | grep -q "image/"; then wl-paste | feh -. -; else kitty --app-id="floating_clip" -e sh -c "wl-paste | bat --paging=always --style=plain"; fi'
 
 # Window & Bar Management
 floating_modifier $mod normal
