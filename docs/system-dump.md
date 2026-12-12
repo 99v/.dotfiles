@@ -38,6 +38,7 @@ docs/config-dump.md
 docs/context.md
 docs/handoff-config.md
 docs/handoff.md
+docs/learn-net.md
 docs/prompts/code.md
 docs/prompts/default.md
 docs/prompts/git.md
@@ -661,6 +662,30 @@ https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/config-
 
 ```
 
+## `docs/learn-net.md`
+```text
+# Network Engineering & Linux NetStack Roadmap
+
+> Практический трек обучения на базе NixOS (`systemd-networkd`, `nftables`, `tcpdump`, `net-lab` / GNS3).
+
+## 1. Linux NetStack и чтение трафика
+- [ ] **Анализ пакетов (`tcpdump` / `termshark`):** чтение флагов TCP (`SYN`, `ACK`, `RST`, `FIN`), рукопожатие, диагностика дропов и блокировок провайдера (пример: `port 853` -> `Flags [R.]`).
+- [ ] **Сокеты и маршрутизация (`ss`, `iproute2`):** таблица маршрутизации (`ip r`), ARP/NDP (`ip neigh`), прослушиваемые порты и состояния соединений (`ss -tunap`).
+
+## 2. DNS, шифрование и туннелирование
+- [ ] **Современный DNS (`systemd-resolved`):** как работают split-DNS, `DNSOverTLS` (`opportunistic` vs `yes`), DNSSEC и обход DNS-hijacking.
+- [ ] **VPN и Policy-Based Routing:** как устроены `WireGuard` / `vortix`, таблицы маршрутизации (`ip rule`), `fwmark` и выборочный роутинг трафика.
+
+## 3. Фаервол, NAT и виртуальные сети Linux
+- [ ] **`nftables` на практике:** семейства (`inet`), хуки (`input`, `forward`, `postrouting`), stateful-правила, NAT (`masquerade` / `snat` / `dnat`).
+- [ ] **Сетевые примитивы ядра:** `ip netns` (изолированные неймспейсы), `veth`-пары, Linux Bridge (`br*`) и `tap`-интерфейсы.
+
+## 4. Лабораторные работы (`mySystem.netLab` / GNS3)
+- [ ] **L2 коммутация:** VLAN (802.1Q trunk/access), Spanning Tree Protocol (STP), диагностика петель.
+- [ ] **L3 динамическая маршрутизация:** OSPF (зоны, соседи) и базовый BGP между автономными системами.
+
+```
+
 ## `docs/prompts/code.md`
 ```text
 You are a senior software engineer doing a strict code review.
@@ -737,6 +762,9 @@ Summarize the provided text, logs, or command output using clear technical bulle
 - [x] **Версионирование Git-хуков:** вынести `pre-commit` хук генерации `docs/system-dump.md` в `scripts/pre-commit` и настроить `core.hooksPath` для работы из коробки на новых хостах.
 - [x] **Перенос конфигов `~/.config` в `.dotfiles`:** затрекать конфигурации `sway`, `waybar` и основного терминала в репозиторий (подготовка к `Impermanence` и мультихосту).
 - [ ] **Аудит и чистка дублей в `packages/`:** оставить по 1–2 проверенных инструмента в каждой категории (`cli.nix`, `gui.nix`, `fonts.nix`) вместо 3–4 дублирующих терминалов, просмотрщиков и буферов обмена.
+
+## Обучение и практика
+- [ ] **Сетевой трек:** программа и прогресс вынесены в [`docs/learn-net.md`](learn-net.md).
 
 ```
 
@@ -3317,6 +3345,7 @@ in
 │   └── context.md
 │   └── handoff-config.md
 │   └── handoff.md
+│   └── learn-net.md
 │   ├── prompts/
 │   │   └── code.md
 │   │   └── default.md
