@@ -203,3 +203,16 @@ window#waybar #custom-build.building {
     background-color: rgba(224, 175, 104, 0.16);
     border-radius: 4px;
 }
+
+window#waybar #scratchpad {
+    color: #7aa2f7;
+    font-weight: bold;
+    padding: 0 8px;
+    margin: 2px 0px;
+    background-color: rgba(122, 162, 247, 0.16);
+    border-radius: 4px;
+}
+
+window#waybar #scratchpad:hover {
+    background-color: rgba(122, 162, 247, 0.28);
+}

@@ -4684,6 +4684,7 @@ output "eDP-1" {
         "custom/rec",
         "clock",
         "custom/language",
+        "sway/scratchpad",
         "sway/workspaces",
         "sway/mode"
     ],
@@ -4730,18 +4731,18 @@ output "eDP-1" {
         "interval": 1,
         "format": "{:%H:%M:%S}",
         "format-alt": "{:%a %d %b  %H:%M:%S}",
-        "tooltip-format": "<tt><big>{calendar}</big></tt>",
+        "tooltip-format": "<tt><small>{calendar}</small></tt>",
         "calendar": {
             "mode": "month",
             "mode-mon-col": 3,
             "weeks-pos": "left",
             "on-scroll": 1,
             "format": {
-                "months": "<span color=\"#7dcfff\"><b>{}</b></span>",
-                "days": "<span color=\"#cfc9c2\">{}</span>",
-                "weeks": "<span color=\"#565f89\">W{}</span>",
-                "weekdays": "<span color=\"#7aa2f7\">{}</span>",
-                "today": "<span color=\"#f7768e\"><b>{}</b></span>"
+                "months": "<span color='#bb9af7'><b>{}</b></span>",
+                "days": "<span color='#c0caf5'>{}</span>",
+                "weeks": "<span color='#565f89'>W{}</span>",
+                "weekdays": "<span color='#7aa2f7'><b>{}</b></span>",
+                "today": "<span color='#f7768e'><b><u>{}</u></b></span>"
             }
         },
         "actions": {
@@ -4839,6 +4840,16 @@ output "eDP-1" {
         "interval": 2,
         "on-click": "kitty --app-id=floating_clip -e journalctl -u nix-daemon -u nix-optimise -u nix-gc -n 40 -f",
         "on-click-right": "kitty --app-id=floating_clip -e sh -c 'nh clean all --keep 3; echo Done; read -n 1'"
+    },
+    "sway/scratchpad": {
+        "format": "{icon} {count}",
+        "show-empty": false,
+        "format-icons": [
+            "\uf2d2"
+        ],
+        "tooltip": true,
+        "tooltip-format": "{app}: {title}",
+        "on-click": "swaymsg scratchpad show"
     }
 }
 
@@ -5050,6 +5061,19 @@ window#waybar #custom-build.building {
     margin: 2px 0px;
     background-color: rgba(224, 175, 104, 0.16);
     border-radius: 4px;
+}
+
+window#waybar #scratchpad {
+    color: #7aa2f7;
+    font-weight: bold;
+    padding: 0 8px;
+    margin: 2px 0px;
+    background-color: rgba(122, 162, 247, 0.16);
+    border-radius: 4px;
+}
+
+window#waybar #scratchpad:hover {
+    background-color: rgba(122, 162, 247, 0.28);
 }
 
 ```
