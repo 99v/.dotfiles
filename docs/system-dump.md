@@ -4460,6 +4460,10 @@ in
       nrs = "sudo -v && nh os switch -H $(hostname)";
       nrb = "nh os build -H $(hostname)";
       ssh = "TERM=xterm-256color ssh";
+    ".." = "cd ..";
+    "..." = "cd ../..";
+    "...." = "cd ../../..";
+    fif = "rg --files-with-matches --no-messages";
     };
 
     interactiveShellInit = ''
@@ -4666,7 +4670,52 @@ in
             export NAVI_PATH="$HOME/.dotfiles/cheats"
             eval "$(${pkgs.navi}/bin/navi widget zsh)"
   
-      # Yazi wrapper: sync shell cwd on exit ('q' changes dir, 'Q' keeps original)
+      # Опции шелла и коррекция опечаток
+    setopt AUTO_CD MULTIOS LONG_LIST_JOBS NOTIFY NO_BG_NICE INC_APPEND_HISTORY SHARE_HISTORY CORRECT
+    SPROMPT="Исправить '%R' на '%r'? [Y/n/e/a]: "
+
+    # Перемещение по словам (Ctrl+Left/Right), удаление слова (Ctrl+BS) и Alt+S (sudo)
+    bindkey '^[[1;5D' backward-word
+    bindkey '^[[1;5C' forward-word
+    bindkey '^H' backward-kill-word
+
+    sudo-command-line() {
+      [[ -z $BUFFER ]] && zle up-history
+      if [[ $BUFFER != sudo\ * ]]; then
+        BUFFER="sudo $BUFFER"
+        CURSOR=$(( CURSOR + 5 ))
+      fi
+    }
+    zle -N sudo-command-line
+    bindkey '^[s' sudo-command-line
+
+    # Умная распаковка архивов и быстрое создание директории
+    extract() {
+      if [ -f "$1" ]; then
+        case "$1" in
+          *.tar.bz2|*.tbz2) tar xjf "$1" ;;
+          *.tar.gz|*.tgz)   tar xzf "$1" ;;
+          *.tar.xz|*.txz)   tar xJf "$1" ;;
+          *.tar.zst)        tar --zstd -xf "$1" ;;
+          *.bz2)            bunzip2 "$1" ;;
+          *.rar)            unrar x "$1" ;;
+          *.gz)             gunzip "$1" ;;
+          *.tar)            tar xf "$1" ;;
+          *.zip)            unzip "$1" ;;
+          *.Z)              uncompress "$1" ;;
+          *.7z)             7z x "$1" ;;
+          *)                echo "'$1' не поддерживается extract()" ;;
+        esac
+      else
+        echo "'$1' не является файлом"
+      fi
+    }
+
+    mkd() {
+      mkdir -p "$1" && cd "$1"
+    }
+
+    # Yazi wrapper: sync shell cwd on exit ('q' changes dir, 'Q' keeps original)
       y() {
         local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
         yazi "$@" --cwd-file="$tmp"
@@ -4679,6 +4728,9 @@ in
   '';
   };
 
+  systemd.tmpfiles.rules = [
+    "f /home/user/.zshrc 0644 user users - # Managed declaratively via /etc/zshrc"
+  ];
 }
 
 ```
