@@ -5076,6 +5076,27 @@ window#waybar #scratchpad:hover {
     background-color: rgba(122, 162, 247, 0.28);
 }
 
+window#waybar #custom-audio,
+window#waybar #custom-net,
+window#waybar #custom-cpu,
+window#waybar #custom-mem,
+window#waybar #custom-disk,
+window#waybar #custom-bat {
+    background-color: #24283b;
+    padding: 0 8px;
+    margin: 2px 0px;
+    border-radius: 4px;
+}
+
+window#waybar #custom-audio:hover,
+window#waybar #custom-net:hover,
+window#waybar #custom-cpu:hover,
+window#waybar #custom-mem:hover,
+window#waybar #custom-disk:hover,
+window#waybar #custom-bat:hover {
+    background-color: #2f3549;
+}
+
 ```
 
 ## `config/yazi/keymap.toml`
