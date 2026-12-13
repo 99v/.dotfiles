@@ -5098,7 +5098,7 @@ window#waybar #custom-bat:hover {
     padding: 0 6px 0 2px;
 }
 #custom-network {
-    padding: 0 2px 0 6px;
+    padding: 0 2px;
 }
 
 ```
