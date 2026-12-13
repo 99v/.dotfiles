@@ -131,13 +131,13 @@
     serviceConfig = {
       Restart = "always";
       RestartSec = 2;
-      ExecStart = "${pkgs.python3.withPackages (ps: [ ps.i3ipc ])}/bin/python3 ${./thinkpad/scripts/thinkpad-led-daemon.py}";
+      ExecStart = "${pkgs.python3.withPackages (ps: [ ps.i3ipc ])}/bin/python3 ${./x390/scripts/thinkpad-led-daemon.py}";
     };
   };
 
   environment.systemPackages = [
     (let
-      step = pkgs.writeShellScript "watts-step" (builtins.readFile ./thinkpad/scripts/watts-step.sh);
+      step = pkgs.writeShellScript "watts-step" (builtins.readFile ./x390/scripts/watts-step.sh);
     in pkgs.writeShellScriptBin "watts" ''
       rm -f "/tmp/psys_last_$USER"
       exec ${pkgs.viddy}/bin/viddy -n 1 ${step}

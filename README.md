@@ -85,7 +85,7 @@
 │   │   ├── p14s/
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix
-│   │   ├── thinkpad/
+│   │   ├── x390/
 │   │   │   └── boot.nix
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix

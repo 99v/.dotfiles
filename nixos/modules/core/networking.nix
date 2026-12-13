@@ -4,7 +4,7 @@
   systemd.network.wait-online.enable = false;
 
   networking = {
-    hostName = lib.mkDefault "thinkpad";
+    hostName = lib.mkDefault "x390";
     useNetworkd = true;
     dhcpcd.enable = false;
     firewall = {

@@ -1,6 +1,8 @@
 { ... }:
 
 {
+  networking.hostName = "x390";
+
   imports = [
     ./hardware.nix
     ./boot.nix

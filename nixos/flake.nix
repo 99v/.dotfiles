@@ -27,11 +27,11 @@
       ];
     };
 
-    nixosConfigurations.thinkpad = nixpkgs.lib.nixosSystem {
+    nixosConfigurations.x390 = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       specialArgs = { inherit inputs; };
       modules = [
-        ./hosts/thinkpad
+        ./hosts/x390
         nixvim.nixosModules.nixvim
       ];
     };
