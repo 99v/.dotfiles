@@ -402,7 +402,7 @@ func runMem() {
 	} else if mPct >= 70 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %02d%%", mPct%100), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf(" %02d%%", mPct%100), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 func batColor(pct int, chg bool) string {
 	if chg {
@@ -839,7 +839,7 @@ func runDisk() {
 	} else if rPct >= 75 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %02d%%", rPct%100), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf("󰋊 %02d%%", rPct%100), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 
 func runLang() {
