@@ -77,3 +77,9 @@
 - [ ] **Фабрика хостов `mkHost` в `nixos/flake.nix`:** заменить дублирующиеся блоки `nixosConfigurations.thin` / `fat` единым хелпером `mkHost`.
 - [ ] **Единая палитра цветов из `settings.nix`:** генерировать `colors.conf` (Sway) и `colors.css` (Waybar) из одного словаря палитры Tokyo Night без ручного дублирования hex-кодов.
 - [ ] **На вырост (`agenix` / `sops-nix`):** шифрование секретов (VPN-конфиги, токены) прямо в репозитории с расшифровкой ключом хоста.
+
+## 8. Тюнинг раскладки Kanata (`nixos/modules/programs/kanata/kanata.kbd`)
+- [ ] **Проверить устройство ввода на `fat` (P14s Gen 5 AMD):** убедиться, что `/dev/input/by-path/platform-i8042-serio-0-event-kbd` совпадает с встроенной клавиатурой (при необходимости вынести путь `linux-dev` в опцию хоста `thin` / `fat`).
+- [ ] **Добавить `caps-word`:** аккорд `(lsft rsft)` -> `(caps-word 2000)` для быстрого набора констант в `UPPER_SNAKE_CASE` без зажатия Shift.
+- [ ] **Защита `Space -> Super` при быстрой печати:** протестировать `require-prior-idle` / `tap-hold-release-timeout`, чтобы исключить случайные срабатывания `lmet` при быстром наборе текста.
+- [ ] **Скролл в навигационном слое `extra`:** добавить `mwheel-up` / `mwheel-down` для прокрутки без переноса руки на TrackPoint, а также проверить бинд физической клавиши `prtsc` между `ralt` и `rctl` на ThinkPad.
