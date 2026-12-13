@@ -4837,7 +4837,7 @@ output "eDP-1" {
         "exec": "waybar-widgets build",
         "return-type": "json",
         "interval": 2,
-        "on-click": "kitty --app-id=floating_clip -e journalctl -u nix-daemon -n 40 -f",
+        "on-click": "kitty --app-id=floating_clip -e journalctl -u nix-daemon -u nix-optimise -u nix-gc -n 40 -f",
         "on-click-right": "kitty --app-id=floating_clip -e sh -c 'nh clean all --keep 3; echo Done; read -n 1'"
     }
 }

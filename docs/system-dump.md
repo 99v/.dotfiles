@@ -1515,7 +1515,7 @@ fi
     extraGroups = [
       "audio"
       "video"
-      "wheel"
+      "wheel" "systemd-journal"
       "input"
       "adbusers"
     ];
