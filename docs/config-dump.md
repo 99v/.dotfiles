@@ -4665,7 +4665,7 @@ output "eDP-1" {
     transform normal
     scale 1.0
     scale_filter nearest
-    adaptive_sync off
+    adaptive_sync on
     dpms on
 }
 
