@@ -1,6 +1,8 @@
 { ... }:
 
 {
+  systemd.network.wait-online.enable = false;
+
   networking = {
     hostName = "system";
     useNetworkd = true;
@@ -50,14 +52,14 @@
   };
 
   networking.nameservers = [
-    "1.1.1.1#one.one.one.one"
-    "9.9.9.9#dns.quad9.net"
+    "1.1.1.1"
+    "9.9.9.9"
   ];
 
   services.resolved = {
     enable = true;
     settings.Resolve = {
-      DNSOverTLS = "opportunistic";
+      DNSOverTLS = "no";
       DNSSEC = "allow-downgrade";
       FallbackDNS = [ "1.1.1.1" "9.9.9.9" ];
     };
