@@ -2633,48 +2633,8 @@ func toggleLang() {
 }
 
 func runSys() {
-	// 1. Статус и память локальной LLM (llama-server)
-	llmState := `<span color="#565f89">Off</span>`
-	llmPid := strings.TrimSpace(runCmd("pgrep", "-x", "llama-server"))
-	if llmPid != "" {
-		pid := strings.Fields(llmPid)[0]
-		if rssStr := strings.TrimSpace(runCmd("ps", "-o", "rss=", "-p", pid)); rssStr != "" {
-			if rssKB, err := strconv.ParseUint(rssStr, 10, 64); err == nil {
-				llmState = fmt.Sprintf(`<span color="#9ece6a">On</span> <span color="#cfc9c2">(%s)</span>`, fmtBytesShort(rssKB*1024))
-			}
-		} else {
-			llmState = `<span color="#9ece6a">On</span>`
-		}
-	}
+	aiActive := exec.Command("systemctl", "--user", "is-active", "-q", "llama-server").Run() == nil
 
-	// 2. Текущее поколение NixOS и количество бинарников в системе
-	genNum := "?"
-	if link, err := os.Readlink("/nix/var/nix/profiles/system"); err == nil {
-		parts := strings.Split(link, "-")
-		if len(parts) >= 2 {
-			genNum = "#" + parts[1]
-		}
-	}
-	bins, _ := os.ReadDir("/run/current-system/sw/bin")
-	pkgStr := fmt.Sprintf("%d bins", len(bins))
-
-
-
-	// 4. Uptime и упавшие юниты systemd
-	upStr := "N/A"
-	if f := strings.Fields(readStr("/proc/uptime")); len(f) >= 1 {
-		if sec, err := strconv.ParseFloat(f[0], 64); err == nil {
-			s := int(sec)
-			d, h, m := s/86400, (s%86400)/3600, (s%3600)/60
-			if d > 0 {
-				upStr = fmt.Sprintf("%dd %dh %02dm", d, h, m)
-			} else {
-				upStr = fmt.Sprintf("%dh %02dm", h, m)
-			}
-		}
-	}
-
-	totalFailed := 0
 	uFile := "/tmp/waybar_sys_units.json"
 	var uCache struct {
 		Ts int64 `json:"ts"`
@@ -2692,33 +2652,33 @@ func runSys() {
 			_ = os.WriteFile(uFile, b, 0644)
 		}
 	}
-	totalFailed = uCache.N
+	totalFailed := uCache.N
 
-	unitCol, unitStr := "#9ece6a", "0 failed"
+	class := "inactive"
+	aiState := "<span color='#565f89'>stopped (on-demand)</span>"
+	if aiActive {
+		class = "active"
+		aiState = "<span color='#7dcfff'>running in RAM</span>"
+	}
 	if totalFailed > 0 {
-		unitCol = "#f7768e"
-		unitStr = fmt.Sprintf("%d failed", totalFailed)
+		class = "critical"
 	}
 
-	rows := []string{
-		fmt.Sprintf(`<span color="#7dcfff">NixOS %s</span> <span color="#414868">·</span> <span color="#cfc9c2">Up %s</span>`, genNum, upStr),
-		sep(35),
-		fmt.Sprintf(`<span color="#565f89">LLM  </span> %-22s <span color="#414868">│</span> <span color="#565f89">Units</span> <span color="%s">%s</span>`,
-			llmState, unitCol, unitStr),
-		fmt.Sprintf(`<span color="#565f89">Sys  </span> <span color="#cfc9c2">%-11s</span> <span color="#414868">│</span> <span color="#565f89">Kern </span> <span color="#7aa2f7">%s</span>`,
-			pkgStr, truncStr(strings.Split(readStr("/proc/sys/kernel/osrelease"), "-")[0], 8)),
-	}
-
-	text, cls := "", "normal"
+	unitLine := fmt.Sprintf("<span color='#9ece6a'>0 failed units</span>")
 	if totalFailed > 0 {
-		text = fmt.Sprintf(" %d", totalFailed)
-		cls = "critical"
-	} else if llmPid != "" {
-		text = " AI"
+		unitLine = fmt.Sprintf("<span color='#f7768e'>%d failed units</span>", totalFailed)
 	}
-	emit(text, "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+
+	tip := fmt.Sprintf("<b>Local AI (llama-server):</b> %s\n<b>Systemd:</b> %s\n<i>LMB: toggle AI • RMB: inspect units</i>", aiState, unitLine)
+
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetEscapeHTML(false)
+	_ = enc.Encode(Output{
+		Text:    "❄",
+		Tooltip: tip,
+		Class:   class,
+	})
 }
-
 func main() {
 	if len(os.Args) < 2 {
 		os.Exit(1)
@@ -3086,7 +3046,7 @@ in
       # Local AI helpers (llama-server :${toString cfg.port})
       _ai_ensure_running() {
         if ! systemctl --user is-active -q llama-server; then
-          systemctl --user start llama-server
+          systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
           for _ in {1..150}; do
             curl -sf "${baseUrl}/health" >/dev/null 2>&1 && return 0
             sleep 0.1
@@ -3279,7 +3239,7 @@ in
         {
           event = "User";
           pattern = "CodeCompanionRequestStarted";
-          command = "silent !sh -c '[ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led; systemctl --user is-active -q llama-server || (systemctl --user start llama-server && for i in $(seq 1 150); do curl -sf ${baseUrl}/health >/dev/null 2>&1 && break; sleep 0.1; done)'";
+          command = "silent !sh -c '[ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led; systemctl --user is-active -q llama-server || (systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true && for i in $(seq 1 150); do curl -sf ${baseUrl}/health >/dev/null 2>&1 && break; sleep 0.1; done)'";
         }
         {
           event = "User";

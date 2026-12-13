@@ -4668,6 +4668,7 @@ output "eDP-1" {
     "height": 22,
     "spacing": 4,
     "modules-left": [
+        "custom/sys",
         "clock",
         "custom/language",
         "sway/workspaces",
@@ -4684,7 +4685,6 @@ output "eDP-1" {
         "custom/memory",
         "custom/disk",
         "custom/battery",
-        "custom/sys",
         "tray"
     ],
     "sway/window": {
@@ -4779,7 +4779,8 @@ output "eDP-1" {
         "exec": "waybar-widgets sys",
         "return-type": "json",
         "interval": 5,
-        "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server'",
+        "signal": 12,
+        "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server; pkill -RTMIN+12 -x .waybar-wrapped'",
         "on-click-right": "kitty --app-id=floating_clip -e sh -c 'systemctl --failed; systemctl --user --failed; read -n 1'"
     },
     "custom/language": {
@@ -4866,7 +4867,7 @@ window#waybar {
     color: #aa9af7;
     background-color: #24283b;
     padding: 0 8px;
-    margin: 2px 0px 2px 4px;
+    margin: 2px 0px;
     border-radius: 4px;
 }
 
@@ -4922,6 +4923,29 @@ window#waybar #custom-language.ru {
 
 window#waybar #custom-language.ru:hover {
     background-color: rgba(247, 118, 142, 0.30);
+}
+
+window#waybar #custom-sys {
+    color: #565f89;
+    background-color: transparent;
+    font-size: 22px;
+    padding: 0 5px;
+    margin: 0 0 0 4px;
+}
+
+window#waybar #custom-sys.active {
+    color: #7dcfff;
+    background-color: transparent;
+}
+
+window#waybar #custom-sys.critical {
+    color: #f7768e;
+    background-color: transparent;
+}
+
+window#waybar #custom-sys:hover {
+    color: #bb9af7;
+    background-color: transparent;
 }
 
 ```

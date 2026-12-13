@@ -4,6 +4,7 @@
     "height": 22,
     "spacing": 4,
     "modules-left": [
+        "custom/sys",
         "clock",
         "custom/language",
         "sway/workspaces",
@@ -20,7 +21,6 @@
         "custom/memory",
         "custom/disk",
         "custom/battery",
-        "custom/sys",
         "tray"
     ],
     "sway/window": {
@@ -115,7 +115,8 @@
         "exec": "waybar-widgets sys",
         "return-type": "json",
         "interval": 5,
-        "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server'",
+        "signal": 12,
+        "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server; pkill -RTMIN+12 -x .waybar-wrapped'",
         "on-click-right": "kitty --app-id=floating_clip -e sh -c 'systemctl --failed; systemctl --user --failed; read -n 1'"
     },
     "custom/language": {

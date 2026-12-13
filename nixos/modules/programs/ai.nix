@@ -37,7 +37,7 @@ in
       # Local AI helpers (llama-server :${toString cfg.port})
       _ai_ensure_running() {
         if ! systemctl --user is-active -q llama-server; then
-          systemctl --user start llama-server
+          systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
           for _ in {1..150}; do
             curl -sf "${baseUrl}/health" >/dev/null 2>&1 && return 0
             sleep 0.1
@@ -230,7 +230,7 @@ in
         {
           event = "User";
           pattern = "CodeCompanionRequestStarted";
-          command = "silent !sh -c '[ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led; systemctl --user is-active -q llama-server || (systemctl --user start llama-server && for i in $(seq 1 150); do curl -sf ${baseUrl}/health >/dev/null 2>&1 && break; sleep 0.1; done)'";
+          command = "silent !sh -c '[ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led; systemctl --user is-active -q llama-server || (systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true && for i in $(seq 1 150); do curl -sf ${baseUrl}/health >/dev/null 2>&1 && break; sleep 0.1; done)'";
         }
         {
           event = "User";

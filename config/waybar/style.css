@@ -69,7 +69,7 @@ window#waybar {
     color: #aa9af7;
     background-color: #24283b;
     padding: 0 8px;
-    margin: 2px 0px 2px 4px;
+    margin: 2px 0px;
     border-radius: 4px;
 }
 
@@ -125,4 +125,27 @@ window#waybar #custom-language.ru {
 
 window#waybar #custom-language.ru:hover {
     background-color: rgba(247, 118, 142, 0.30);
+}
+
+window#waybar #custom-sys {
+    color: #565f89;
+    background-color: transparent;
+    font-size: 22px;
+    padding: 0 5px;
+    margin: 0 0 0 4px;
+}
+
+window#waybar #custom-sys.active {
+    color: #7dcfff;
+    background-color: transparent;
+}
+
+window#waybar #custom-sys.critical {
+    color: #f7768e;
+    background-color: transparent;
+}
+
+window#waybar #custom-sys:hover {
+    color: #bb9af7;
+    background-color: transparent;
 }
