@@ -30,6 +30,11 @@
 - [x] **Защита от переполнения контекста:** добавить в `_ai_query` (`nixos/modules/programs/ai.nix`) автоматическую обрезку длинных входных потоков (например, `head -c 11000` + предупреждение в `stderr`).
 - [ ] **Флаг `-a` / `--arch` в `ai()`:** быстрое подключение файлов из `docs/arch/` (`thinkpad`, `shell`, `desktop`) к запросу без ручного `cat`.
 - [ ] **Единые роли в Neovim (`CodeCompanion`):** прокинуть шаблоны из `docs/prompts/` в библиотеку промптов редактора.
+- [ ] **Профиль AI и Vulkan-ускорение под `P14s Gen 5` (64 ГБ RAM):**
+  - Вынести `threads` и `contextSize` (до `16384`–`32768`) в опции `mySystem.ai` (`nixos/modules/programs/ai.nix`).
+  - Перевести `llama-server` на `llama-cpp-vulkan` (Radeon 780M iGPU + расширение GTT-памяти через `amdgpu.gttsize`) для ускорения Prefill длинного контекста в 3–5 раз.
+  - Перейти на `Qwen2.5-Coder-14B-Instruct` / `Qwen3-30B-A3B` (MoE) как основную модель + флаг `-H` (`32B`) для тяжёлого код-ревью (`aic`).
+  - Протестировать локальный агентный воркфлоу (`CodeCompanion` с инструментами / `opencode` / `aider`) поверх `llama-server`.
 
 ## 6. Декларативность пользовательских конфигов и ревизия пакетов
 - [x] **Версионирование Git-хуков:** вынести `pre-commit` хук генерации `docs/system-dump.md` в `scripts/pre-commit` и настроить `core.hooksPath` для работы из коробки на новых хостах.
