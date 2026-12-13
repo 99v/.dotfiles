@@ -2646,43 +2646,48 @@ func toggleLang() {
 }
 
 func runBuild() {
-	frames := []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
 	var active []string
 	comms, _ := filepath.Glob("/proc/[0-9]*/comm")
 	for _, cp := range comms {
 		comm := readStr(cp)
-		if comm != "nh" && comm != "nix" && comm != "nixos-rebuild" {
-			continue
-		}
+		pid := filepath.Base(filepath.Dir(cp))
 		rawCmd, err := os.ReadFile(filepath.Dir(cp) + "/cmdline")
 		if err != nil || len(rawCmd) == 0 {
 			continue
 		}
 		args := strings.Fields(strings.ReplaceAll(string(rawCmd), "\x00", " "))
 		cmdStr := strings.Join(args, " ")
-		if comm == "nix" {
-			isBuild := false
-			for _, sub := range []string{" build", " develop", " shell", " eval", " store"} {
+
+		matched := false
+		switch comm {
+		case "nh", "nixos-rebuild", "nix-build", "nix-shell", "nix-collect-garbage", "nix-store":
+			matched = true
+		case "nix":
+			for _, sub := range []string{" build", " develop", " shell", " eval", " store", " flake", " copy"} {
 				if strings.Contains(cmdStr, sub) {
-					isBuild = true
+					matched = true
 					break
 				}
 			}
-			if !isBuild {
-				continue
+		case "flatpak":
+			for _, sub := range []string{" update", " install", " uninstall"} {
+				if strings.Contains(cmdStr, sub) {
+					matched = true
+					break
+				}
 			}
 		}
-		active = append(active, truncStr(cmdStr, 48))
+		if matched {
+			active = append(active, fmt.Sprintf("<span color='#565f89'>[%s]</span> %s", pid, html.EscapeString(truncStr(cmdStr, 46))))
+		}
 	}
 	if len(active) > 0 {
-		sp := frames[int(time.Now().Unix())%len(frames)]
-		tip := "<b>Active Nix build:</b>\n" + html.EscapeString(strings.Join(active, "\n"))
-		emit(sp+" NIX", tip, "building")
+		tip := "<b>Active Nix / System tasks:</b>\n" + strings.Join(active, "\n") + "\n\n<i>LMB: nix-daemon log • RMB: nh clean</i>"
+		emit("NIX", tip, "building")
 		return
 	}
 	emit("", "", "idle")
 }
-
 func runRec() {
 	if exec.Command("pgrep", "-x", "wf-recorder").Run() == nil {
 		emit("● REC", "<b>Screen recording active</b>\n<i>Click to stop</i>", "recording")
