@@ -150,6 +150,13 @@ func cpuColor(pct int) string {
 	return "#9ece6a"
 }
 
+func fmtPct(p int) string {
+	if p < 0 {
+		p = 0
+	}
+	return fmt.Sprintf("%02d%%", p%100)
+}
+
 func runCPU() {
 	type stat struct{ Idle, Total uint64 }
 	cur := map[string]stat{}
@@ -217,17 +224,17 @@ func runCPU() {
 	}
 	tot := usages["cpu"]
 	rows := []string{
-		fmt.Sprintf(`<span color="#7dcfff">CPU</span> %s <span color="%s">%3d%%</span> <span color="#bb9af7">%s</span> <span color="#7aa2f7">%s</span>`,
+		fmt.Sprintf(`<span color="#7dcfff">CPU</span> %s <span color="%s">%02d%%</span> <span color="#bb9af7">%s</span> <span color="#7aa2f7">%s</span>`,
 			makeBar(tot, 14, cpuColor(tot)), cpuColor(tot), tot, temp, freq),
 		sepTitle(36, load),
 	}
 	half := (len(cores) + 1) / 2
 	for i := 0; i < half; i++ {
 		u1 := usages[cores[i]]
-		l := fmt.Sprintf(`<span color="#565f89">C%02d</span> %s <span color="%s">%3d%%</span>`, i, makeBar(u1, 7, cpuColor(u1)), cpuColor(u1), u1)
+		l := fmt.Sprintf(`<span color="#565f89">C%02d</span> %s <span color="%s">%02d%%</span>`, i, makeBar(u1, 7, cpuColor(u1)), cpuColor(u1), (u1)%100)
 		if i+half < len(cores) {
 			u2 := usages[cores[i+half]]
-			r := fmt.Sprintf(`<span color="#565f89">C%02d</span> %s <span color="%s">%3d%%</span>`, i+half, makeBar(u2, 7, cpuColor(u2)), cpuColor(u2), u2)
+			r := fmt.Sprintf(`<span color="#565f89">C%02d</span> %s <span color="%s">%02d%%</span>`, i+half, makeBar(u2, 7, cpuColor(u2)), cpuColor(u2), (u2)%100)
 			rows = append(rows, l+` <span color="#414868">│</span> `+r)
 		} else {
 			rows = append(rows, l)
@@ -292,9 +299,8 @@ func runCPU() {
 	} else if tot >= 60 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %3d%%", tot), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf(" %02d%%", tot), "<tt>"+strings.Join(rows, "\n")+"</tt>", (cls)%100)
 }
-
 func fmtBytesShort(b uint64) string {
 	gib := float64(b) / (1024 * 1024 * 1024)
 	if gib >= 1.0 {
@@ -341,11 +347,11 @@ func runMem() {
 		sPct = int(math.Round(float64(sUsed*100) / float64(sTot)))
 	}
 	rows := []string{
-		fmt.Sprintf(`<span color="#7dcfff">%-4s</span> %s <span color="%s">%3d%%</span> <span color="#cfc9c2">%s/%s</span>`,
+		fmt.Sprintf(`<span color="#7dcfff">%-4s</span> %s <span color="%s">%02d%%</span> <span color="#cfc9c2">%s/%s</span>`,
 			"RAM", makeBar(mPct, 12, memColor(mPct)), memColor(mPct), mPct, fmtBytesShort(mUsed), fmtBytesShort(mTot)),
 	}
 	if sTot > 0 {
-		rows = append(rows, fmt.Sprintf(`<span color="#bb9af7">%-4s</span> %s <span color="%s">%3d%%</span> <span color="#cfc9c2">%s/%s</span>`,
+		rows = append(rows, fmt.Sprintf(`<span color="#bb9af7">%-4s</span> %s <span color="%s">%02d%%</span> <span color="#cfc9c2">%s/%s</span>`,
 			"Swap", makeBar(sPct, 12, memColor(sPct)), memColor(sPct), sPct, fmtBytesShort(sUsed), fmtBytesShort(sTot)))
 	}
 	rows = append(rows,
@@ -396,9 +402,8 @@ func runMem() {
 	} else if mPct >= 70 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %3d%%", mPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf(" %02d%%", mPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", (cls)%100)
 }
-
 func batColor(pct int, chg bool) string {
 	if chg {
 		return "#7dcfff"
@@ -492,12 +497,12 @@ func runBat() {
 		tlpMode = "TLP AC"
 	}
 	rows := []string{
-		fmt.Sprintf(`<span color="#7dcfff">BAT</span> %s <span color="%s">%3d%%</span> <span color="#bb9af7">%s</span>`,
+		fmt.Sprintf(`<span color="#7dcfff">BAT</span> %s <span color="%s">%02d%%</span> <span color="#bb9af7">%s</span>`,
 			makeBar(cap, 13, batColor(cap, chg)), batColor(cap, chg), cap, tlpMode),
 		sepTitle(33, tStr),
 		fmt.Sprintf(`<span color="#565f89">%-4s</span> <span color="#e0af68">%-10s</span> <span color="#414868">│</span> <span color="#565f89">Volt</span> <span color="#cfc9c2">%.2f V</span>`,
 			pwrLabel, fmt.Sprintf("%.2f W", watts), float64(vUV)/1e6),
-		fmt.Sprintf(`<span color="#565f89">Cap </span> <span color="#cfc9c2">%-10s</span> <span color="#414868">│</span> <span color="#565f89">Hlth</span> <span color="#9ece6a">%3d%% (%d)</span>`,
+		fmt.Sprintf(`<span color="#565f89">Cap </span> <span color="#cfc9c2">%-10s</span> <span color="#414868">│</span> <span color="#565f89">Hlth</span> <span color="#9ece6a">%02d%% (%d)</span>`,
 			fmt.Sprintf("%.1f/%.1fW", float64(eNow)/1e6, float64(eFull)/1e6), hlth, h),
 	}
 	cls := "normal"
@@ -508,9 +513,8 @@ func runBat() {
 	} else if cap <= 35 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf("%s %3d%%", icon, cap), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf("%s %02d%%", icon, cap), "<tt>"+strings.Join(rows, "\n")+"</tt>", (cls)%100)
 }
-
 func runNet() {
 	rt := runCmd("ip", "-4", "route", "show", "default")
 	iface, gw := "", "none"
@@ -639,14 +643,14 @@ func runAudio() {
 		} else if sVol < 50 {
 			ic = "\uf027"
 		}
-		text, cls = fmt.Sprintf("%s %3d%%", ic, sVol), "normal"
+		text, cls = fmt.Sprintf("%s %02d%%", ic, sVol), "normal"
 		if sVol > 100 {
 			cls = "boost"
 		}
-		sSt = fmt.Sprintf(`<span color="%s">%3d%%</span>`, col, sVol)
+		sSt = fmt.Sprintf(`<span color="%s">%02d%%</span>`, col, (sVol)%100)
 	}
 	mCol := "#9ece6a"
-	mSt := fmt.Sprintf(`<span color="#9ece6a">%3d%%</span>`, mVol)
+	mSt := fmt.Sprintf(`<span color="#9ece6a">%02d%%</span>`, (mVol)%100)
 	if mMute {
 		mCol = "#565f89"
 		mSt = `<span color="#f7768e">Muted</span>`
@@ -661,7 +665,6 @@ func runAudio() {
 	}
 	emit(text, "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
-
 
 func scanDirsBg() {
 	lockFile := "/tmp/waybar_dir_scan.lock"
@@ -806,14 +809,14 @@ func runDisk() {
 		if rTot > 0 {
 			pct = int(math.Round(float64(bytes*100) / float64(rTot)))
 		}
-		return fmt.Sprintf(`<span color="%s">%-5s</span> %s <span color="#cfc9c2">%3d%% %s</span>`,
+		return fmt.Sprintf(`<span color="%s">%-5s</span> %s <span color="#cfc9c2">%02d%% %s</span>`,
 			col, label, makeBar(pct, 11, col), pct, fmtBytesShort(bytes))
 	}
 	gens, _ := filepath.Glob("/nix/var/nix/profiles/system-*-link")
 	rows := []string{
-		fmt.Sprintf(`<span color="#7dcfff">%-5s</span> %s <span color="%s">%3d%%</span> <span color="#cfc9c2">%s/%s</span>`,
+		fmt.Sprintf(`<span color="#7dcfff">%-5s</span> %s <span color="%s">%02d%%</span> <span color="#cfc9c2">%s/%s</span>`,
 			"Root", makeBar(rPct, 11, diskColor(rPct)), diskColor(rPct), rPct, fmtBytesShort(rUsed), fmtBytesShort(rTot)),
-		fmt.Sprintf(`<span color="#bb9af7">%-5s</span> %s <span color="%s">%3d%%</span> <span color="#cfc9c2">%s/%s</span>`,
+		fmt.Sprintf(`<span color="#bb9af7">%-5s</span> %s <span color="%s">%02d%%</span> <span color="#cfc9c2">%s/%s</span>`,
 			"Boot", makeBar(bPct, 11, diskColor(bPct)), diskColor(bPct), bPct, fmtBytesShort(bUsed), fmtBytesShort(bTot)),
 		dirRow("Home", "#7aa2f7", dBytes["Home"]),
 		dirRow("Store", "#e0af68", func() uint64 {
@@ -836,9 +839,8 @@ func runDisk() {
 	} else if rPct >= 75 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %3d%%", rPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf(" %02d%%", rPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", (cls)%100)
 }
-
 
 func runLang() {
 	short, full, comp := "us", "English (US)", "sway"
