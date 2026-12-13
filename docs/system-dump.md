@@ -923,7 +923,9 @@ raw.links
       "thinkpad_acpi.fan_control=1"
       "transparent_hugepage=madvise"
       "mem_sleep_default=deep"
+      "resume_offset=102400"
     ];
+    resumeDevice = "/dev/disk/by-uuid/cf90774a-5548-4198-b227-f1eca96d1d76";
     kernelPackages = pkgs.linuxPackages_latest;
     kernel.sysctl = {
       "vm.swappiness" = 150;
@@ -1328,6 +1330,11 @@ fi
       exec ${pkgs.viddy}/bin/viddy -n 1 ${step}
     '')
   ];
+
+
+  systemd.sleep.settings.Sleep = {
+    HibernateDelaySec = "30m";
+  };
 
   services.logind.settings.Login = {
     HandleLidSwitch = "ignore";
