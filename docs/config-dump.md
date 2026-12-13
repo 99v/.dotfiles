@@ -4697,9 +4697,9 @@ output "eDP-1" {
         "custom/memory",
         "custom/disk",
         "tray",
-        "custom/language",
         "custom/network",
         "custom/notification",
+        "custom/language",
         "custom/battery"
     ],
     "sway/window": {
@@ -5043,9 +5043,8 @@ window#waybar #custom-notification:hover {
 }
 
 window#waybar #custom-cpu,
-window#waybar #custom-mem,
+window#waybar #custom-memory,
 window#waybar #custom-disk,
-window#waybar #custom-bat,
 window#waybar #custom-audio,
 window#waybar #clock {
     font-feature-settings: "tnum";
@@ -5074,11 +5073,9 @@ window#waybar #scratchpad:hover {
 }
 
 window#waybar #custom-audio,
-window#waybar #custom-net,
 window#waybar #custom-cpu,
-window#waybar #custom-mem,
-window#waybar #custom-disk,
-window#waybar #custom-bat {
+window#waybar #custom-memory,
+window#waybar #custom-disk {
     background-color: #24283b;
     padding: 0 8px;
     margin: 2px 0px;
@@ -5086,11 +5083,9 @@ window#waybar #custom-bat {
 }
 
 window#waybar #custom-audio:hover,
-window#waybar #custom-net:hover,
 window#waybar #custom-cpu:hover,
-window#waybar #custom-mem:hover,
-window#waybar #custom-disk:hover,
-window#waybar #custom-bat:hover {
+window#waybar #custom-memory:hover,
+window#waybar #custom-disk:hover {
     background-color: #2f3549;
 }
 

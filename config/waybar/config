@@ -22,9 +22,9 @@
         "custom/memory",
         "custom/disk",
         "tray",
-        "custom/language",
         "custom/network",
         "custom/notification",
+        "custom/language",
         "custom/battery"
     ],
     "sway/window": {
