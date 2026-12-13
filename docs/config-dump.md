@@ -4901,7 +4901,6 @@ window#waybar {
 }
 
 #custom-audio,
-#custom-network,
 #custom-cpu,
 #custom-memory,
 #custom-disk,
@@ -5023,7 +5022,7 @@ window#waybar #custom-rec.recording:hover {
 window#waybar #custom-notification {
     color: #a9b1d6;
     background-color: transparent;
-    padding: 0 2px 0 4px;
+    padding: 0 2px;
     margin: 0;
 }
 
@@ -5097,6 +5096,9 @@ window#waybar #custom-bat:hover {
 
 #custom-battery {
     padding: 0 6px 0 2px;
+}
+#custom-network {
+    padding: 0 2px 0 6px;
 }
 
 ```
