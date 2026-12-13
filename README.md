@@ -85,14 +85,12 @@
 │   │   ├── fat/
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix
+│   │   ├── scripts/
+│   │   │   └── thinkpad-led-daemon.py
+│   │   │   └── watts-step.sh
 │   │   ├── thin/
-│   │   │   └── boot.nix
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix
-│   │   │   ├── scripts/
-│   │   │   │   └── thinkpad-led-daemon.py
-│   │   │   │   └── watts-step.sh
-│   │   │   └── thinkpad.nix
 │   ├── modules/
 │   │   ├── core/
 │   │   │   └── locale.nix
