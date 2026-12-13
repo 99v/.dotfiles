@@ -4694,12 +4694,12 @@ output "eDP-1" {
     ],
     "modules-right": [
         "custom/audio",
-        "custom/network",
         "custom/cpu",
         "custom/memory",
         "custom/disk",
         "custom/battery",
         "tray",
+        "custom/network",
         "custom/notification"
     ],
     "sway/window": {
@@ -4731,7 +4731,7 @@ output "eDP-1" {
         "interval": 1,
         "format": "{:%H:%M:%S}",
         "format-alt": "{:%a %d %b  %H:%M:%S}",
-        "tooltip-format": "<tt><small>{calendar}</small></tt>",
+        "tooltip-format": "<tt>{calendar}</tt>",
         "calendar": {
             "mode": "month",
             "mode-mon-col": 3,
@@ -4742,7 +4742,7 @@ output "eDP-1" {
                 "days": "<span color='#c0caf5'>{}</span>",
                 "weeks": "<span color='#565f89'>W{}</span>",
                 "weekdays": "<span color='#7aa2f7'><b>{}</b></span>",
-                "today": "<span color='#f7768e'><b><u>{}</u></b></span>"
+                "today": "<span color='#f7768e'><b>{}</b></span>"
             }
         },
         "actions": {
