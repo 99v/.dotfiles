@@ -5,7 +5,7 @@
     "spacing": 4,
     "modules-left": [
         "clock",
-        "sway/language",
+        "custom/language",
         "sway/workspaces",
         "niri/workspaces",
         "sway/mode"
@@ -46,11 +46,6 @@
     "tray": {
         "icon-size": 16,
         "spacing": 8
-    },
-    "sway/language": {
-        "format": "{short}",
-        "on-click": "swaymsg input type:keyboard xkb_switch_layout next",
-        "tooltip-format": "Layout: {long}"
     },
     "clock": {
         "interval": 1,
@@ -122,5 +117,12 @@
         "interval": 5,
         "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server'",
         "on-click-right": "kitty --app-id=floating_clip -e sh -c 'systemctl --failed; systemctl --user --failed; read -n 1'"
+    },
+    "custom/language": {
+        "exec": "waybar-widgets lang",
+        "return-type": "json",
+        "interval": 1,
+        "signal": 11,
+        "on-click": "waybar-widgets lang-next"
     }
 }

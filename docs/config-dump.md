@@ -4413,7 +4413,7 @@ binds {
     // a matching layout switch hotkey configured in xkb options above.
     // Having both at once on the same hotkey will break the switching,
     // since it will switch twice upon pressing the hotkey (once by xkb, once by niri).
-    // Mod+Space       { switch-layout "next"; }
+    // Mod+Space       { switch-layout "next"; spawn "pkill" "-RTMIN+11" "-x" ".waybar-wrapped"; }
     // Mod+Shift+Space { switch-layout "prev"; }
 
     Print { screenshot; }
@@ -4638,6 +4638,10 @@ bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle && pkill
 include outputs
 include /etc/sway/config.d/*
 
+# Instant Waybar language indicator refresh
+bindsym --release Alt+Shift_L exec pkill -RTMIN+11 -x .waybar-wrapped
+bindsym --release Shift+Alt_L exec pkill -RTMIN+11 -x .waybar-wrapped
+
 ```
 
 ## `config/sway/outputs`
@@ -4665,7 +4669,7 @@ output "eDP-1" {
     "spacing": 4,
     "modules-left": [
         "clock",
-        "sway/language",
+        "custom/language",
         "sway/workspaces",
         "niri/workspaces",
         "sway/mode"
@@ -4706,11 +4710,6 @@ output "eDP-1" {
     "tray": {
         "icon-size": 16,
         "spacing": 8
-    },
-    "sway/language": {
-        "format": "{short}",
-        "on-click": "swaymsg input type:keyboard xkb_switch_layout next",
-        "tooltip-format": "Layout: {long}"
     },
     "clock": {
         "interval": 1,
@@ -4782,6 +4781,13 @@ output "eDP-1" {
         "interval": 5,
         "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server'",
         "on-click-right": "kitty --app-id=floating_clip -e sh -c 'systemctl --failed; systemctl --user --failed; read -n 1'"
+    },
+    "custom/language": {
+        "exec": "waybar-widgets lang",
+        "return-type": "json",
+        "interval": 1,
+        "signal": 11,
+        "on-click": "waybar-widgets lang-next"
     }
 }
 
@@ -4889,17 +4895,26 @@ tooltip label {
 #custom-disk.critical { color: #f7768e; }
 #custom-sys.critical { color: #f7768e; }
 
-#language {
+window#waybar #custom-language {
     color: #bb9af7;
     font-weight: bold;
     padding: 0 8px;
-    margin: 2px 2px;
-    background-color: rgba(187, 154, 247, 0.12);
+    margin: 2px 3px;
+    background-color: rgba(187, 154, 247, 0.16);
     border-radius: 4px;
 }
 
-#language:hover {
-    background-color: rgba(187, 154, 247, 0.25);
+window#waybar #custom-language:hover {
+    background-color: rgba(187, 154, 247, 0.28);
+}
+
+window#waybar #custom-language.ru {
+    color: #f7768e;
+    background-color: rgba(247, 118, 142, 0.18);
+}
+
+window#waybar #custom-language.ru:hover {
+    background-color: rgba(247, 118, 142, 0.30);
 }
 
 ```

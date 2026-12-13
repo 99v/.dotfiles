@@ -838,6 +838,57 @@ func runDisk() {
 }
 
 
+func runLang() {
+	short, full, comp := "us", "English (US)", "sway"
+	if os.Getenv("NIRI_SOCKET") != "" {
+		comp = "niri"
+		out := runCmd("niri", "msg", "-j", "keyboard-layouts")
+		var res struct {
+			Names      []string `json:"names"`
+			CurrentIdx int      `json:"current_idx"`
+		}
+		if json.Unmarshal([]byte(out), &res) == nil && res.CurrentIdx >= 0 && res.CurrentIdx < len(res.Names) {
+			full = res.Names[res.CurrentIdx]
+		}
+	} else {
+		out := runCmd("swaymsg", "-t", "get_inputs", "-r")
+		var inputs []struct {
+			Type            string `json:"type"`
+			XkbActiveLayout string `json:"xkb_active_layout_name"`
+		}
+		if json.Unmarshal([]byte(out), &inputs) == nil {
+			for _, in := range inputs {
+				if in.Type == "keyboard" && in.XkbActiveLayout != "" {
+					full = in.XkbActiveLayout
+					break
+				}
+			}
+		}
+	}
+	low := strings.ToLower(full)
+	if strings.Contains(low, "russian") || strings.Contains(low, "рус") {
+		short = "ru"
+	} else if len(low) >= 2 {
+		short = low[:2]
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetEscapeHTML(false)
+	_ = enc.Encode(Out{
+		Text:    short,
+		Tooltip: fmt.Sprintf("<b>Layout (%s):</b> %s\n<i>Click to switch</i>", comp, html.EscapeString(full)),
+		Class:   short,
+	})
+}
+
+func toggleLang() {
+	if os.Getenv("NIRI_SOCKET") != "" {
+		_ = exec.Command("niri", "msg", "action", "switch-layout", "next").Run()
+	} else {
+		_ = exec.Command("swaymsg", "input", "type:keyboard", "xkb_switch_layout", "next").Run()
+	}
+	_ = exec.Command("pkill", "-RTMIN+11", "-x", ".waybar-wrapped").Run()
+}
+
 func runSys() {
 	// 1. Статус и память локальной LLM (llama-server)
 	llmState := `<span color="#565f89">Off</span>`
@@ -946,5 +997,9 @@ func main() {
 		scanDirsBg()
 	case "sys":
 		runSys()
+	case "lang":
+		runLang()
+	case "lang-next":
+		toggleLang()
 	}
 }

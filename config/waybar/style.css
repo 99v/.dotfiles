@@ -98,15 +98,24 @@ tooltip label {
 #custom-disk.critical { color: #f7768e; }
 #custom-sys.critical { color: #f7768e; }
 
-#language {
+window#waybar #custom-language {
     color: #bb9af7;
     font-weight: bold;
     padding: 0 8px;
-    margin: 2px 2px;
-    background-color: rgba(187, 154, 247, 0.12);
+    margin: 2px 3px;
+    background-color: rgba(187, 154, 247, 0.16);
     border-radius: 4px;
 }
 
-#language:hover {
-    background-color: rgba(187, 154, 247, 0.25);
+window#waybar #custom-language:hover {
+    background-color: rgba(187, 154, 247, 0.28);
+}
+
+window#waybar #custom-language.ru {
+    color: #f7768e;
+    background-color: rgba(247, 118, 142, 0.18);
+}
+
+window#waybar #custom-language.ru:hover {
+    background-color: rgba(247, 118, 142, 0.30);
 }
