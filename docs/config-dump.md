@@ -4680,6 +4680,7 @@ output "eDP-1" {
     "spacing": 4,
     "modules-left": [
         "custom/sys",
+        "custom/build",
         "custom/rec",
         "clock",
         "custom/language",
@@ -4831,6 +4832,11 @@ output "eDP-1" {
         "on-click-right": "swaync-client -d -sw",
         "on-click-middle": "swaync-client -C",
         "escape": true
+    },
+    "custom/build": {
+        "exec": "waybar-widgets build",
+        "return-type": "json",
+        "interval": 1
     }
 }
 
@@ -5033,6 +5039,15 @@ window#waybar #custom-bat,
 window#waybar #custom-audio,
 window#waybar #clock {
     font-feature-settings: "tnum";
+}
+
+window#waybar #custom-build.building {
+    color: #e0af68;
+    font-weight: bold;
+    padding: 0 8px;
+    margin: 2px 0px;
+    background-color: rgba(224, 175, 104, 0.16);
+    border-radius: 4px;
 }
 
 ```

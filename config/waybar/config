@@ -5,6 +5,7 @@
     "spacing": 4,
     "modules-left": [
         "custom/sys",
+        "custom/build",
         "custom/rec",
         "clock",
         "custom/language",
@@ -156,5 +157,10 @@
         "on-click-right": "swaync-client -d -sw",
         "on-click-middle": "swaync-client -C",
         "escape": true
+    },
+    "custom/build": {
+        "exec": "waybar-widgets build",
+        "return-type": "json",
+        "interval": 1
     }
 }
