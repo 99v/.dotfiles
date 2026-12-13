@@ -2044,7 +2044,7 @@ func runCPU() {
 	} else if tot >= 60 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %d%%", tot), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf(" %3d%%", tot), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 
 func fmtBytesShort(b uint64) string {
@@ -2148,7 +2148,7 @@ func runMem() {
 	} else if mPct >= 70 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %d%%", mPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf(" %3d%%", mPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 
 func batColor(pct int, chg bool) string {
@@ -2249,7 +2249,7 @@ func runBat() {
 		sepTitle(33, tStr),
 		fmt.Sprintf(`<span color="#565f89">%-4s</span> <span color="#e0af68">%-10s</span> <span color="#414868">│</span> <span color="#565f89">Volt</span> <span color="#cfc9c2">%.2f V</span>`,
 			pwrLabel, fmt.Sprintf("%.2f W", watts), float64(vUV)/1e6),
-		fmt.Sprintf(`<span color="#565f89">Cap </span> <span color="#cfc9c2">%-10s</span> <span color="#414868">│</span> <span color="#565f89">Hlth</span> <span color="#9ece6a">%d%% (%d)</span>`,
+		fmt.Sprintf(`<span color="#565f89">Cap </span> <span color="#cfc9c2">%-10s</span> <span color="#414868">│</span> <span color="#565f89">Hlth</span> <span color="#9ece6a">%3d%% (%d)</span>`,
 			fmt.Sprintf("%.1f/%.1fW", float64(eNow)/1e6, float64(eFull)/1e6), hlth, h),
 	}
 	cls := "normal"
@@ -2260,7 +2260,7 @@ func runBat() {
 	} else if cap <= 35 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf("%s %d%%", icon, cap), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf("%s %3d%%", icon, cap), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 
 func runNet() {
@@ -2391,7 +2391,7 @@ func runAudio() {
 		} else if sVol < 50 {
 			ic = "\uf027"
 		}
-		text, cls = fmt.Sprintf("%s %d%%", ic, sVol), "normal"
+		text, cls = fmt.Sprintf("%s %3d%%", ic, sVol), "normal"
 		if sVol > 100 {
 			cls = "boost"
 		}
@@ -2588,7 +2588,7 @@ func runDisk() {
 	} else if rPct >= 75 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %d%%", rPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf(" %3d%%", rPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 
 

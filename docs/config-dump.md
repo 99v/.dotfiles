@@ -5026,6 +5026,15 @@ window#waybar #custom-notification:hover {
     color: #bb9af7;
 }
 
+window#waybar #custom-cpu,
+window#waybar #custom-mem,
+window#waybar #custom-disk,
+window#waybar #custom-bat,
+window#waybar #custom-audio,
+window#waybar #clock {
+    font-feature-settings: "tnum";
+}
+
 ```
 
 ## `config/yazi/keymap.toml`
