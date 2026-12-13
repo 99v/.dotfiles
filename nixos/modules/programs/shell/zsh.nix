@@ -31,7 +31,7 @@
       gd = "git diff";
       gp = "git push";
       gl = "git log --oneline --graph --decorate -n 15";
-      nrs = "nh os switch -H thinkpad";
+      nrs = "sudo -v && nh os switch -H thinkpad";
       nrb = "nh os build -H thinkpad";
       ssh = "TERM=xterm-256color ssh";
     };
