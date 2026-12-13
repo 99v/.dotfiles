@@ -873,7 +873,7 @@ func runLang() {
 	}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetEscapeHTML(false)
-	_ = enc.Encode(Out{
+	_ = enc.Encode(Output{
 		Text:    short,
 		Tooltip: fmt.Sprintf("<b>Layout (%s):</b> %s\n<i>Click to switch</i>", comp, html.EscapeString(full)),
 		Class:   short,
