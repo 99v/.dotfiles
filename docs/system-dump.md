@@ -2051,7 +2051,7 @@ func runCPU() {
 	} else if tot >= 60 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %02d%%", tot), "<tt>"+strings.Join(rows, "\n")+"</tt>", (cls)%100)
+	emit(fmt.Sprintf(" %02d%%", tot%100), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 func fmtBytesShort(b uint64) string {
 	gib := float64(b) / (1024 * 1024 * 1024)
@@ -2154,7 +2154,7 @@ func runMem() {
 	} else if mPct >= 70 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %02d%%", mPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", (cls)%100)
+	emit(fmt.Sprintf(" %02d%%", mPct%100), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 func batColor(pct int, chg bool) string {
 	if chg {
@@ -2265,7 +2265,7 @@ func runBat() {
 	} else if cap <= 35 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf("%s %02d%%", icon, cap), "<tt>"+strings.Join(rows, "\n")+"</tt>", (cls)%100)
+	emit(fmt.Sprintf("%s %02d%%", icon, cap%100), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 func runNet() {
 	rt := runCmd("ip", "-4", "route", "show", "default")
@@ -2591,7 +2591,7 @@ func runDisk() {
 	} else if rPct >= 75 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %02d%%", rPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", (cls)%100)
+	emit(fmt.Sprintf(" %02d%%", rPct%100), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 
 func runLang() {
