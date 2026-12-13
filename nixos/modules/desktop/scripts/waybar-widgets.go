@@ -618,24 +618,33 @@ func runAudio() {
 
 func scanDirsBg() {
 	lockFile := "/tmp/waybar_dir_scan.lock"
-	if st, err := os.Stat(lockFile); err == nil && time.Since(st.ModTime()) < 2*time.Minute {
+	if st, err := os.Stat(lockFile); err == nil && time.Since(st.ModTime()) < 15*time.Minute {
 		return
 	}
 	_ = os.WriteFile(lockFile, []byte("1"), 0644)
 	defer os.Remove(lockFile)
 
+	type cacheData struct {
+		Ts    int64             `json:"ts"`
+		Bytes map[string]uint64 `json:"bytes"`
+	}
+	saveCache := func(m map[string]uint64) {
+		if b, err := json.Marshal(cacheData{Ts: time.Now().Unix(), Bytes: m}); err == nil {
+			_ = os.WriteFile("/tmp/waybar_dir_bytes.json.tmp", b, 0644)
+			_ = os.Rename("/tmp/waybar_dir_bytes.json.tmp", "/tmp/waybar_dir_bytes.json")
+		}
+	}
+	saveCache(map[string]uint64{})
+
 	homeDir, _ := os.UserHomeDir()
 	dirs := map[string][]string{
-		"Home":  {"-sxb", "--exclude=.cache", homeDir},
-		"Store": {"-sxb", "/nix/store"},
-		"Cache": {"-sxb", filepath.Join(homeDir, ".cache")},
+		"Home":  {"-n", "19", "ionice", "-c", "3", "du", "-sxb", "--exclude=.cache", homeDir},
+		"Cache": {"-n", "19", "ionice", "-c", "3", "du", "-sxb", filepath.Join(homeDir, ".cache")},
 	}
 	res := map[string]uint64{}
 	for k, args := range dirs {
-		cmd := exec.Command("du", args...)
-		out, _ := cmd.Output()
-		lines := strings.Split(strings.TrimSpace(string(out)), "
-")
+		out, _ := exec.Command("nice", args...).Output()
+		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 		if len(lines) > 0 {
 			if f := strings.Fields(lines[len(lines)-1]); len(f) >= 1 {
 				if sz, err := strconv.ParseUint(f[0], 10, 64); err == nil {
@@ -644,14 +653,7 @@ func scanDirsBg() {
 			}
 		}
 	}
-	type cacheData struct {
-		Ts    int64             `json:"ts"`
-		Bytes map[string]uint64 `json:"bytes"`
-	}
-	if b, err := json.Marshal(cacheData{Ts: time.Now().Unix(), Bytes: res}); err == nil {
-		_ = os.WriteFile("/tmp/waybar_dir_bytes.json.tmp", b, 0644)
-		_ = os.Rename("/tmp/waybar_dir_bytes.json.tmp", "/tmp/waybar_dir_bytes.json")
-	}
+	saveCache(res)
 }
 
 func dirBytesCached() map[string]uint64 {
@@ -667,7 +669,7 @@ func dirBytesCached() map[string]uint64 {
 	if c.Bytes == nil {
 		c.Bytes = map[string]uint64{}
 	}
-	if time.Now().Unix()-c.Ts >= 120 || len(c.Bytes) < 3 {
+	if time.Now().Unix()-c.Ts >= 900 {
 		if exe, err := os.Executable(); err == nil {
 			_ = exec.Command(exe, "disk-scan").Start()
 		}
@@ -767,7 +769,13 @@ func runDisk() {
 		fmt.Sprintf(`<span color="#bb9af7">%-5s</span> %s <span color="%s">%3d%%</span> <span color="#cfc9c2">%s/%s</span>`,
 			"Boot", makeBar(bPct, 11, diskColor(bPct)), diskColor(bPct), bPct, fmtBytesShort(bUsed), fmtBytesShort(bTot)),
 		dirRow("Home", "#7aa2f7", dBytes["Home"]),
-		dirRow("Store", "#e0af68", dBytes["Store"]),
+		dirRow("Store", "#e0af68", func() uint64 {
+			h, c := dBytes["Home"], dBytes["Cache"]
+			if (h > 0 || c > 0) && rUsed > h+c {
+				return rUsed - h - c
+			}
+			return 0
+		}()),
 		dirRow("Cache", "#9ece6a", dBytes["Cache"]),
 		sep(35),
 		fmt.Sprintf(`<span color="#565f89">Read </span> <span color="#9ece6a">%-9s</span> <span color="#414868">│</span> <span color="#565f89">Temp</span> <span color="#bb9af7">%s</span>`,
@@ -827,9 +835,25 @@ func runSys() {
 		}
 	}
 
-	sysFailed := len(strings.Fields(runCmd("systemctl", "--failed", "--no-legend", "--plain"))) / 5
-	usrFailed := len(strings.Fields(runCmd("systemctl", "--user", "--failed", "--no-legend", "--plain"))) / 5
-	totalFailed := sysFailed + usrFailed
+	totalFailed := 0
+	uFile := "/tmp/waybar_sys_units.json"
+	var uCache struct {
+		Ts int64 `json:"ts"`
+		N  int   `json:"n"`
+	}
+	if b, err := os.ReadFile(uFile); err == nil {
+		_ = json.Unmarshal(b, &uCache)
+	}
+	if time.Now().Unix()-uCache.Ts >= 10 {
+		sysF := len(strings.Fields(runCmd("systemctl", "--failed", "--no-legend", "--plain"))) / 5
+		usrF := len(strings.Fields(runCmd("systemctl", "--user", "--failed", "--no-legend", "--plain"))) / 5
+		uCache.Ts = time.Now().Unix()
+		uCache.N = sysF + usrF
+		if b, err := json.Marshal(uCache); err == nil {
+			_ = os.WriteFile(uFile, b, 0644)
+		}
+	}
+	totalFailed = uCache.N
 
 	unitCol, unitStr := "#9ece6a", "0 failed"
 	if totalFailed > 0 {

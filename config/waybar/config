@@ -107,13 +107,13 @@
     "custom/disk": {
         "exec": "waybar-widgets disk",
         "return-type": "json",
-        "interval": 2,
+        "interval": 5,
         "on-click": "kitty --app-id=floating_clip -e ncdu /"
     },
     "custom/sys": {
         "exec": "waybar-widgets sys",
         "return-type": "json",
-        "interval": 2,
+        "interval": 5,
         "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server'",
         "on-click-right": "kitty --app-id=floating_clip -e sh -c 'systemctl --failed; systemctl --user --failed; read -n 1'"
     }
