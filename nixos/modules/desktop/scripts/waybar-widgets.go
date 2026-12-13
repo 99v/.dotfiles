@@ -480,12 +480,12 @@ func runBat() {
 		}
 	}
 	chg := st == "Charging"
-	icons := []string{"", "", "", "", ""}
+	icons := []string{"󰁺", "󰁼", "󰁾", "󰂀", "󰁹"}
 	icon := icons[min(4, cap/20)]
 	if chg {
-		icon = ""
+		icon = "󰂄"
 	} else if st == "Full" || st == "Not charging" {
-		icon = ""
+		icon = "󰚥"
 	}
 	h, _ := readInt64(b + "/cycle_count")
 	hlth := 0
