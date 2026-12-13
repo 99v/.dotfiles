@@ -771,8 +771,8 @@ Summarize the provided text, logs, or command output using clear technical bulle
 - [ ] **Аудит и чистка дублей в `packages/`:** оставить по 1–2 проверенных инструмента в каждой категории (`cli.nix`, `gui.nix`, `fonts.nix`) вместо 3–4 дублирующих терминалов, просмотрщиков и буферов обмена.
 
 ## 7. Оптимизация ресурсов и демонов (On-Demand)
-- [ ] **Ручной запуск `llama-server` (`nixos/modules/programs/ai.nix`):** убрать `wantedBy = [ "default.target" ]`, чтобы не держать ~2.2 ГБ RAM на старте сессии; запускать по `ai-on` или клику по `custom/sys` в Waybar.
-- [ ] **Отключение автозапуска `gns3-server` (`nixos/modules/programs/net-lab.nix`):** перевести `gns3-server` в ручной режим (`wantedBy = lib.mkForce [ ]`), чтобы фоновый сервер лаб стартовал только при запуске `gns3`.
+- [x] **Ручной запуск `llama-server` (`nixos/modules/programs/ai.nix`):** убрать `wantedBy = [ "default.target" ]`, чтобы не держать ~2.2 ГБ RAM на старте сессии; запускать по `ai-on` или клику по `custom/sys` в Waybar.
+- [x] **Отключение автозапуска `gns3-server` (`nixos/modules/programs/net-lab.nix`):** перевести `gns3-server` в ручной режим (`wantedBy = lib.mkForce [ ]`), чтобы фоновый сервер лаб стартовал только при запуске `gns3`.
 - [x] **Отказ от внешнего `ps` в `waybar-widgets.go`:** заменить ежесекундный спавн `ps` в `runCPU()` и `runMem()` на прямое чтение `/proc/[pid]/stat` и `/proc/[pid]/statm`.
 
 ## 8. Рефакторинг пользовательских конфигов (`config/`) и синхронизация
@@ -3020,7 +3020,6 @@ in
 
     systemd.user.services.llama-server = {
       description = "Local llama.cpp server";
-      wantedBy = [ "default.target" ];
       serviceConfig = {
         ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -t 4 -c 4096 --jinja";
         Restart = "on-failure";
@@ -3030,6 +3029,16 @@ in
 
     programs.zsh.interactiveShellInit = ''
       # Local AI helpers (llama-server :${toString cfg.port})
+      _ai_ensure_running() {
+        if ! systemctl --user is-active -q llama-server; then
+          systemctl --user start llama-server
+          for _ in {1..150}; do
+            curl -sf "${baseUrl}/health" >/dev/null 2>&1 && return 0
+            sleep 0.1
+          done
+        fi
+      }
+
       _ai_query() {
         local sys_prompt="$1"
         local user_content="$2"
@@ -3040,6 +3049,7 @@ in
           user_content="''${user_content:0:$max_chars}"
         fi
         [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
+        _ai_ensure_running
         trap 'pkill -USR1 -f thinkpad-led-daemon 2>/dev/null; trap - INT; return 130' INT
         jq -n --arg sys "$sys_prompt" --arg usr "$user_content" --argjson t "$temp" \
           '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: $t, max_tokens: 1024, repeat_penalty: 1.15, frequency_penalty: 0.3, stream: true}' |
@@ -3137,6 +3147,7 @@ in
         BUFFER="# ''${phrases[$((RANDOM % ''${#phrases[@]} + 1))]}"
         zle -R
         [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
+        _ai_ensure_running
         local cmd=$(jq -n --arg content "$prompt" '{messages: [{role: "system", content: "Return ONLY a single valid Linux Zsh command. No markdown code blocks, no backticks, no explanations."}, {role: "user", content: $content}], temperature: 0.1}' |
           curl -s "${baseUrl}/v1/chat/completions" -H "Content-Type: application/json" -d @- |
           jq -r '.choices[0].message.content // empty | gsub("`"; "")' |
@@ -3213,7 +3224,7 @@ in
         {
           event = "User";
           pattern = "CodeCompanionRequestStarted";
-          command = "silent !sh -c '[ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led'";
+          command = "silent !sh -c '[ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led; systemctl --user is-active -q llama-server || (systemctl --user start llama-server && for i in $(seq 1 150); do curl -sf ${baseUrl}/health >/dev/null 2>&1 && break; sleep 0.1; done)'";
         }
         {
           event = "User";
@@ -3354,6 +3365,18 @@ in
       vpcs.enable = true;
     };
 
+    systemd.services.gns3-server.wantedBy = lib.mkForce [ ];
+
+    security.polkit.extraConfig = ''
+      polkit.addRule(function(action, subject) {
+        if (action.id == "org.freedesktop.systemd1.manage-units" &&
+            action.lookup("unit") == "gns3-server.service" &&
+            subject.isInGroup("gns3")) {
+          return polkit.Result.YES;
+        }
+      });
+    '';
+
     systemd.services.gns3-server.path = with pkgs; [
       dynamips
       vpcs
@@ -3372,6 +3395,10 @@ in
     ];
 
     environment.systemPackages = with pkgs; [
+      (lib.hiPrio (pkgs.writeShellScriptBin "gns3" ''
+        systemctl is-active -q gns3-server.service || systemctl start gns3-server.service
+        exec ${pkgs.gns3-gui}/bin/gns3 "$@"
+      ''))
       gns3-gui
       vpcs
       dynamips

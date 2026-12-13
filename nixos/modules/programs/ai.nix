@@ -26,7 +26,6 @@ in
 
     systemd.user.services.llama-server = {
       description = "Local llama.cpp server";
-      wantedBy = [ "default.target" ];
       serviceConfig = {
         ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -t 4 -c 4096 --jinja";
         Restart = "on-failure";
@@ -36,6 +35,16 @@ in
 
     programs.zsh.interactiveShellInit = ''
       # Local AI helpers (llama-server :${toString cfg.port})
+      _ai_ensure_running() {
+        if ! systemctl --user is-active -q llama-server; then
+          systemctl --user start llama-server
+          for _ in {1..150}; do
+            curl -sf "${baseUrl}/health" >/dev/null 2>&1 && return 0
+            sleep 0.1
+          done
+        fi
+      }
+
       _ai_query() {
         local sys_prompt="$1"
         local user_content="$2"
@@ -46,6 +55,7 @@ in
           user_content="''${user_content:0:$max_chars}"
         fi
         [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
+        _ai_ensure_running
         trap 'pkill -USR1 -f thinkpad-led-daemon 2>/dev/null; trap - INT; return 130' INT
         jq -n --arg sys "$sys_prompt" --arg usr "$user_content" --argjson t "$temp" \
           '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: $t, max_tokens: 1024, repeat_penalty: 1.15, frequency_penalty: 0.3, stream: true}' |
@@ -143,6 +153,7 @@ in
         BUFFER="# ''${phrases[$((RANDOM % ''${#phrases[@]} + 1))]}"
         zle -R
         [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
+        _ai_ensure_running
         local cmd=$(jq -n --arg content "$prompt" '{messages: [{role: "system", content: "Return ONLY a single valid Linux Zsh command. No markdown code blocks, no backticks, no explanations."}, {role: "user", content: $content}], temperature: 0.1}' |
           curl -s "${baseUrl}/v1/chat/completions" -H "Content-Type: application/json" -d @- |
           jq -r '.choices[0].message.content // empty | gsub("`"; "")' |
@@ -219,7 +230,7 @@ in
         {
           event = "User";
           pattern = "CodeCompanionRequestStarted";
-          command = "silent !sh -c '[ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led'";
+          command = "silent !sh -c '[ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led; systemctl --user is-active -q llama-server || (systemctl --user start llama-server && for i in $(seq 1 150); do curl -sf ${baseUrl}/health >/dev/null 2>&1 && break; sleep 0.1; done)'";
         }
         {
           event = "User";
