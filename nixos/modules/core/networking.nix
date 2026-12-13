@@ -4,7 +4,7 @@
   systemd.network.wait-online.enable = false;
 
   networking = {
-    hostName = lib.mkDefault "x390";
+    hostName = lib.mkDefault "thin";
     useNetworkd = true;
     dhcpcd.enable = false;
     firewall = {

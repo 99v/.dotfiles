@@ -82,10 +82,10 @@
 │   └── flake.nix
 │   ├── hosts/
 │   │   └── common-laptop.nix
-│   │   ├── p14s/
+│   │   ├── fat/
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix
-│   │   ├── x390/
+│   │   ├── thin/
 │   │   │   └── boot.nix
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix

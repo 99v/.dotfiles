@@ -7,7 +7,7 @@
     ../../modules
   ];
 
-  networking.hostName = "p14s";
+  networking.hostName = "fat";
 
   boot.kernelParams = [
     "amd_pstate=active"

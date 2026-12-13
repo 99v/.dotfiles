@@ -1,7 +1,7 @@
 { ... }:
 
 {
-  networking.hostName = "x390";
+  networking.hostName = "thin";
 
   imports = [
     ./hardware.nix
