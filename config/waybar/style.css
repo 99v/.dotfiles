@@ -25,10 +25,16 @@ window#waybar {
 }
 
 #mode {
-    background-color: #ff7ffe;
-    color: #1a1b26;
+    background-color: rgba(224, 175, 104, 0.16);
+    color: #e0af68;
     font-weight: bold;
     padding: 0 8px;
+    margin: 2px 0px;
+    border-radius: 4px;
+}
+
+#mode:hover {
+    background-color: rgba(224, 175, 104, 0.28);
 }
 
 #window {
@@ -63,7 +69,8 @@ window#waybar {
     color: #aa9af7;
     background-color: #24283b;
     padding: 0 8px;
-    margin-left: 4px;
+    margin: 2px 0px 2px 4px;
+    border-radius: 4px;
 }
 
 tooltip {
@@ -102,7 +109,7 @@ window#waybar #custom-language {
     color: #bb9af7;
     font-weight: bold;
     padding: 0 8px;
-    margin: 2px 3px;
+    margin: 2px 0px;
     background-color: rgba(187, 154, 247, 0.16);
     border-radius: 4px;
 }

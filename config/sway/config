@@ -66,13 +66,13 @@ mode "passthrough" {
 }
 bindsym $mod+p mode "passthrough"
 
-mode "open youtube app mode: [n]ormal / [i]ncognito ?" {
+mode "yt: [n]ormal / [i]ncognito" {
     bindsym --to-code i exec google-chrome --incognito --app=https://youtube.com, mode "default"
     bindsym --to-code n exec google-chrome --user-data-dir="$HOME/.chrome-yt-profile" --app=https://youtube.com, mode "default"
     bindsym Return mode "default"
     bindsym Escape mode "default"
 }
-bindsym --to-code $mod+o mode "open youtube app mode: [n]ormal / [i]ncognito ?"
+bindsym --to-code $mod+o mode "yt: [n]ormal / [i]ncognito"
 
 mode "resize" {
     bindsym --to-code $left resize shrink width 10px

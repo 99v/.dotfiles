@@ -4084,7 +4084,7 @@ layout {
 // See the binds section below for more spawn examples.
 
 // This line starts waybar, a commonly used bar for Wayland compositors.
-spawn-at-startup "waybar"
+spawn-at-startup "sh" "-c" "sed 's/sway\/workspaces/niri\/workspaces/g' ~/.config/waybar/config > /tmp/waybar-niri.json && waybar -c /tmp/waybar-niri.json"
 
 // To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
 // spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
@@ -4519,13 +4519,13 @@ mode "passthrough" {
 }
 bindsym $mod+p mode "passthrough"
 
-mode "open youtube app mode: [n]ormal / [i]ncognito ?" {
+mode "yt: [n]ormal / [i]ncognito" {
     bindsym --to-code i exec google-chrome --incognito --app=https://youtube.com, mode "default"
     bindsym --to-code n exec google-chrome --user-data-dir="$HOME/.chrome-yt-profile" --app=https://youtube.com, mode "default"
     bindsym Return mode "default"
     bindsym Escape mode "default"
 }
-bindsym --to-code $mod+o mode "open youtube app mode: [n]ormal / [i]ncognito ?"
+bindsym --to-code $mod+o mode "yt: [n]ormal / [i]ncognito"
 
 mode "resize" {
     bindsym --to-code $left resize shrink width 10px
@@ -4671,7 +4671,6 @@ output "eDP-1" {
         "clock",
         "custom/language",
         "sway/workspaces",
-        "niri/workspaces",
         "sway/mode"
     ],
     "modules-center": [
@@ -4705,7 +4704,8 @@ output "eDP-1" {
     },
     "sway/mode": {
         "format": "{}",
-        "tooltip": false
+        "tooltip": false,
+        "on-click": "swaymsg mode \"default\""
     },
     "tray": {
         "icon-size": 16,
@@ -4822,10 +4822,16 @@ window#waybar {
 }
 
 #mode {
-    background-color: #ff7ffe;
-    color: #1a1b26;
+    background-color: rgba(224, 175, 104, 0.16);
+    color: #e0af68;
     font-weight: bold;
     padding: 0 8px;
+    margin: 2px 0px;
+    border-radius: 4px;
+}
+
+#mode:hover {
+    background-color: rgba(224, 175, 104, 0.28);
 }
 
 #window {
@@ -4860,7 +4866,8 @@ window#waybar {
     color: #aa9af7;
     background-color: #24283b;
     padding: 0 8px;
-    margin-left: 4px;
+    margin: 2px 0px 2px 4px;
+    border-radius: 4px;
 }
 
 tooltip {
@@ -4899,7 +4906,7 @@ window#waybar #custom-language {
     color: #bb9af7;
     font-weight: bold;
     padding: 0 8px;
-    margin: 2px 3px;
+    margin: 2px 0px;
     background-color: rgba(187, 154, 247, 0.16);
     border-radius: 4px;
 }

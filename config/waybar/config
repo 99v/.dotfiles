@@ -7,7 +7,6 @@
         "clock",
         "custom/language",
         "sway/workspaces",
-        "niri/workspaces",
         "sway/mode"
     ],
     "modules-center": [
@@ -41,7 +40,8 @@
     },
     "sway/mode": {
         "format": "{}",
-        "tooltip": false
+        "tooltip": false,
+        "on-click": "swaymsg mode \"default\""
     },
     "tray": {
         "icon-size": 16,
