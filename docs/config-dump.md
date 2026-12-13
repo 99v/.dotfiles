@@ -4906,7 +4906,7 @@ window#waybar {
 #custom-disk,
 #custom-sys,
 #tray {
-    padding: 0 6px;
+    padding: 0 0 0 4px;
 }
 
 #custom-audio.muted {
