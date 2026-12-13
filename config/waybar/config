@@ -8,7 +8,6 @@
         "custom/build",
         "custom/rec",
         "clock",
-        "custom/language",
         "sway/scratchpad",
         "sway/workspaces",
         "sway/mode"
@@ -22,10 +21,11 @@
         "custom/cpu",
         "custom/memory",
         "custom/disk",
-        "custom/battery",
         "tray",
+        "custom/language",
         "custom/network",
-        "custom/notification"
+        "custom/notification",
+        "custom/battery"
     ],
     "sway/window": {
         "max-length": 80,

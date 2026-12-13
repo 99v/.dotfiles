@@ -4683,7 +4683,6 @@ output "eDP-1" {
         "custom/build",
         "custom/rec",
         "clock",
-        "custom/language",
         "sway/scratchpad",
         "sway/workspaces",
         "sway/mode"
@@ -4697,10 +4696,11 @@ output "eDP-1" {
         "custom/cpu",
         "custom/memory",
         "custom/disk",
-        "custom/battery",
         "tray",
+        "custom/language",
         "custom/network",
-        "custom/notification"
+        "custom/notification",
+        "custom/battery"
     ],
     "sway/window": {
         "max-length": 80,
@@ -4859,7 +4859,7 @@ output "eDP-1" {
 ```text
 * {
     font-family: "Intel One Mono Light", "Symbols Nerd Font Mono", monospace;
-    font-size: 14px;
+    font-size: 16px;
     border: none;
     border-radius: 0px;
     margin: 0px;
@@ -4897,7 +4897,6 @@ window#waybar {
 }
 
 #window {
-    font-weight: bold;
     color: #7aa2f7;
 }
 
