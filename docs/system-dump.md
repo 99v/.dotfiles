@@ -4228,7 +4228,7 @@ in
       username = {
         style_user = "white bold";
         style_root = "red bold";
-        format = "[$user ]($style)";
+        format = "[$user]($style)";
         disabled = false;
         show_always = false;
       };
