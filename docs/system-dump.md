@@ -4578,9 +4578,19 @@ in
 ```text
 # NixOS Dotfiles (ThinkPad)
 
+## Хосты
+
+| Хост | Модель |
+| :--- | :--- |
+| **`thin`** | ThinkPad X390 |
+| **`fat`** | ThinkPad P14s Gen 5 (AMD) |
+
 ## Архитектура репозитория
 
 <!-- AUTO:TREE -->
+<details>
+<summary><b>Полное дерево файлов репозитория (нажмите, чтобы развернуть)</b></summary>
+
 ```text
 .dotfiles/
 └── .gitignore
@@ -4707,6 +4717,8 @@ in
 │   └── pre-commit
 │   └── sync-docs.py
 ```
+
+</details>
 <!-- /AUTO:TREE -->
 
 ## Команды управления (`nh` / `nix`)
@@ -4715,19 +4727,19 @@ in
 
 ```bash
 # Применить конфигурацию системы
-nh os switch -H thinkpad
+nh os switch -H $(hostname)
 
 # Собрать конфигурацию без активации (тестовая сборка)
-nh os build -H thinkpad
+nh os build -H $(hostname)
 
 # Обновить все входы flake.lock и пересобрать систему
-nh os switch --update -H thinkpad
+nh os switch --update -H $(hostname)
 
 # Обновить только один конкретный input в flake.lock (например, nixpkgs или nixvim)
 nix flake update nixpkgs --flake ~/.dotfiles/nixos
 
 # Развёртывание на чистой системе (без установленного nh)
-sudo nixos-rebuild switch --flake ~/.dotfiles/nixos#thinkpad
+sudo nixos-rebuild switch --flake ~/.dotfiles/nixos#fat  # или #thin
 
 # Проверить синтаксис и оценку флейка без сборки
 nix flake check ~/.dotfiles/nixos --no-build
@@ -4848,7 +4860,12 @@ for f in files:
     indent = "│   " * (len(parts) - 1)
     tree_lines.append(f"{indent}└── {parts[-1]}")
 
-tree_block = "```text\n" + "\n".join(tree_lines) + "\n```"
+tree_block = (
+    "<details>\n"
+    "<summary><b>Полное дерево файлов репозитория (нажмите, чтобы развернуть)</b></summary>\n\n"
+    "```text\n" + "\n".join(tree_lines) + "\n```\n\n"
+    "</details>"
+)
 replace_marker(Path("README.md"), "TREE", tree_block)
 
 # 2. Парсим алиасы из zsh.nix и ai.nix

@@ -1,8 +1,18 @@
 # NixOS Dotfiles (ThinkPad)
 
+## Хосты
+
+| Хост | Модель |
+| :--- | :--- |
+| **`thin`** | ThinkPad X390 |
+| **`fat`** | ThinkPad P14s Gen 5 (AMD) |
+
 ## Архитектура репозитория
 
 <!-- AUTO:TREE -->
+<details>
+<summary><b>Полное дерево файлов репозитория (нажмите, чтобы развернуть)</b></summary>
+
 ```text
 .dotfiles/
 └── .gitignore
@@ -129,6 +139,8 @@
 │   └── pre-commit
 │   └── sync-docs.py
 ```
+
+</details>
 <!-- /AUTO:TREE -->
 
 ## Команды управления (`nh` / `nix`)
@@ -137,19 +149,19 @@
 
 ```bash
 # Применить конфигурацию системы
-nh os switch -H thinkpad
+nh os switch -H $(hostname)
 
 # Собрать конфигурацию без активации (тестовая сборка)
-nh os build -H thinkpad
+nh os build -H $(hostname)
 
 # Обновить все входы flake.lock и пересобрать систему
-nh os switch --update -H thinkpad
+nh os switch --update -H $(hostname)
 
 # Обновить только один конкретный input в flake.lock (например, nixpkgs или nixvim)
 nix flake update nixpkgs --flake ~/.dotfiles/nixos
 
 # Развёртывание на чистой системе (без установленного nh)
-sudo nixos-rebuild switch --flake ~/.dotfiles/nixos#thinkpad
+sudo nixos-rebuild switch --flake ~/.dotfiles/nixos#fat  # или #thin
 
 # Проверить синтаксис и оценку флейка без сборки
 nix flake check ~/.dotfiles/nixos --no-build

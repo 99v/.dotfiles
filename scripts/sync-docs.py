@@ -29,7 +29,12 @@ for f in files:
     indent = "│   " * (len(parts) - 1)
     tree_lines.append(f"{indent}└── {parts[-1]}")
 
-tree_block = "```text\n" + "\n".join(tree_lines) + "\n```"
+tree_block = (
+    "<details>\n"
+    "<summary><b>Полное дерево файлов репозитория (нажмите, чтобы развернуть)</b></summary>\n\n"
+    "```text\n" + "\n".join(tree_lines) + "\n```\n\n"
+    "</details>"
+)
 replace_marker(Path("README.md"), "TREE", tree_block)
 
 # 2. Парсим алиасы из zsh.nix и ai.nix
