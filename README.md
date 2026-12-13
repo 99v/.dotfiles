@@ -81,6 +81,10 @@
 │   └── flake.lock
 │   └── flake.nix
 │   ├── hosts/
+│   │   └── common-laptop.nix
+│   │   ├── p14s/
+│   │   │   └── default.nix
+│   │   │   └── hardware.nix
 │   │   ├── thinkpad/
 │   │   │   └── boot.nix
 │   │   │   └── default.nix

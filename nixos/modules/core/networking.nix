@@ -1,10 +1,10 @@
-{ ... }:
+{ lib, ... }:
 
 {
   systemd.network.wait-online.enable = false;
 
   networking = {
-    hostName = "system";
+    hostName = lib.mkDefault "thinkpad";
     useNetworkd = true;
     dhcpcd.enable = false;
     firewall = {

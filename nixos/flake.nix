@@ -18,6 +18,15 @@
   };
 
   outputs = { self, nixpkgs, nixvim, ... }@inputs: {
+    nixosConfigurations.p14s = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs; };
+      modules = [
+        ./hosts/p14s
+        nixvim.nixosModules.nixvim
+      ];
+    };
+
     nixosConfigurations.thinkpad = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       specialArgs = { inherit inputs; };

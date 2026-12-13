@@ -1,0 +1,55 @@
+{ pkgs, lib, ... }:
+
+{
+  imports = [
+    ./hardware.nix
+    ../common-laptop.nix
+    ../../modules
+  ];
+
+  networking.hostName = "p14s";
+
+  boot.kernelParams = [
+    "amd_pstate=active"
+    "amdgpu.sg_display=0"
+    "thinkpad_acpi.fan_control=1"
+    "transparent_hugepage=madvise"
+    "mem_sleep_default=s2idle"
+  ];
+
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+    extraPackages = with pkgs; [
+      rocmPackages.clr.icd
+      libvdpau-va-gl
+      libva-utils
+      vulkan-loader
+      vulkan-validation-layers
+    ];
+  };
+
+  services.tlp.settings = {
+    CPU_SCALING_GOVERNOR_ON_AC = "powersave";
+    CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+    CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+    CPU_BOOST_ON_AC = 1;
+    CPU_BOOST_ON_BAT = 0;
+    PLATFORM_PROFILE_ON_AC = "balanced";
+    PLATFORM_PROFILE_ON_BAT = "low-power";
+    PCIE_ASPM_ON_AC = "default";
+    PCIE_ASPM_ON_BAT = "powersupersave";
+  };
+
+  mySystem = {
+    virtualization.enable = true;
+    netLab.enable = true;
+    ai = {
+      enable = true;
+      modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
+    };
+  };
+
+  system.stateVersion = "25.11";
+}

@@ -55,6 +55,9 @@ docs/tools.md
 .gitignore
 nixos/flake.lock
 nixos/flake.nix
+nixos/hosts/common-laptop.nix
+nixos/hosts/p14s/default.nix
+nixos/hosts/p14s/hardware.nix
 nixos/hosts/thinkpad/boot.nix
 nixos/hosts/thinkpad/default.nix
 nixos/hosts/thinkpad/hardware.nix
@@ -598,8 +601,8 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - `gd` -> `git diff`
 - `gp` -> `git push`
 - `gl` -> `git log --oneline --graph --decorate -n 15`
-- `nrs` -> `sudo -v && nh os switch -H thinkpad`
-- `nrb` -> `nh os build -H thinkpad`
+- `nrs` -> `sudo -v && nh os switch -H $(hostname)`
+- `nrb` -> `nh os build -H $(hostname)`
 - `ssh` -> `TERM=xterm-256color ssh`
 - `ais` -> `ai -s`
 - `ain` -> `ai -n`
@@ -869,6 +872,15 @@ raw.links
   };
 
   outputs = { self, nixpkgs, nixvim, ... }@inputs: {
+    nixosConfigurations.p14s = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs; };
+      modules = [
+        ./hosts/p14s
+        nixvim.nixosModules.nixvim
+      ];
+    };
+
     nixosConfigurations.thinkpad = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       specialArgs = { inherit inputs; };
@@ -878,6 +890,257 @@ raw.links
       ];
     };
   };
+}
+
+```
+
+## `nixos/hosts/common-laptop.nix`
+```text
+{ pkgs, lib, ... }:
+
+{
+  boot = {
+    loader = {
+      systemd-boot.enable = true;
+      systemd-boot.consoleMode = "max";
+      efi.canTouchEfiVariables = true;
+      timeout = 0;
+    };
+    initrd = {
+      checkJournalingFS = false;
+      compressor = "zstd";
+    };
+    kernelModules = [
+      "thinkpad_acpi"
+      "snd-seq"
+      "snd-seq-midi"
+    ];
+    supportedFilesystems = [ "ntfs" "exfat" ];
+    kernelPackages = pkgs.linuxPackages_latest;
+    kernel.sysctl = {
+      "vm.swappiness" = 150;
+      "vm.page-cluster" = 0;
+      "vm.vfs_cache_pressure" = 50;
+    };
+  };
+
+  zramSwap = {
+    enable = true;
+    algorithm = "zstd";
+    memoryPercent = 50;
+    priority = 100;
+  };
+
+  services.fstrim.enable = true;
+  systemd.oomd.enable = false;
+  services.earlyoom = {
+    enable = true;
+    enableNotifications = true;
+    freeMemThreshold = 3;
+    freeSwapThreshold = 20;
+    extraArgs = [
+      "-r" "1"
+      "--prefer" "^(.*/)?(nix-daemon|cc1plus|clang|rustc|cargo|java|node)$"
+      "--avoid" "^(.*/)?(sway|dbus|systemd|Xwayland|pipewire|wireplumber|foot|alacritty|kitty)$"
+    ];
+  };
+  services.systembus-notify.enable = true;
+
+  hardware.bluetooth.enable = true;
+  hardware.bluetooth.settings.General.Experimental = true;
+  services.blueman.enable = true;
+  services.power-profiles-daemon.enable = false;
+  services.thermald.enable = false;
+  services.fwupd.enable = true;
+
+  systemd.services.disable-power-led = {
+    description = "Disable ThinkPad power button LED";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "systemd-modules-load.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.bash}/bin/bash -c 'echo \"0 off\" > /proc/acpi/ibm/led || true'";
+    };
+  };
+
+  services.tlp = {
+    enable = true;
+    settings = {
+      USB_AUTOSUSPEND = 1;
+      START_CHARGE_THRESH_BAT0 = 72;
+      STOP_CHARGE_THRESH_BAT0 = 82;
+      SOUND_POWER_SAVE_ON_AC = 0;
+      SOUND_POWER_SAVE_ON_BAT = 1;
+      SOUND_POWER_SAVE_CONTROLLER = "Y";
+    };
+  };
+
+  services.thinkfan = {
+    enable = true;
+    sensors = [{
+      type = "tpacpi";
+      query = "/proc/acpi/ibm/thermal";
+    }];
+    levels = [
+      [ 0 0 58 ]
+      [ 1 50 66 ]
+      [ 3 58 74 ]
+      [ 5 66 82 ]
+      [ 7 74 32767 ]
+    ];
+  };
+
+  services.libinput = {
+    enable = true;
+    mouse = {
+      accelProfile = "flat";
+      accelSpeed = "1";
+    };
+    touchpad.additionalOptions = ''
+      Option "Ignore" "on"
+    '';
+  };
+
+  services.udev.extraRules = ''
+    SUBSYSTEM=="leds", KERNEL=="platform::*mute", RUN+="${pkgs.coreutils}/bin/chgrp users /sys/class/leds/%k/brightness", RUN+="${pkgs.coreutils}/bin/chmod 0664 /sys/class/leds/%k/brightness"
+    ACTION=="add|change", KERNEL=="serio*", ATTR{sensitivity}="250"
+    ACTION=="add|change", KERNEL=="serio*", ATTR{speed}="250"
+  '';
+
+  systemd.tmpfiles.rules = [
+    "z /proc/acpi/ibm/led 0664 root users -"
+    "z /sys/class/leds/platform::micmute/brightness 0664 root users -"
+    "z /sys/class/leds/platform::mute/brightness 0664 root users -"
+  ];
+
+  systemd.services.thinkpad-led-resume = {
+    description = "Restore ThinkPad LED permissions and resync layout after sleep";
+    after = [ "sleep.target" ];
+    wantedBy = [ "sleep.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.bash}/bin/bash -c 'chgrp users /proc/acpi/ibm/led; chmod 0664 /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true; ${pkgs.procps}/bin/pkill -USR1 -f thinkpad-led-daemon.py || true'";
+    };
+  };
+
+  systemd.user.services.thinkpad-led-daemon = {
+    description = "Sync ThinkPad power LED with Russian layout and periodic low battery pulse";
+    wantedBy = [ "default.target" ];
+    serviceConfig = {
+      Restart = "always";
+      RestartSec = 2;
+      ExecStart = "${pkgs.python3.withPackages (ps: [ ps.i3ipc ])}/bin/python3 ${./thinkpad/scripts/thinkpad-led-daemon.py}";
+    };
+  };
+
+  environment.systemPackages = [
+    (let
+      step = pkgs.writeShellScript "watts-step" (builtins.readFile ./thinkpad/scripts/watts-step.sh);
+    in pkgs.writeShellScriptBin "watts" ''
+      rm -f "/tmp/psys_last_$USER"
+      exec ${pkgs.viddy}/bin/viddy -n 1 ${step}
+    '')
+  ];
+
+  systemd.sleep.settings.Sleep.HibernateDelaySec = "30m";
+
+  services.logind.settings.Login = {
+    HandleLidSwitch = "ignore";
+    HandleLidSwitchDocked = "ignore";
+  };
+}
+
+```
+
+## `nixos/hosts/p14s/default.nix`
+```text
+{ pkgs, lib, ... }:
+
+{
+  imports = [
+    ./hardware.nix
+    ../common-laptop.nix
+    ../../modules
+  ];
+
+  networking.hostName = "p14s";
+
+  boot.kernelParams = [
+    "amd_pstate=active"
+    "amdgpu.sg_display=0"
+    "thinkpad_acpi.fan_control=1"
+    "transparent_hugepage=madvise"
+    "mem_sleep_default=s2idle"
+  ];
+
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+    extraPackages = with pkgs; [
+      rocmPackages.clr.icd
+      libvdpau-va-gl
+      libva-utils
+      vulkan-loader
+      vulkan-validation-layers
+    ];
+  };
+
+  services.tlp.settings = {
+    CPU_SCALING_GOVERNOR_ON_AC = "powersave";
+    CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+    CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+    CPU_BOOST_ON_AC = 1;
+    CPU_BOOST_ON_BAT = 0;
+    PLATFORM_PROFILE_ON_AC = "balanced";
+    PLATFORM_PROFILE_ON_BAT = "low-power";
+    PCIE_ASPM_ON_AC = "default";
+    PCIE_ASPM_ON_BAT = "powersupersave";
+  };
+
+  mySystem = {
+    virtualization.enable = true;
+    netLab.enable = true;
+    ai = {
+      enable = true;
+      modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
+    };
+  };
+
+  system.stateVersion = "25.11";
+}
+
+```
+
+## `nixos/hosts/p14s/hardware.nix`
+```text
+{ config, lib, modulesPath, ... }:
+
+{
+  imports = [
+    (modulesPath + "/installer/scan/not-detected.nix")
+  ];
+
+  boot.initrd.availableKernelModules = [ "nvme" "xhci_pci" "thunderbolt" "usb_storage" "sd_mod" ];
+  boot.initrd.kernelModules = [ ];
+  boot.kernelModules = [ "kvm-amd" ];
+  boot.extraModulePackages = [ ];
+
+  fileSystems."/" = {
+    device = "/dev/disk/by-uuid/578f961f-d280-43b1-8b90-a7497b12a33a";
+    fsType = "ext4";
+  };
+
+  fileSystems."/boot" = {
+    device = "/dev/disk/by-uuid/2705-2732";
+    fsType = "vfat";
+    options = [ "fmask=0077" "dmask=0077" ];
+  };
+
+  swapDevices = [ ];
+
+  nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
+  hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 }
 
 ```
@@ -1375,13 +1638,13 @@ fi
 
 ## `nixos/modules/core/networking.nix`
 ```text
-{ ... }:
+{ lib, ... }:
 
 {
   systemd.network.wait-online.enable = false;
 
   networking = {
-    hostName = "system";
+    hostName = lib.mkDefault "thinkpad";
     useNetworkd = true;
     dhcpcd.enable = false;
     firewall = {
@@ -4175,8 +4438,8 @@ in
       gd = "git diff";
       gp = "git push";
       gl = "git log --oneline --graph --decorate -n 15";
-      nrs = "sudo -v && nh os switch -H thinkpad";
-      nrb = "nh os build -H thinkpad";
+      nrs = "sudo -v && nh os switch -H $(hostname)";
+      nrb = "nh os build -H $(hostname)";
       ssh = "TERM=xterm-256color ssh";
     };
 
@@ -4539,6 +4802,10 @@ in
 │   └── flake.lock
 │   └── flake.nix
 │   ├── hosts/
+│   │   └── common-laptop.nix
+│   │   ├── p14s/
+│   │   │   └── default.nix
+│   │   │   └── hardware.nix
 │   │   ├── thinkpad/
 │   │   │   └── boot.nix
 │   │   │   └── default.nix

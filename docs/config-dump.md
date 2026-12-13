@@ -4494,7 +4494,7 @@ input "type:keyboard" {
     xkb_options "grp:alt_shift_toggle"
 }
 
-input "1267:47:Elan_TrackPoint" {
+input "type:pointer" {
     pointer_accel 0.22
     accel_profile flat
 }
