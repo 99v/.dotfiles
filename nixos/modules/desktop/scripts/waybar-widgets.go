@@ -649,6 +649,7 @@ func runAudio() {
 	if mMute {
 		mCol = "#565f89"
 		mSt = `<span color="#f7768e">Muted</span>`
+		text = `<span color="#f7768e"></span> ` + text
 	}
 	rows := []string{
 		fmt.Sprintf(`<span color="#7dcfff">Out</span> %s %s`, makeBar(min(100, sVol), 18, col), sSt),
