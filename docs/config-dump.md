@@ -4626,10 +4626,10 @@ bindsym --to-code $mod+Shift+9 move container to workspace number 9
 bindsym --to-code $mod+Shift+0 move container to workspace number 10
 
 # Hardware Keys (Audio, Brightness, Display)
-bindsym --locked --to-code XF86AudioMute exec sh -c 'pactl set-sink-mute @DEFAULT_SINK@ toggle && pkill -RTMIN+10 -f waybar
-bindsym --locked --to-code XF86AudioLowerVolume exec sh -c 'pactl set-sink-volume @DEFAULT_SINK@ -5% && pkill -RTMIN+10 -f waybar
-bindsym --locked --to-code XF86AudioRaiseVolume exec sh -c 'pactl set-sink-volume @DEFAULT_SINK@ +5% && pkill -RTMIN+10 -f waybar
-bindsym --locked --to-code XF86AudioMicMute exec sh -c 'pactl set-source-mute @DEFAULT_SOURCE@ toggle && pkill -RTMIN+10 -f waybar
+bindsym --locked XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && pkill -RTMIN+10 -x .waybar-wrapped
+bindsym --locked XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && pkill -RTMIN+10 -x .waybar-wrapped
+bindsym --locked XF86AudioRaiseVolume exec wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ && pkill -RTMIN+10 -x .waybar-wrapped
+bindsym --locked XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && pkill -RTMIN+10 -x .waybar-wrapped
 
 bindsym --locked --to-code XF86MonBrightnessDown exec brightnessctl set 5%-
 bindsym --locked --to-code XF86MonBrightnessUp exec brightnessctl set 5%+
@@ -4750,11 +4750,11 @@ output "eDP-1" {
         "exec": "waybar-widgets audio",
         "return-type": "json",
         "interval": 10,
-        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && pkill -RTMIN+10 -f waybar",
-        "on-click-middle": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && pkill -RTMIN+10 -f waybar",
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && pkill -RTMIN+10 -x .waybar-wrapped",
+        "on-click-middle": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && pkill -RTMIN+10 -x .waybar-wrapped",
         "on-click-right": "kitty --app-id=floating_clip -e pulsemixer",
-        "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ && pkill -RTMIN+10 -f waybar",
-        "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && pkill -RTMIN+10 -f waybar",
+        "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ && pkill -RTMIN+10 -x .waybar-wrapped",
+        "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && pkill -RTMIN+10 -x .waybar-wrapped",
         "signal": 10
     },
     "custom/network": {
