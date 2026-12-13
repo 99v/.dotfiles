@@ -76,7 +76,7 @@ func sepTitle(width int, title string) string {
 		l = rem / 2
 		right = rem - l
 	}
-	return fmt.Sprintf(`<span color="#414868">%s</span><span color="#565f89">%s</span><span color="#414868">%s</span>`,
+	return fmt.Sprintf(`<span color="#414868">%s</span><span color="#c0caf5">%s</span><span color="#414868">%s</span>`,
 		strings.Repeat("─", l), html.EscapeString(t), strings.Repeat("─", right))
 }
 
@@ -231,10 +231,10 @@ func runCPU() {
 	half := (len(cores) + 1) / 2
 	for i := 0; i < half; i++ {
 		u1 := usages[cores[i]]
-		l := fmt.Sprintf(`<span color="#565f89">C%02d</span> %s <span color="%s">%02d%%</span>`, i, makeBar(u1, 7, cpuColor(u1)), cpuColor(u1), (u1)%100)
+		l := fmt.Sprintf(`<span color="#a9b1d6">C%02d</span> %s <span color="%s">%02d%%</span>`, i, makeBar(u1, 8, cpuColor(u1)), cpuColor(u1), (u1)%100)
 		if i+half < len(cores) {
 			u2 := usages[cores[i+half]]
-			r := fmt.Sprintf(`<span color="#565f89">C%02d</span> %s <span color="%s">%02d%%</span>`, i+half, makeBar(u2, 7, cpuColor(u2)), cpuColor(u2), (u2)%100)
+			r := fmt.Sprintf(`<span color="#a9b1d6">C%02d</span> %s <span color="%s">%02d%%</span>`, i+half, makeBar(u2, 8, cpuColor(u2)), cpuColor(u2), (u2)%100)
 			rows = append(rows, l+` <span color="#414868">│</span> `+r)
 		} else {
 			rows = append(rows, l)
