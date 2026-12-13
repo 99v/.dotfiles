@@ -40,7 +40,9 @@ window#waybar {
 #custom-network,
 #custom-cpu,
 #custom-memory,
+#custom-disk,
 #custom-battery,
+#custom-sys,
 #tray {
     padding: 0 6px;
 }
@@ -66,14 +68,14 @@ window#waybar {
 
 tooltip {
     background-color: #1a1b26;
-    border: 1px solid #414868;
-    border-radius: 4px;
+    border: 1px solid #565f89;
+    border-radius: 0px;
 }
 
 tooltip label {
     color: #cfc9c2;
-    font-size: 16px;
-    padding: 6px;
+    font-size: 15px;
+    padding: 8px 10px;
 }
 
 #custom-memory.warning {
@@ -91,3 +93,7 @@ tooltip label {
 
 #custom-audio.boost { color: #f7768e; }
 #custom-network.disconnected { color: #f7768e; }
+
+#custom-disk.warning { color: #e0af68; }
+#custom-disk.critical { color: #f7768e; }
+#custom-sys.critical { color: #f7768e; }

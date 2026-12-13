@@ -4677,7 +4677,9 @@ output "eDP-1" {
         "custom/network",
         "custom/cpu",
         "custom/memory",
+        "custom/disk",
         "custom/battery",
+        "custom/sys",
         "tray",
         "clock"
     ],
@@ -4708,17 +4710,17 @@ output "eDP-1" {
         "interval": 1,
         "format": "{:%H:%M:%S}",
         "format-alt": "{:%a %d %b  %H:%M:%S}",
-        "tooltip-format": "<tt>{calendar}</tt>",
+        "tooltip-format": "<tt><big>{calendar}</big></tt>",
         "calendar": {
             "mode": "month",
             "mode-mon-col": 3,
             "weeks-pos": "left",
             "on-scroll": 1,
             "format": {
-                "months": "<span color=\"#7aa2f7\"><b>{}</b></span>",
+                "months": "<span color=\"#7dcfff\"><b>{}</b></span>",
                 "days": "<span color=\"#cfc9c2\">{}</span>",
                 "weeks": "<span color=\"#565f89\">W{}</span>",
-                "weekdays": "<span color=\"#bb9af7\"><b>{}</b></span>",
+                "weekdays": "<span color=\"#7aa2f7\">{}</span>",
                 "today": "<span color=\"#f7768e\"><b>{}</b></span>"
             }
         },
@@ -4731,25 +4733,25 @@ output "eDP-1" {
     "custom/memory": {
         "exec": "waybar-widgets mem",
         "return-type": "json",
-        "interval": 3,
+        "interval": 1,
         "on-click": "kitty --app-id=\"btop_full\" -e sudo -E btop"
     },
     "custom/cpu": {
         "exec": "waybar-widgets cpu",
         "return-type": "json",
-        "interval": 2,
+        "interval": 1,
         "on-click": "kitty --app-id=\"btop_full\" -e sudo -E btop"
     },
     "custom/battery": {
         "exec": "waybar-widgets bat",
         "return-type": "json",
-        "interval": 10,
+        "interval": 1,
         "on-click": "kitty --app-id=floating_clip -e watts"
     },
     "custom/audio": {
         "exec": "waybar-widgets audio",
         "return-type": "json",
-        "interval": 10,
+        "interval": 1,
         "on-click": "sh -c 'wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -q MUTED && echo 1 || echo 0) > /sys/class/leds/platform::mute/brightness 2>/dev/null; pkill -RTMIN+10 -x .waybar-wrapped'",
         "on-click-middle": "sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo 1 || echo 0) > /sys/class/leds/platform::micmute/brightness 2>/dev/null; pkill -RTMIN+10 -x .waybar-wrapped'",
         "on-click-right": "kitty --app-id=floating_clip -e pulsemixer",
@@ -4760,7 +4762,20 @@ output "eDP-1" {
     "custom/network": {
         "exec": "waybar-widgets net",
         "return-type": "json",
-        "interval": 10
+        "interval": 1
+    },
+    "custom/disk": {
+        "exec": "waybar-widgets disk",
+        "return-type": "json",
+        "interval": 2,
+        "on-click": "kitty --app-id=floating_clip -e ncdu /"
+    },
+    "custom/sys": {
+        "exec": "waybar-widgets sys",
+        "return-type": "json",
+        "interval": 2,
+        "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server'",
+        "on-click-right": "kitty --app-id=floating_clip -e sh -c 'systemctl --failed; systemctl --user --failed; read -n 1'"
     }
 }
 
@@ -4810,7 +4825,9 @@ window#waybar {
 #custom-network,
 #custom-cpu,
 #custom-memory,
+#custom-disk,
 #custom-battery,
+#custom-sys,
 #tray {
     padding: 0 6px;
 }
@@ -4836,14 +4853,14 @@ window#waybar {
 
 tooltip {
     background-color: #1a1b26;
-    border: 1px solid #414868;
-    border-radius: 4px;
+    border: 1px solid #565f89;
+    border-radius: 0px;
 }
 
 tooltip label {
     color: #cfc9c2;
-    font-size: 16px;
-    padding: 6px;
+    font-size: 15px;
+    padding: 8px 10px;
 }
 
 #custom-memory.warning {
@@ -4861,6 +4878,10 @@ tooltip label {
 
 #custom-audio.boost { color: #f7768e; }
 #custom-network.disconnected { color: #f7768e; }
+
+#custom-disk.warning { color: #e0af68; }
+#custom-disk.critical { color: #f7768e; }
+#custom-sys.critical { color: #f7768e; }
 
 ```
 

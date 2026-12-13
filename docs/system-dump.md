@@ -89,6 +89,7 @@ README.md
 scripts/build-dump.sh
 scripts/pre-commit
 scripts/sync-docs.py
+TODO.md
 ```
 
 ## `AI.md`
@@ -1729,6 +1730,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"html"
 	"math"
 	"os"
 	"os/exec"
@@ -1737,6 +1739,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"syscall"
+	"time"
 )
 
 type Output struct {
@@ -1775,11 +1779,92 @@ func readInt64(path string) (int64, bool) {
 	return v, err == nil
 }
 
+func sep(width int) string {
+	return `<span color="#414868">` + strings.Repeat("─", width) + `</span>`
+}
+
+func sepTitle(width int, title string) string {
+	t := " " + title + " "
+	r := []rune(t)
+	center := 17
+	dotIdx := -1
+	for i, ch := range r {
+		if ch == '·' {
+			dotIdx = i
+			break
+		}
+	}
+	var l, right int
+	if dotIdx != -1 {
+		l = max(1, center-dotIdx)
+		right = max(1, width-l-len(r))
+	} else {
+		rem := max(2, width-len(r))
+		l = rem / 2
+		right = rem - l
+	}
+	return fmt.Sprintf(`<span color="#414868">%s</span><span color="#565f89">%s</span><span color="#414868">%s</span>`,
+		strings.Repeat("─", l), html.EscapeString(t), strings.Repeat("─", right))
+}
+
 func makeBar(pct, width int, col string) string {
 	pct = max(0, min(100, pct))
 	filled := max(0, min(width, int(math.Round(float64(pct*width)/100.0))))
-	return fmt.Sprintf(`<span color="%s">%s</span><span color="#414868">%s</span>`,
-		col, strings.Repeat("█", filled), strings.Repeat("░", width-filled))
+	return fmt.Sprintf(`<span color="%s">%s</span><span color="#3b4261">%s</span>`,
+		col, strings.Repeat("▰", filled), strings.Repeat("▱", width-filled))
+}
+
+func truncStr(s string, maxLen int) string {
+	r := []rune(s)
+	if len(r) <= maxLen {
+		return s
+	}
+	return string(r[:maxLen-1]) + "…"
+}
+
+func readRaplWatts() (float64, bool) {
+	for _, p := range []string{"/sys/class/powercap/intel-rapl:1/energy_uj", "/sys/class/powercap/intel-rapl:0/energy_uj"} {
+		cur, ok := readInt64(p)
+		if !ok {
+			continue
+		}
+		now := time.Now().UnixNano()
+		sf := "/tmp/waybar_rapl_prev.json"
+		var prev struct {
+			E int64 `json:"e"`
+			T int64 `json:"t"`
+		}
+		if b, err := os.ReadFile(sf); err == nil {
+			_ = json.Unmarshal(b, &prev)
+		}
+		b, _ := json.Marshal(struct {
+			E int64 `json:"e"`
+			T int64 `json:"t"`
+		}{cur, now})
+		_ = os.WriteFile(sf, b, 0644)
+		if prev.T > 0 && now > prev.T && cur >= prev.E {
+			dt := float64(now-prev.T) / 1e9
+			return (float64(cur-prev.E) / 1e6) / dt, true
+		}
+		return 0, true
+	}
+	return 0, false
+}
+
+func readFan() string {
+	fanRPM, fanLvl := "N/A", ""
+	for _, line := range strings.Split(readStr("/proc/acpi/ibm/fan"), "\n") {
+		f := strings.Fields(line)
+		if len(f) >= 2 && f[0] == "speed:" {
+			fanRPM = f[1] + " RPM"
+		} else if len(f) >= 2 && f[0] == "level:" {
+			fanLvl = f[1]
+		}
+	}
+	if fanLvl != "" && fanRPM != "N/A" {
+		return fmt.Sprintf("%s (L%s)", fanRPM, fanLvl)
+	}
+	return fanRPM
 }
 
 func cpuColor(pct int) string {
@@ -1811,7 +1896,6 @@ func runCPU() {
 		}
 		cur[f[0]] = stat{Idle: vals[3] + vals[4], Total: tot}
 	}
-
 	sf := "/tmp/waybar_cpu_prev_go.json"
 	prev := map[string]stat{}
 	if b, err := os.ReadFile(sf); err == nil {
@@ -1820,13 +1904,11 @@ func runCPU() {
 	if b, err := json.Marshal(cur); err == nil {
 		_ = os.WriteFile(sf, b, 0644)
 	}
-
 	usages := map[string]int{}
 	var cores []string
 	for k, c := range cur {
 		if p, ok := prev[k]; ok && c.Total > p.Total {
-			dt := c.Total - p.Total
-			di := c.Idle - p.Idle
+			dt, di := c.Total-p.Total, c.Idle-p.Idle
 			usages[k] = int(math.Round(100.0 * float64(dt-di) / float64(dt)))
 		}
 		if k != "cpu" {
@@ -1839,12 +1921,10 @@ func runCPU() {
 		return a < b
 	})
 	ncpu := max(1, len(cores))
-
 	temp := "N/A"
 	if f := strings.Fields(readStr("/proc/acpi/ibm/thermal")); len(f) >= 2 {
 		temp = f[1] + "°C"
 	}
-
 	var fSum float64
 	var fCnt int
 	matches, _ := filepath.Glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq")
@@ -1856,54 +1936,53 @@ func runCPU() {
 	}
 	freq := ""
 	if fCnt > 0 {
-		freq = fmt.Sprintf("%.2f GHz", (fSum/float64(fCnt))/1e6)
+		freq = fmt.Sprintf("%.2fG", (fSum/float64(fCnt))/1e6)
 	}
-
 	load := ""
-	if f := strings.Fields(readStr("/proc/loadavg")); len(f) >= 2 {
-		load = f[0] + " " + f[1]
+	if f := strings.Fields(readStr("/proc/loadavg")); len(f) >= 3 {
+		load = fmt.Sprintf("Load %s %s %s", f[0], f[1], f[2])
 	}
-
 	tot := usages["cpu"]
-	sep := `<span color="#414868">` + strings.Repeat("─", 45) + `</span>`
 	rows := []string{
-		fmt.Sprintf(`<span color="#7dcfff">ALL</span> %s <span color="%s">%3d%%</span>  <span color="#bb9af7">%s</span>  <span color="#7aa2f7">%s</span>`,
-			makeBar(tot, 16, cpuColor(tot)), cpuColor(tot), tot, temp, freq),
-		sep,
+		fmt.Sprintf(`<span color="#7dcfff">CPU</span> %s <span color="%s">%3d%%</span> <span color="#bb9af7">%s</span> <span color="#7aa2f7">%s</span>`,
+			makeBar(tot, 14, cpuColor(tot)), cpuColor(tot), tot, temp, freq),
+		sepTitle(36, load),
 	}
-
 	half := (len(cores) + 1) / 2
 	for i := 0; i < half; i++ {
 		u1 := usages[cores[i]]
-		l := fmt.Sprintf(`<span color="#565f89">C%02d</span> %s <span color="%s">%3d%%</span>`, i, makeBar(u1, 8, cpuColor(u1)), cpuColor(u1), u1)
+		l := fmt.Sprintf(`<span color="#565f89">C%02d</span> %s <span color="%s">%3d%%</span>`, i, makeBar(u1, 7, cpuColor(u1)), cpuColor(u1), u1)
 		if i+half < len(cores) {
 			u2 := usages[cores[i+half]]
-			r := fmt.Sprintf(`<span color="#565f89">C%02d</span> %s <span color="%s">%3d%%</span>`, i+half, makeBar(u2, 8, cpuColor(u2)), cpuColor(u2), u2)
-			rows = append(rows, l+"   "+r)
+			r := fmt.Sprintf(`<span color="#565f89">C%02d</span> %s <span color="%s">%3d%%</span>`, i+half, makeBar(u2, 7, cpuColor(u2)), cpuColor(u2), u2)
+			rows = append(rows, l+` <span color="#414868">│</span> `+r)
 		} else {
 			rows = append(rows, l)
 		}
 	}
-
-	rows = append(rows, sep, fmt.Sprintf(`<span color="#565f89">TOP CPU (load %s)</span>`, load))
-	added := 0
+	rows = append(rows, sepTitle(36, "Top CPU"))
+	var topCPU []string
 	for _, line := range strings.Split(runCmd("ps", "-eo", "pcpu,comm", "--sort=-pcpu", "--no-headers"), "\n") {
 		f := strings.Fields(line)
-		if len(f) < 2 || f[1] == "ps" || f[1] == "waybar-widgets" {
+		if len(f) < 2 || f[1] == "ps" || strings.Contains(f[1], "waybar-wrap") {
 			continue
 		}
 		pcpu, _ := strconv.ParseFloat(f[0], 64)
-		name := f[1]
-		if len(name) > 20 {
-			name = name[:20]
-		}
-		rows = append(rows, fmt.Sprintf(`<span color="#7aa2f7">%5.1f%%</span>  %s`, pcpu/float64(ncpu), name))
-		added++
-		if added == 4 {
+		topCPU = append(topCPU, fmt.Sprintf(`<span color="#7aa2f7">%4.1f%%</span> <span color="#cfc9c2">%-10s</span>`,
+			pcpu/float64(ncpu), html.EscapeString(truncStr(f[1], 10))))
+		if len(topCPU) == 8 {
 			break
 		}
 	}
-
+	halfCPU := (len(topCPU) + 1) / 2
+	for i := 0; i < halfCPU; i++ {
+		if i+halfCPU < len(topCPU) {
+			rows = append(rows, topCPU[i]+` <span color="#414868">│</span> `+topCPU[i+halfCPU])
+		} else {
+			rows = append(rows, topCPU[i])
+		}
+	}
+	rows = append(rows, sepTitle(36, "Fan "+readFan()))
 	cls := "normal"
 	if tot >= 85 {
 		cls = "critical"
@@ -1913,12 +1992,12 @@ func runCPU() {
 	emit(fmt.Sprintf(" %d%%", tot), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 
-func fmtBytes(b uint64) string {
+func fmtBytesShort(b uint64) string {
 	gib := float64(b) / (1024 * 1024 * 1024)
 	if gib >= 1.0 {
-		return fmt.Sprintf("%.1f GiB", gib)
+		return fmt.Sprintf("%.1fG", gib)
 	}
-	return fmt.Sprintf("%.0f MiB", float64(b)/(1024*1024))
+	return fmt.Sprintf("%.0fM", float64(b)/(1024*1024))
 }
 
 func memColor(pct int) string {
@@ -1949,7 +2028,6 @@ func runMem() {
 	}
 	mPct := int(math.Round(float64(mUsed*100) / float64(mTot)))
 	cached := info["Cached"] + info["Buffers"] + info["SReclaimable"]
-
 	sTot := info["SwapTotal"]
 	sUsed := uint64(0)
 	if sTot > info["SwapFree"] {
@@ -1959,36 +2037,41 @@ func runMem() {
 	if sTot > 0 {
 		sPct = int(math.Round(float64(sUsed*100) / float64(sTot)))
 	}
-
 	rows := []string{
-		fmt.Sprintf(`<span color="#7dcfff">RAM </span> %s <span color="%s">%3d%%</span>  <span color="#cfc9c2">%s / %s</span>`,
-			makeBar(mPct, 16, memColor(mPct)), memColor(mPct), mPct, fmtBytes(mUsed), fmtBytes(mTot)),
+		fmt.Sprintf(`<span color="#7dcfff">%-4s</span> %s <span color="%s">%3d%%</span> <span color="#cfc9c2">%s/%s</span>`,
+			"RAM", makeBar(mPct, 12, memColor(mPct)), memColor(mPct), mPct, fmtBytesShort(mUsed), fmtBytesShort(mTot)),
 	}
 	if sTot > 0 {
-		rows = append(rows, fmt.Sprintf(`<span color="#bb9af7">SWAP</span> %s <span color="%s">%3d%%</span>  <span color="#cfc9c2">%s / %s</span>`,
-			makeBar(sPct, 16, memColor(sPct)), memColor(sPct), sPct, fmtBytes(sUsed), fmtBytes(sTot)))
+		rows = append(rows, fmt.Sprintf(`<span color="#bb9af7">%-4s</span> %s <span color="%s">%3d%%</span> <span color="#cfc9c2">%s/%s</span>`,
+			"Swap", makeBar(sPct, 12, memColor(sPct)), memColor(sPct), sPct, fmtBytesShort(sUsed), fmtBytesShort(sTot)))
 	}
-	rows = append(rows, fmt.Sprintf(`<span color="#565f89">Cache/Buffers:</span> <span color="#cfc9c2">%s</span>`, fmtBytes(cached)))
-	rows = append(rows, `<span color="#414868">`+strings.Repeat("─", 44)+`</span>`, `<span color="#565f89">TOP MEMORY (RSS)</span>`)
-
-	added := 0
+	rows = append(rows,
+		sep(34),
+		fmt.Sprintf(`<span color="#565f89">Cache</span> <span color="#cfc9c2">%-9s</span> <span color="#414868">│</span> <span color="#565f89">Avail</span> <span color="#cfc9c2">%s</span>`,
+			fmtBytesShort(cached), fmtBytesShort(info["MemAvailable"])),
+		sepTitle(34, "Top Memory (RSS)"),
+	)
+	var topMem []string
 	for _, line := range strings.Split(runCmd("ps", "-eo", "rss,comm", "--sort=-rss", "--no-headers"), "\n") {
 		f := strings.Fields(line)
 		if len(f) < 2 {
 			continue
 		}
 		rss, _ := strconv.ParseUint(f[0], 10, 64)
-		name := f[1]
-		if len(name) > 20 {
-			name = name[:20]
-		}
-		rows = append(rows, fmt.Sprintf(`<span color="#7aa2f7">%8s</span>  %s`, fmtBytes(rss*1024), name))
-		added++
-		if added == 4 {
+		topMem = append(topMem, fmt.Sprintf(`<span color="#7aa2f7">%5s</span> <span color="#cfc9c2">%-9s</span>`,
+			fmtBytesShort(rss*1024), html.EscapeString(truncStr(f[1], 9))))
+		if len(topMem) == 8 {
 			break
 		}
 	}
-
+	halfMem := (len(topMem) + 1) / 2
+	for i := 0; i < halfMem; i++ {
+		if i+halfMem < len(topMem) {
+			rows = append(rows, topMem[i]+` <span color="#414868">│</span> `+topMem[i+halfMem])
+		} else {
+			rows = append(rows, topMem[i])
+		}
+	}
 	cls := "normal"
 	if mPct >= 85 {
 		cls = "critical"
@@ -2015,7 +2098,7 @@ func runBat() {
 	bats, _ := filepath.Glob("/sys/class/power_supply/BAT*")
 	sort.Strings(bats)
 	if len(bats) == 0 {
-		emit(" AC", "No battery", "normal")
+		emit(" AC", "<tt><span color=\"#7dcfff\">AC Power</span></tt>", "normal")
 		return
 	}
 	b := bats[0]
@@ -2031,28 +2114,46 @@ func runBat() {
 	if !hasP && hasV && hasC {
 		pUW = (vUV * cUA) / 1_000_000
 	}
-	eNow, hasEN := readInt64(b + "/energy_now")
-	eFull, hasEF := readInt64(b + "/energy_full")
-	eDes, hasED := readInt64(b + "/energy_full_design")
-	if !hasEN {
-		if cNow, ok := readInt64(b + "/charge_now"); ok && hasV {
-			eNow, hasEN = (cNow*vUV)/1_000_000, true
-			if cF, ok2 := readInt64(b + "/charge_full"); ok2 {
-				eFull, hasEF = (cF*vUV)/1_000_000, true
-			}
-			if cD, ok2 := readInt64(b + "/charge_full_design"); ok2 {
-				eDes, hasED = (cD*vUV)/1_000_000, true
+	watts := float64(pUW) / 1e6
+	pwrLabel := "Bat"
+	if watts < 0.05 {
+		if rw, ok := readRaplWatts(); ok && rw > 0 {
+			watts = rw
+			pwrLabel = "Sys"
+		} else if out := strings.TrimSpace(runCmd("sudo", "-n", "/run/current-system/sw/bin/cat", "/sys/class/powercap/intel-rapl:1/energy_uj")); out != "" {
+			if cur, err := strconv.ParseInt(out, 10, 64); err == nil {
+				now := time.Now().UnixNano()
+				sf := "/tmp/waybar_rapl_prev.json"
+				var prev struct {
+					E int64 `json:"e"`
+					T int64 `json:"t"`
+				}
+				if raw, err := os.ReadFile(sf); err == nil {
+					_ = json.Unmarshal(raw, &prev)
+				}
+				raw, _ := json.Marshal(struct {
+					E int64 `json:"e"`
+					T int64 `json:"t"`
+				}{cur, now})
+				_ = os.WriteFile(sf, raw, 0644)
+				if prev.T > 0 && now > prev.T && cur >= prev.E {
+					watts = (float64(cur-prev.E) / 1e6) / (float64(now-prev.T) / 1e9)
+					pwrLabel = "Sys"
+				}
 			}
 		}
 	}
-	tStr := ""
+	eNow, hasEN := readInt64(b + "/energy_now")
+	eFull, hasEF := readInt64(b + "/energy_full")
+	eDes, hasED := readInt64(b + "/energy_full_design")
+	tStr := st
 	if pUW > 100_000 && hasEN {
 		if st == "Discharging" {
 			hrs := float64(eNow) / float64(pUW)
-			tStr = fmt.Sprintf("%dh %02dm left", int(hrs), int((hrs-float64(int(hrs)))*60))
+			tStr = fmt.Sprintf("%dh%02dm left", int(hrs), int((hrs-float64(int(hrs)))*60))
 		} else if st == "Charging" && hasEF && eFull > eNow {
 			hrs := float64(eFull-eNow) / float64(pUW)
-			tStr = fmt.Sprintf("%dh %02dm to full", int(hrs), int((hrs-float64(int(hrs)))*60))
+			tStr = fmt.Sprintf("%dh%02dm full", int(hrs), int((hrs-float64(int(hrs)))*60))
 		}
 	}
 	chg := st == "Charging"
@@ -2063,35 +2164,23 @@ func runBat() {
 	} else if st == "Full" || st == "Not charging" {
 		icon = ""
 	}
-	pLine := fmt.Sprintf(`<span color="#565f89">Power  :</span> <span color="#e0af68">%.2f W</span>`, float64(pUW)/1e6)
-	if tStr != "" {
-		pLine += fmt.Sprintf(`  <span color="#7aa2f7">(%s)</span>`, tStr)
+	h, _ := readInt64(b + "/cycle_count")
+	hlth := 0
+	if hasEF && hasED && eDes > 0 {
+		hlth = int(math.Round(float64(eFull*100) / float64(eDes)))
 	}
-	vLine := fmt.Sprintf(`<span color="#565f89">Voltage:</span> <span color="#cfc9c2">%.2f V</span>`, float64(vUV)/1e6)
-	if hasEN && hasEF {
-		vLine += fmt.Sprintf(`   <span color="#565f89">Energy:</span> <span color="#cfc9c2">%.1f/%.1f Wh</span>`, float64(eNow)/1e6, float64(eFull)/1e6)
+	tlpMode := "TLP BAT"
+	if readStr("/sys/class/power_supply/AC/online") == "1" {
+		tlpMode = "TLP AC"
 	}
 	rows := []string{
-		fmt.Sprintf(`<span color="#7dcfff">BAT</span> %s <span color="%s">%3d%%</span>  <span color="#bb9af7">%s</span>`,
-			makeBar(cap, 16, batColor(cap, chg)), batColor(cap, chg), cap, st),
-		`<span color="#414868">` + strings.Repeat("-", 44) + `</span>`, pLine, vLine,
-	}
-	var extra []string
-	if hasEF && hasED && eDes > 0 {
-		h := int(math.Round(float64(eFull*100) / float64(eDes)))
-		hc := "#9ece6a"
-		if h < 65 {
-			hc = "#f7768e"
-		} else if h < 80 {
-			hc = "#e0af68"
-		}
-		extra = append(extra, fmt.Sprintf(`<span color="#565f89">Health :</span> <span color="%s">%d%%</span>`, hc, h))
-	}
-	if cyc, ok := readInt64(b + "/cycle_count"); ok && cyc > 0 {
-		extra = append(extra, fmt.Sprintf(`<span color="#565f89">Cycles :</span> <span color="#cfc9c2">%d</span>`, cyc))
-	}
-	if len(extra) > 0 {
-		rows = append(rows, strings.Join(extra, "   "))
+		fmt.Sprintf(`<span color="#7dcfff">BAT</span> %s <span color="%s">%3d%%</span> <span color="#bb9af7">%s</span>`,
+			makeBar(cap, 13, batColor(cap, chg)), batColor(cap, chg), cap, tlpMode),
+		sepTitle(33, tStr),
+		fmt.Sprintf(`<span color="#565f89">%-4s</span> <span color="#e0af68">%-10s</span> <span color="#414868">│</span> <span color="#565f89">Volt</span> <span color="#cfc9c2">%.2f V</span>`,
+			pwrLabel, fmt.Sprintf("%.2f W", watts), float64(vUV)/1e6),
+		fmt.Sprintf(`<span color="#565f89">Cap </span> <span color="#cfc9c2">%-10s</span> <span color="#414868">│</span> <span color="#565f89">Hlth</span> <span color="#9ece6a">%d%% (%d)</span>`,
+			fmt.Sprintf("%.1f/%.1fW", float64(eNow)/1e6, float64(eFull)/1e6), hlth, h),
 	}
 	cls := "normal"
 	if chg {
@@ -2113,37 +2202,46 @@ func runNet() {
 	if m := regexp.MustCompile(`via\s+(\S+)`).FindStringSubmatch(rt); len(m) > 1 {
 		gw = m[1]
 	}
-	sep := `<span color="#414868">` + strings.Repeat("-", 42) + `</span>`
 	if iface == "" {
-		emit("\uf071", `<tt><span color="#f7768e"><b>OFFLINE</b></span>`+"\n"+sep+"\n"+`<span color="#565f89">No default route</span></tt>`, "disconnected")
+		emit("\uf071", "<tt><span color=\"#f7768e\">Offline</span>\n"+sep(32)+"\n<span color=\"#565f89\">No default route</span></tt>", "disconnected")
 		return
 	}
 	ipAddr := "none"
 	if m := regexp.MustCompile(`inet\s+(\S+)`).FindStringSubmatch(runCmd("ip", "-4", "-o", "addr", "show", "dev", iface)); len(m) > 1 {
-		ipAddr = m[1]
+		ipAddr = strings.Split(m[1], "/")[0]
 	}
+	rxB, _ := readInt64("/sys/class/net/" + iface + "/statistics/rx_bytes")
+	txB, _ := readInt64("/sys/class/net/" + iface + "/statistics/tx_bytes")
 	var vpns []string
 	for _, line := range strings.Split(runCmd("ip", "-4", "-o", "addr", "show"), "\n") {
 		f := strings.Fields(line)
 		if len(f) >= 4 {
 			for _, p := range []string{"wg", "tun", "tap", "ppp", "tailscale", "vortix"} {
 				if strings.HasPrefix(f[1], p) {
-					vpns = append(vpns, fmt.Sprintf("%s (%s)", f[1], f[3]))
+					vpns = append(vpns, f[1])
 					break
 				}
 			}
 		}
 	}
 	iw := runCmd("iw", "dev", iface, "link")
+	iwd := ""
+	if !strings.Contains(iw, "Connected to") {
+		iwd = runCmd("iwctl", "station", iface, "show")
+	}
 	var rows []string
 	icon, cls := "\uf0c1", "ethernet"
-	if strings.Contains(iw, "Connected to") {
+	if strings.Contains(iw, "Connected to") || strings.Contains(iwd, "Connected network") {
 		ssid := "Wi-Fi"
 		if m := regexp.MustCompile(`SSID:\s*(.+)`).FindStringSubmatch(iw); len(m) > 1 {
 			ssid = strings.TrimSpace(m[1])
+		} else if m := regexp.MustCompile(`Connected network\s+(.+)`).FindStringSubmatch(iwd); len(m) > 1 {
+			ssid = strings.TrimSpace(m[1])
 		}
-		dbm := -70
+		dbm := -65
 		if m := regexp.MustCompile(`signal:\s*(-?\d+)\s*dBm`).FindStringSubmatch(iw); len(m) > 1 {
+			dbm, _ = strconv.Atoi(m[1])
+		} else if m := regexp.MustCompile(`RSSI\s+(-?\d+)\s*dBm`).FindStringSubmatch(iwd); len(m) > 1 {
 			dbm, _ = strconv.Atoi(m[1])
 		}
 		pct := max(0, min(100, 2*(dbm+100)))
@@ -2153,32 +2251,32 @@ func runNet() {
 		} else if pct < 70 {
 			sc = "#e0af68"
 		}
-		band, rate := "", ""
-		if m := regexp.MustCompile(`freq:\s*(\d+)`).FindStringSubmatch(iw); len(m) > 1 {
-			if fq, _ := strconv.Atoi(m[1]); fq >= 4900 {
-				band = "5 GHz"
-			} else if fq > 0 {
-				band = "2.4 GHz"
-			}
-		}
-		if m := regexp.MustCompile(`rx bitrate:\s*([\d.]+\s*\S+)`).FindStringSubmatch(iw); len(m) > 1 {
-			rate = m[1]
-		}
 		rows = append(rows,
-			fmt.Sprintf(`<span color="#7dcfff">WIFI</span> %s <span color="%s">%3d%%</span>  <span color="#bb9af7">%s</span>`, makeBar(pct, 14, sc), sc, pct, ssid),
-			sep,
-			fmt.Sprintf(`<span color="#565f89">Signal :</span> <span color="#cfc9c2">%d dBm</span>  <span color="#7aa2f7">%s</span>  <span color="#565f89">%s</span>`, dbm, band, rate),
+			fmt.Sprintf(`<span color="#7dcfff">Wi-Fi</span> %s <span color="%s">%3d%%</span> <span color="#bb9af7">%s</span>`,
+				makeBar(pct, 10, sc), sc, pct, html.EscapeString(truncStr(ssid, 13))),
+			sep(36),
+			fmt.Sprintf(`<span color="#565f89">Iface</span> <span color="#cfc9c2">%-12s</span> <span color="#414868">│</span> <span color="#565f89">Sig</span> <span color="#cfc9c2">%d dBm</span>`,
+				html.EscapeString(iface), dbm),
 		)
 		icon, cls = "\uf1eb", "wifi"
 	} else {
-		rows = append(rows, fmt.Sprintf(`<span color="#7dcfff">ETH </span> <span color="#9ece6a"><b>CONNECTED</b></span>  <span color="#bb9af7">%s</span>`, iface), sep)
+		speed := readStr("/sys/class/net/" + iface + "/speed")
+		spdStr := "Up"
+		if speed != "" && speed != "-1" {
+			spdStr = speed + "M"
+		}
+		rows = append(rows,
+			fmt.Sprintf(`<span color="#7dcfff">Net</span> <span color="#9ece6a">Connected</span> <span color="#414868">·</span> <span color="#bb9af7">%s</span> <span color="#565f89">(%s)</span>`,
+				html.EscapeString(iface), spdStr),
+			sep(36),
+		)
 	}
 	rows = append(rows,
-		fmt.Sprintf(`<span color="#565f89">Iface  :</span> <span color="#cfc9c2">%s</span>  <span color="#7aa2f7">%s</span>`, iface, ipAddr),
-		fmt.Sprintf(`<span color="#565f89">Gateway:</span> <span color="#cfc9c2">%s</span>`, gw),
+		fmt.Sprintf(`<span color="#565f89">IP</span> <span color="#7aa2f7">%-15s</span> <span color="#414868">│</span> <span color="#565f89">GW</span> <span color="#cfc9c2">%s</span>`, ipAddr, gw),
+		fmt.Sprintf(`<span color="#565f89">RX</span> <span color="#9ece6a">%-15s</span> <span color="#414868">│</span> <span color="#565f89">TX</span> <span color="#e0af68">%s</span>`, fmtBytesShort(uint64(rxB)), fmtBytesShort(uint64(txB))),
 	)
 	if len(vpns) > 0 {
-		rows = append(rows, fmt.Sprintf(`<span color="#565f89">Tunnel :</span> <span color="#9ece6a">%s</span>`, strings.Join(vpns, ", ")))
+		rows = append(rows, fmt.Sprintf(`<span color="#565f89">VPN</span> <span color="#9ece6a">%s</span>`, html.EscapeString(strings.Join(vpns, ", "))))
 	}
 	emit(icon, "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
@@ -2205,12 +2303,7 @@ func runAudio() {
 	sVol, sMute := getVol("@DEFAULT_AUDIO_SINK@")
 	mVol, mMute := getVol("@DEFAULT_AUDIO_SOURCE@")
 	sName, mName := getName("@DEFAULT_AUDIO_SINK@"), getName("@DEFAULT_AUDIO_SOURCE@")
-	if len(sName) > 38 {
-		sName = sName[:38]
-	}
-	if len(mName) > 24 {
-		mName = mName[:24]
-	}
+
 	col := "#9ece6a"
 	if sMute {
 		col = "#565f89"
@@ -2219,7 +2312,7 @@ func runAudio() {
 	} else if sVol >= 70 {
 		col = "#e0af68"
 	}
-	text, cls, sSt := "\uf026 mute", "muted", `<span color="#f7768e">MUTED</span>`
+	text, cls, sSt := "\uf026 mute", "muted", `<span color="#f7768e">Muted</span>`
 	if !sMute {
 		ic := "\uf028"
 		if sVol == 0 {
@@ -2233,15 +2326,259 @@ func runAudio() {
 		}
 		sSt = fmt.Sprintf(`<span color="%s">%3d%%</span>`, col, sVol)
 	}
-	mSt := fmt.Sprintf(`<span color="#9ece6a">%d%% (LIVE)</span>`, mVol)
+	mCol := "#9ece6a"
+	mSt := fmt.Sprintf(`<span color="#9ece6a">%3d%%</span>`, mVol)
 	if mMute {
-		mSt = `<span color="#f7768e">MUTED</span>`
+		mCol = "#565f89"
+		mSt = `<span color="#f7768e">Muted</span>`
 	}
 	rows := []string{
-		fmt.Sprintf(`<span color="#7dcfff">OUT</span> %s %s`, makeBar(min(100, sVol), 16, col), sSt),
-		fmt.Sprintf(`<span color="#565f89">Dev:</span> <span color="#bb9af7">%s</span>`, sName),
-		`<span color="#414868">` + strings.Repeat("-", 44) + `</span>`,
-		fmt.Sprintf(`<span color="#565f89">MIC:</span> %s  <span color="#cfc9c2">%s</span>`, mSt, mName),
+		fmt.Sprintf(`<span color="#7dcfff">Out</span> %s %s`, makeBar(min(100, sVol), 18, col), sSt),
+		fmt.Sprintf(`<span color="#bb9af7">%s</span>`, html.EscapeString(truncStr(sName, 28))),
+		sep(28),
+		fmt.Sprintf(`<span color="#7dcfff">Mic</span> %s %s`, makeBar(min(100, mVol), 18, mCol), mSt),
+		fmt.Sprintf(`<span color="#cfc9c2">%s</span>`, html.EscapeString(truncStr(mName, 28))),
+	}
+	emit(text, "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+}
+
+
+func scanDirsBg() {
+	lockFile := "/tmp/waybar_dir_scan.lock"
+	if st, err := os.Stat(lockFile); err == nil && time.Since(st.ModTime()) < 2*time.Minute {
+		return
+	}
+	_ = os.WriteFile(lockFile, []byte("1"), 0644)
+	defer os.Remove(lockFile)
+
+	homeDir, _ := os.UserHomeDir()
+	dirs := map[string][]string{
+		"Home":  {"-sxb", "--exclude=.cache", homeDir},
+		"Store": {"-sxb", "/nix/store"},
+		"Cache": {"-sxb", filepath.Join(homeDir, ".cache")},
+	}
+	res := map[string]uint64{}
+	for k, args := range dirs {
+		cmd := exec.Command("du", args...)
+		out, _ := cmd.Output()
+		lines := strings.Split(strings.TrimSpace(string(out)), "
+")
+		if len(lines) > 0 {
+			if f := strings.Fields(lines[len(lines)-1]); len(f) >= 1 {
+				if sz, err := strconv.ParseUint(f[0], 10, 64); err == nil {
+					res[k] = sz
+				}
+			}
+		}
+	}
+	type cacheData struct {
+		Ts    int64             `json:"ts"`
+		Bytes map[string]uint64 `json:"bytes"`
+	}
+	if b, err := json.Marshal(cacheData{Ts: time.Now().Unix(), Bytes: res}); err == nil {
+		_ = os.WriteFile("/tmp/waybar_dir_bytes.json.tmp", b, 0644)
+		_ = os.Rename("/tmp/waybar_dir_bytes.json.tmp", "/tmp/waybar_dir_bytes.json")
+	}
+}
+
+func dirBytesCached() map[string]uint64 {
+	sf := "/tmp/waybar_dir_bytes.json"
+	type cacheData struct {
+		Ts    int64             `json:"ts"`
+		Bytes map[string]uint64 `json:"bytes"`
+	}
+	var c cacheData
+	if b, err := os.ReadFile(sf); err == nil {
+		_ = json.Unmarshal(b, &c)
+	}
+	if c.Bytes == nil {
+		c.Bytes = map[string]uint64{}
+	}
+	if time.Now().Unix()-c.Ts >= 120 || len(c.Bytes) < 3 {
+		if exe, err := os.Executable(); err == nil {
+			_ = exec.Command(exe, "disk-scan").Start()
+		}
+	}
+	return c.Bytes
+}
+
+func diskColor(pct int) string {
+	if pct >= 85 {
+		return "#f7768e"
+	}
+	if pct >= 70 {
+		return "#e0af68"
+	}
+	return "#9ece6a"
+}
+
+func runDisk() {
+	statFS := func(path string) (used, total uint64, pct int) {
+		var st syscall.Statfs_t
+		if err := syscall.Statfs(path, &st); err != nil || st.Blocks == 0 {
+			return 0, 0, 0
+		}
+		total = st.Blocks * uint64(st.Bsize)
+		avail := st.Bavail * uint64(st.Bsize)
+		if total > avail {
+			used = total - avail
+		}
+		pct = int(math.Round(float64(used*100) / float64(total)))
+		return
+	}
+
+	rUsed, rTot, rPct := statFS("/")
+	bUsed, bTot, bPct := statFS("/boot")
+
+	nvmeTemp := "N/A"
+	hwmons, _ := filepath.Glob("/sys/class/hwmon/hwmon*")
+	for _, hw := range hwmons {
+		if readStr(hw+"/name") == "nvme" {
+			if t, ok := readInt64(hw + "/temp1_input"); ok {
+				nvmeTemp = fmt.Sprintf("%d°C", t/1000)
+				break
+			}
+		}
+	}
+
+	var rSect, wSect int64
+	for _, line := range strings.Split(readStr("/proc/diskstats"), "\n") {
+		f := strings.Fields(line)
+		if len(f) >= 10 && (f[2] == "nvme0n1" || f[2] == "sda" || f[2] == "vda") {
+			rSect, _ = strconv.ParseInt(f[5], 10, 64)
+			wSect, _ = strconv.ParseInt(f[9], 10, 64)
+			break
+		}
+	}
+	now := time.Now().UnixNano()
+	sf := "/tmp/waybar_disk_prev.json"
+	var prev struct {
+		R int64 `json:"r"`
+		W int64 `json:"w"`
+		T int64 `json:"t"`
+	}
+	if b, err := os.ReadFile(sf); err == nil {
+		_ = json.Unmarshal(b, &prev)
+	}
+	if b, err := json.Marshal(struct {
+		R int64 `json:"r"`
+		W int64 `json:"w"`
+		T int64 `json:"t"`
+	}{rSect, wSect, now}); err == nil {
+		_ = os.WriteFile(sf, b, 0644)
+	}
+	rRate, wRate := "0.0M/s", "0.0M/s"
+	if prev.T > 0 && now > prev.T && rSect >= prev.R && wSect >= prev.W {
+		dt := float64(now-prev.T) / 1e9
+		rRate = fmt.Sprintf("%.1fM/s", (float64(rSect-prev.R)*512.0/1048576.0)/dt)
+		wRate = fmt.Sprintf("%.1fM/s", (float64(wSect-prev.W)*512.0/1048576.0)/dt)
+	}
+
+	dBytes := dirBytesCached()
+	dirRow := func(label, col string, bytes uint64) string {
+		if bytes == 0 {
+			return fmt.Sprintf(`<span color="%s">%-5s</span> %s <span color="#565f89">  …  …</span>`,
+				col, label, makeBar(0, 11, col))
+		}
+		pct := 0
+		if rTot > 0 {
+			pct = int(math.Round(float64(bytes*100) / float64(rTot)))
+		}
+		return fmt.Sprintf(`<span color="%s">%-5s</span> %s <span color="#cfc9c2">%3d%% %s</span>`,
+			col, label, makeBar(pct, 11, col), pct, fmtBytesShort(bytes))
+	}
+	gens, _ := filepath.Glob("/nix/var/nix/profiles/system-*-link")
+	rows := []string{
+		fmt.Sprintf(`<span color="#7dcfff">%-5s</span> %s <span color="%s">%3d%%</span> <span color="#cfc9c2">%s/%s</span>`,
+			"Root", makeBar(rPct, 11, diskColor(rPct)), diskColor(rPct), rPct, fmtBytesShort(rUsed), fmtBytesShort(rTot)),
+		fmt.Sprintf(`<span color="#bb9af7">%-5s</span> %s <span color="%s">%3d%%</span> <span color="#cfc9c2">%s/%s</span>`,
+			"Boot", makeBar(bPct, 11, diskColor(bPct)), diskColor(bPct), bPct, fmtBytesShort(bUsed), fmtBytesShort(bTot)),
+		dirRow("Home", "#7aa2f7", dBytes["Home"]),
+		dirRow("Store", "#e0af68", dBytes["Store"]),
+		dirRow("Cache", "#9ece6a", dBytes["Cache"]),
+		sep(35),
+		fmt.Sprintf(`<span color="#565f89">Read </span> <span color="#9ece6a">%-9s</span> <span color="#414868">│</span> <span color="#565f89">Temp</span> <span color="#bb9af7">%s</span>`,
+			rRate, nvmeTemp),
+		fmt.Sprintf(`<span color="#565f89">Write</span> <span color="#e0af68">%-9s</span> <span color="#414868">│</span> <span color="#565f89">Gens</span> <span color="#cfc9c2">%d</span>`,
+			wRate, len(gens)),
+	}
+	cls := "normal"
+	if rPct >= 85 {
+		cls = "critical"
+	} else if rPct >= 75 {
+		cls = "warning"
+	}
+	emit(fmt.Sprintf(" %d%%", rPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+}
+
+
+func runSys() {
+	// 1. Статус и память локальной LLM (llama-server)
+	llmState := `<span color="#565f89">Off</span>`
+	llmPid := strings.TrimSpace(runCmd("pgrep", "-x", "llama-server"))
+	if llmPid != "" {
+		pid := strings.Fields(llmPid)[0]
+		if rssStr := strings.TrimSpace(runCmd("ps", "-o", "rss=", "-p", pid)); rssStr != "" {
+			if rssKB, err := strconv.ParseUint(rssStr, 10, 64); err == nil {
+				llmState = fmt.Sprintf(`<span color="#9ece6a">On</span> <span color="#cfc9c2">(%s)</span>`, fmtBytesShort(rssKB*1024))
+			}
+		} else {
+			llmState = `<span color="#9ece6a">On</span>`
+		}
+	}
+
+	// 2. Текущее поколение NixOS и количество бинарников в системе
+	genNum := "?"
+	if link, err := os.Readlink("/nix/var/nix/profiles/system"); err == nil {
+		parts := strings.Split(link, "-")
+		if len(parts) >= 2 {
+			genNum = "#" + parts[1]
+		}
+	}
+	bins, _ := os.ReadDir("/run/current-system/sw/bin")
+	pkgStr := fmt.Sprintf("%d bins", len(bins))
+
+
+
+	// 4. Uptime и упавшие юниты systemd
+	upStr := "N/A"
+	if f := strings.Fields(readStr("/proc/uptime")); len(f) >= 1 {
+		if sec, err := strconv.ParseFloat(f[0], 64); err == nil {
+			s := int(sec)
+			d, h, m := s/86400, (s%86400)/3600, (s%3600)/60
+			if d > 0 {
+				upStr = fmt.Sprintf("%dd %dh %02dm", d, h, m)
+			} else {
+				upStr = fmt.Sprintf("%dh %02dm", h, m)
+			}
+		}
+	}
+
+	sysFailed := len(strings.Fields(runCmd("systemctl", "--failed", "--no-legend", "--plain"))) / 5
+	usrFailed := len(strings.Fields(runCmd("systemctl", "--user", "--failed", "--no-legend", "--plain"))) / 5
+	totalFailed := sysFailed + usrFailed
+
+	unitCol, unitStr := "#9ece6a", "0 failed"
+	if totalFailed > 0 {
+		unitCol = "#f7768e"
+		unitStr = fmt.Sprintf("%d failed", totalFailed)
+	}
+
+	rows := []string{
+		fmt.Sprintf(`<span color="#7dcfff">NixOS %s</span> <span color="#414868">·</span> <span color="#cfc9c2">Up %s</span>`, genNum, upStr),
+		sep(35),
+		fmt.Sprintf(`<span color="#565f89">LLM  </span> %-22s <span color="#414868">│</span> <span color="#565f89">Units</span> <span color="%s">%s</span>`,
+			llmState, unitCol, unitStr),
+		fmt.Sprintf(`<span color="#565f89">Sys  </span> <span color="#cfc9c2">%-11s</span> <span color="#414868">│</span> <span color="#565f89">Kern </span> <span color="#7aa2f7">%s</span>`,
+			pkgStr, truncStr(strings.Split(readStr("/proc/sys/kernel/osrelease"), "-")[0], 8)),
+	}
+
+	text, cls := "", "normal"
+	if totalFailed > 0 {
+		text = fmt.Sprintf(" %d", totalFailed)
+		cls = "critical"
+	} else if llmPid != "" {
+		text = " AI"
 	}
 	emit(text, "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
@@ -2261,6 +2598,12 @@ func main() {
 		runNet()
 	case "audio":
 		runAudio()
+	case "disk":
+		runDisk()
+	case "disk-scan":
+		scanDirsBg()
+	case "sys":
+		runSys()
 	}
 }
 
@@ -3929,6 +4272,7 @@ in
 └── .gitignore
 └── AI.md
 └── README.md
+└── TODO.md
 ├── cheats/
 │   └── ai.cheat
 │   └── files.cheat
@@ -4219,6 +4563,17 @@ for nix_file in sorted(Path("nixos").rglob("*.nix")):
 
 if opt_lines:
     replace_marker(Path("docs/context.md"), "OPTIONS", "\n".join(sorted(set(opt_lines))))
+
+```
+
+## `TODO.md`
+```text
+
+## Waybar & Desktop HUD
+- [ ] **Общий центральный HUD по горячей клавише (`waybar-widgets hud`)**
+  - Добавить подкоманду `hud` в `nixos/modules/desktop/scripts/waybar-widgets.go`, собирающую все карточки (`CPU`, `MEM`, `DISK`, `BAT`, `NET`, `AUDIO`, `SYS`) в единую сетку 2×3.
+  - Запускать в плавающем окне `foot` по центру экрана (обновление `1s`, закрытие по `Esc`/`q` или повторному нажатию хоткея).
+  - Привязать к свободной комбинации в `config/sway/config` (например, `Mod+i`).
 
 ```
 
