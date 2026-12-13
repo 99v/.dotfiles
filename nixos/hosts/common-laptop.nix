@@ -146,6 +146,19 @@
 
   systemd.sleep.settings.Sleep.HibernateDelaySec = "30m";
 
+  swapDevices = [
+    {
+      device = "/var/lib/swapfile";
+      size = 16 * 1024;
+    }
+  ];
+
+  mySystem = {
+    virtualization.enable = true;
+    netLab.enable = true;
+    ai.enable = true;
+  };
+
   services.logind.settings.Login = {
     HandleLidSwitch = "ignore";
     HandleLidSwitchDocked = "ignore";

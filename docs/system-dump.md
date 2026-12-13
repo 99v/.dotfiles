@@ -894,23 +894,20 @@ raw.links
   };
 
   outputs = { self, nixpkgs, nixvim, ... }@inputs: {
-    nixosConfigurations.fat = nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
-      specialArgs = { inherit inputs; };
-      modules = [
-        ./hosts/fat
-        nixvim.nixosModules.nixvim
-      ];
-    };
-
-    nixosConfigurations.thin = nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
-      specialArgs = { inherit inputs; };
-      modules = [
-        ./hosts/thin
-        nixvim.nixosModules.nixvim
-      ];
-    };
+    nixosConfigurations =
+      let
+        mkHost = name: nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./hosts/${name}
+            nixvim.nixosModules.nixvim
+          ];
+        };
+      in {
+        thin = mkHost "thin";
+        fat = mkHost "fat";
+      };
   };
 }
 
@@ -1066,6 +1063,19 @@ raw.links
 
   systemd.sleep.settings.Sleep.HibernateDelaySec = "30m";
 
+  swapDevices = [
+    {
+      device = "/var/lib/swapfile";
+      size = 16 * 1024;
+    }
+  ];
+
+  mySystem = {
+    virtualization.enable = true;
+    netLab.enable = true;
+    ai.enable = true;
+  };
+
   services.logind.settings.Login = {
     HandleLidSwitch = "ignore";
     HandleLidSwitchDocked = "ignore";
@@ -1120,14 +1130,7 @@ raw.links
     PCIE_ASPM_ON_BAT = "powersupersave";
   };
 
-  mySystem = {
-    virtualization.enable = true;
-    netLab.enable = true;
-    ai = {
-      enable = true;
-      modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
-    };
-  };
+  mySystem.ai.modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
 
   system.stateVersion = "25.11";
 }
@@ -1352,14 +1355,7 @@ fi
     PCIE_ASPM_ON_BAT = "powersupersave";
   };
 
-  mySystem = {
-    virtualization.enable = true;
-    netLab.enable = true;
-    ai = {
-      enable = true;
-      modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
-    };
-  };
+  mySystem.ai.modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
 
   system.stateVersion = "25.11";
 }

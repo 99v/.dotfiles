@@ -50,14 +50,7 @@
     PCIE_ASPM_ON_BAT = "powersupersave";
   };
 
-  mySystem = {
-    virtualization.enable = true;
-    netLab.enable = true;
-    ai = {
-      enable = true;
-      modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
-    };
-  };
+  mySystem.ai.modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
 
   system.stateVersion = "25.11";
 }
