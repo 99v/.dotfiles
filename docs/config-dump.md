@@ -4708,7 +4708,8 @@ output "eDP-1" {
             "(.*) \u2014 Mozilla Firefox": "\uf269  $1",
             "(.*) - Google Chrome": "\uf268  $1",
             "nvim (.*)": "\uf36f  $1"
-        }
+        },
+        "on-click": "sh -c 't=$([ -n \"$NIRI_SOCKET\" ] && niri msg -j focused-window | jq -r \".title // empty\" || swaymsg -t get_tree | jq -r \".. | select(.focused? == true) | .name // empty\"); [ -n \"$t\" ] && printf \"%s\" \"$t\" | wl-copy && notify-send -t 1500 \"Title copied\" \"$t\"'"
     },
     "niri/window": {
         "max-length": 120,
