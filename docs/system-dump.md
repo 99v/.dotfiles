@@ -807,6 +807,14 @@ Summarize the provided text, logs, or command output using clear technical bulle
 - [ ] **Паспорт железа `docs/hardware-map.md`:** зафиксировать пути устройств `thin` и `fat` (`kanata` `/dev/input/by-path/*`, `/sys/class/powercap/*`, имена TrackPoint и матриц экрана).
 - [ ] **Промпт `docs/prompts/refactor-nix.md`:** шаблон для `ain`/`aic` с проверкой отсутствия дублирования между `thin` и `fat` и соблюдения правила No Home Manager.
 
+## 7. Архитектурные практики NixOS (No Home Manager)
+- [ ] **Единый пульт управления `nixos/settings.nix` (Nix as a variable injector):**
+  - Вынести числовые параметры и пороги (таймауты `swayidle`/`swaylock`, пороги зарядки TLP, параметры `llama-server` для `thin` и `fat`) в `nixos/settings.nix` и прокинуть через `specialArgs`.
+  - Генерировать `/etc/sway/vars.conf` (и переменные для Waybar) и подключать через `include /etc/sway/vars.conf` в `config/sway/config`.
+- [ ] **Фабрика хостов `mkHost` в `nixos/flake.nix`:** заменить дублирующиеся блоки `nixosConfigurations.thin` / `fat` единым хелпером `mkHost`.
+- [ ] **Единая палитра цветов из `settings.nix`:** генерировать `colors.conf` (Sway) и `colors.css` (Waybar) из одного словаря палитры Tokyo Night без ручного дублирования hex-кодов.
+- [ ] **На вырост (`agenix` / `sops-nix`):** шифрование секретов (VPN-конфиги, токены) прямо в репозитории с расшифровкой ключом хоста.
+
 ```
 
 ## `docs/tools.md`
