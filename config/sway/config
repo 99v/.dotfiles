@@ -173,10 +173,10 @@ bindsym --to-code $mod+Shift+9 move container to workspace number 9
 bindsym --to-code $mod+Shift+0 move container to workspace number 10
 
 # Hardware Keys (Audio, Brightness, Display)
-bindsym --locked XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && pkill -RTMIN+10 -x .waybar-wrapped
+bindsym --locked XF86AudioMute exec sh -c 'wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -q MUTED && echo 1 || echo 0) > /sys/class/leds/platform::mute/brightness 2>/dev/null; pkill -RTMIN+10 -x .waybar-wrapped'
 bindsym --locked XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && pkill -RTMIN+10 -x .waybar-wrapped
 bindsym --locked XF86AudioRaiseVolume exec wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ && pkill -RTMIN+10 -x .waybar-wrapped
-bindsym --locked XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && pkill -RTMIN+10 -x .waybar-wrapped
+bindsym --locked XF86AudioMicMute exec sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo 1 || echo 0) > /sys/class/leds/platform::micmute/brightness 2>/dev/null; pkill -RTMIN+10 -x .waybar-wrapped'
 
 bindsym --locked --to-code XF86MonBrightnessDown exec brightnessctl set 5%-
 bindsym --locked --to-code XF86MonBrightnessUp exec brightnessctl set 5%+

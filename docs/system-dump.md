@@ -1280,6 +1280,8 @@ fi
 
   systemd.tmpfiles.rules = [
     "z /proc/acpi/ibm/led 0664 root users -"
+    "z /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 0664 root users -"
+    "z /sys/class/leds/platform::mute/brightness 0664 root users -"
   ];
 
   systemd.services.thinkpad-led-resume = {
@@ -1288,7 +1290,7 @@ fi
     wantedBy = [ "sleep.target" ];
     serviceConfig = {
       Type = "oneshot";
-      ExecStart = "${pkgs.bash}/bin/bash -c 'chgrp users /proc/acpi/ibm/led; chmod 0664 /proc/acpi/ibm/led; ${pkgs.procps}/bin/pkill -USR1 -f thinkpad-led-daemon.py || true'";
+      ExecStart = "${pkgs.bash}/bin/bash -c 'chgrp users /proc/acpi/ibm/led; chmod 0664 /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true; ${pkgs.procps}/bin/pkill -USR1 -f thinkpad-led-daemon.py || true'";
     };
   };
 
