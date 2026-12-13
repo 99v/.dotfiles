@@ -234,18 +234,48 @@ func runCPU() {
 		}
 	}
 	rows = append(rows, sepTitle(36, "Top CPU"))
+	type cpuProc struct {
+		pcpu float64
+		comm string
+	}
+	var cpuList []cpuProc
+	var upTicks float64
+	if uf := strings.Fields(readStr("/proc/uptime")); len(uf) >= 1 {
+		if u, err := strconv.ParseFloat(uf[0], 64); err == nil {
+			upTicks = u * 100.0
+		}
+	}
+	if upTicks > 0 {
+		procDirs, _ := filepath.Glob("/proc/[0-9]*/stat")
+		for _, sp := range procDirs {
+			raw := readStr(sp)
+			lp, rp := strings.IndexByte(raw, '('), strings.LastIndexByte(raw, ')')
+			if lp < 0 || rp <= lp+1 {
+				continue
+			}
+			comm := raw[lp+1 : rp]
+			if strings.Contains(comm, "waybar-wrap") || comm == "waybar-widgets" {
+				continue
+			}
+			f := strings.Fields(raw[rp+2:])
+			if len(f) < 20 {
+				continue
+			}
+			utime, _ := strconv.ParseFloat(f[11], 64)
+			stime, _ := strconv.ParseFloat(f[12], 64)
+			start, _ := strconv.ParseFloat(f[19], 64)
+			elapsed := upTicks - start
+			if elapsed > 0 {
+				pcpu := 100.0 * (utime + stime) / elapsed
+				cpuList = append(cpuList, cpuProc{pcpu: pcpu, comm: comm})
+			}
+		}
+		sort.Slice(cpuList, func(i, j int) bool { return cpuList[i].pcpu > cpuList[j].pcpu })
+	}
 	var topCPU []string
-	for _, line := range strings.Split(runCmd("ps", "-eo", "pcpu,comm", "--sort=-pcpu", "--no-headers"), "\n") {
-		f := strings.Fields(line)
-		if len(f) < 2 || f[1] == "ps" || strings.Contains(f[1], "waybar-wrap") {
-			continue
-		}
-		pcpu, _ := strconv.ParseFloat(f[0], 64)
+	for i := 0; i < len(cpuList) && len(topCPU) < 8; i++ {
 		topCPU = append(topCPU, fmt.Sprintf(`<span color="#7aa2f7">%4.1f%%</span> <span color="#cfc9c2">%-10s</span>`,
-			pcpu/float64(ncpu), html.EscapeString(truncStr(f[1], 10))))
-		if len(topCPU) == 8 {
-			break
-		}
+			cpuList[i].pcpu/float64(ncpu), html.EscapeString(truncStr(cpuList[i].comm, 10))))
 	}
 	halfCPU := (len(topCPU) + 1) / 2
 	for i := 0; i < halfCPU; i++ {
@@ -324,18 +354,33 @@ func runMem() {
 			fmtBytesShort(cached), fmtBytesShort(info["MemAvailable"])),
 		sepTitle(34, "Top Memory (RSS)"),
 	)
-	var topMem []string
-	for _, line := range strings.Split(runCmd("ps", "-eo", "rss,comm", "--sort=-rss", "--no-headers"), "\n") {
-		f := strings.Fields(line)
+	type memProc struct {
+		rss  uint64
+		comm string
+	}
+	var memList []memProc
+	pageSz := uint64(os.Getpagesize())
+	statmFiles, _ := filepath.Glob("/proc/[0-9]*/statm")
+	for _, mp := range statmFiles {
+		f := strings.Fields(readStr(mp))
 		if len(f) < 2 {
 			continue
 		}
-		rss, _ := strconv.ParseUint(f[0], 10, 64)
-		topMem = append(topMem, fmt.Sprintf(`<span color="#7aa2f7">%5s</span> <span color="#cfc9c2">%-9s</span>`,
-			fmtBytesShort(rss*1024), html.EscapeString(truncStr(f[1], 9))))
-		if len(topMem) == 8 {
-			break
+		pages, _ := strconv.ParseUint(f[1], 10, 64)
+		if pages == 0 {
+			continue
 		}
+		comm := readStr(filepath.Dir(mp) + "/comm")
+		if comm == "" {
+			continue
+		}
+		memList = append(memList, memProc{rss: pages * pageSz, comm: comm})
+	}
+	sort.Slice(memList, func(i, j int) bool { return memList[i].rss > memList[j].rss })
+	var topMem []string
+	for i := 0; i < len(memList) && len(topMem) < 8; i++ {
+		topMem = append(topMem, fmt.Sprintf(`<span color="#7aa2f7">%5s</span> <span color="#cfc9c2">%-9s</span>`,
+			fmtBytesShort(memList[i].rss), html.EscapeString(truncStr(memList[i].comm, 9))))
 	}
 	halfMem := (len(topMem) + 1) / 2
 	for i := 0; i < halfMem; i++ {

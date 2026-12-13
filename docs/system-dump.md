@@ -89,7 +89,6 @@ README.md
 scripts/build-dump.sh
 scripts/pre-commit
 scripts/sync-docs.py
-TODO.md
 ```
 
 ## `AI.md`
@@ -770,6 +769,21 @@ Summarize the provided text, logs, or command output using clear technical bulle
 - [x] **Версионирование Git-хуков:** вынести `pre-commit` хук генерации `docs/system-dump.md` в `scripts/pre-commit` и настроить `core.hooksPath` для работы из коробки на новых хостах.
 - [x] **Перенос конфигов `~/.config` в `.dotfiles`:** затрекать конфигурации `sway`, `waybar` и основного терминала в репозиторий (подготовка к `Impermanence` и мультихосту).
 - [ ] **Аудит и чистка дублей в `packages/`:** оставить по 1–2 проверенных инструмента в каждой категории (`cli.nix`, `gui.nix`, `fonts.nix`) вместо 3–4 дублирующих терминалов, просмотрщиков и буферов обмена.
+
+## 7. Оптимизация ресурсов и демонов (On-Demand)
+- [ ] **Ручной запуск `llama-server` (`nixos/modules/programs/ai.nix`):** убрать `wantedBy = [ "default.target" ]`, чтобы не держать ~2.2 ГБ RAM на старте сессии; запускать по `ai-on` или клику по `custom/sys` в Waybar.
+- [ ] **Отключение автозапуска `gns3-server` (`nixos/modules/programs/net-lab.nix`):** перевести `gns3-server` в ручной режим (`wantedBy = lib.mkForce [ ]`), чтобы фоновый сервер лаб стартовал только при запуске `gns3`.
+- [x] **Отказ от внешнего `ps` в `waybar-widgets.go`:** заменить ежесекундный спавн `ps` в `runCPU()` и `runMem()` на прямое чтение `/proc/[pid]/stat` и `/proc/[pid]/statm`.
+
+## 8. Рефакторинг пользовательских конфигов (`config/`) и синхронизация
+- [ ] **Общий центральный HUD (`waybar-widgets hud`):** собрать все карточки (`CPU`, `MEM`, `DISK`, `BAT`, `NET`, `AUDIO`, `SYS`) в сетку 2×3 в плавающем окне `foot` по центру экрана (`Mod+i`).
+- [ ] **Унификация тем и курсоров GTK (`config/gtk-{3.0,4.0}/settings.ini`):** исправить `gtk-application-prefer-dark-theme=1` и привести `gtk-cursor-theme-name` к `Bibata-Modern-Classic` (как в `wayland.nix`, `sway` и `niri`).
+- [ ] **Чистка `config/mpv/`:** проверить дублирование `config/mpv/scripts/osd_clock.lua` (содержит код `torque-progressbar`, хотя `main.conf` уже есть в `script-opts/`).
+- [ ] **Унификация сигналов и просмотрщиков в `config/sway/config` и `config/waybar/config`:**
+  - Заменить `feh` в `Mod+c` на `swayimg` (единый просмотрщик с `yazi.toml`).
+  - Привести сигналы обновления Waybar к единому `pkill -RTMIN+10 -x .waybar-wrapped`.
+  - Добавить лимит громкости `-l 1.5` на скролл `custom/audio` в `config/waybar/config`.
+- [ ] **Сверить `docs/tools.md` с актуальными биндами:** актуализировать описание хоткеев `sway`, `niri`, `imv` и `yazi`.
 
 ## Обучение и практика
 - [ ] **Сетевой трек:** программа и прогресс вынесены в [`docs/learn-net.md`](learn-net.md).
@@ -1963,18 +1977,48 @@ func runCPU() {
 		}
 	}
 	rows = append(rows, sepTitle(36, "Top CPU"))
+	type cpuProc struct {
+		pcpu float64
+		comm string
+	}
+	var cpuList []cpuProc
+	var upTicks float64
+	if uf := strings.Fields(readStr("/proc/uptime")); len(uf) >= 1 {
+		if u, err := strconv.ParseFloat(uf[0], 64); err == nil {
+			upTicks = u * 100.0
+		}
+	}
+	if upTicks > 0 {
+		procDirs, _ := filepath.Glob("/proc/[0-9]*/stat")
+		for _, sp := range procDirs {
+			raw := readStr(sp)
+			lp, rp := strings.IndexByte(raw, '('), strings.LastIndexByte(raw, ')')
+			if lp < 0 || rp <= lp+1 {
+				continue
+			}
+			comm := raw[lp+1 : rp]
+			if strings.Contains(comm, "waybar-wrap") || comm == "waybar-widgets" {
+				continue
+			}
+			f := strings.Fields(raw[rp+2:])
+			if len(f) < 20 {
+				continue
+			}
+			utime, _ := strconv.ParseFloat(f[11], 64)
+			stime, _ := strconv.ParseFloat(f[12], 64)
+			start, _ := strconv.ParseFloat(f[19], 64)
+			elapsed := upTicks - start
+			if elapsed > 0 {
+				pcpu := 100.0 * (utime + stime) / elapsed
+				cpuList = append(cpuList, cpuProc{pcpu: pcpu, comm: comm})
+			}
+		}
+		sort.Slice(cpuList, func(i, j int) bool { return cpuList[i].pcpu > cpuList[j].pcpu })
+	}
 	var topCPU []string
-	for _, line := range strings.Split(runCmd("ps", "-eo", "pcpu,comm", "--sort=-pcpu", "--no-headers"), "\n") {
-		f := strings.Fields(line)
-		if len(f) < 2 || f[1] == "ps" || strings.Contains(f[1], "waybar-wrap") {
-			continue
-		}
-		pcpu, _ := strconv.ParseFloat(f[0], 64)
+	for i := 0; i < len(cpuList) && len(topCPU) < 8; i++ {
 		topCPU = append(topCPU, fmt.Sprintf(`<span color="#7aa2f7">%4.1f%%</span> <span color="#cfc9c2">%-10s</span>`,
-			pcpu/float64(ncpu), html.EscapeString(truncStr(f[1], 10))))
-		if len(topCPU) == 8 {
-			break
-		}
+			cpuList[i].pcpu/float64(ncpu), html.EscapeString(truncStr(cpuList[i].comm, 10))))
 	}
 	halfCPU := (len(topCPU) + 1) / 2
 	for i := 0; i < halfCPU; i++ {
@@ -2053,18 +2097,33 @@ func runMem() {
 			fmtBytesShort(cached), fmtBytesShort(info["MemAvailable"])),
 		sepTitle(34, "Top Memory (RSS)"),
 	)
-	var topMem []string
-	for _, line := range strings.Split(runCmd("ps", "-eo", "rss,comm", "--sort=-rss", "--no-headers"), "\n") {
-		f := strings.Fields(line)
+	type memProc struct {
+		rss  uint64
+		comm string
+	}
+	var memList []memProc
+	pageSz := uint64(os.Getpagesize())
+	statmFiles, _ := filepath.Glob("/proc/[0-9]*/statm")
+	for _, mp := range statmFiles {
+		f := strings.Fields(readStr(mp))
 		if len(f) < 2 {
 			continue
 		}
-		rss, _ := strconv.ParseUint(f[0], 10, 64)
-		topMem = append(topMem, fmt.Sprintf(`<span color="#7aa2f7">%5s</span> <span color="#cfc9c2">%-9s</span>`,
-			fmtBytesShort(rss*1024), html.EscapeString(truncStr(f[1], 9))))
-		if len(topMem) == 8 {
-			break
+		pages, _ := strconv.ParseUint(f[1], 10, 64)
+		if pages == 0 {
+			continue
 		}
+		comm := readStr(filepath.Dir(mp) + "/comm")
+		if comm == "" {
+			continue
+		}
+		memList = append(memList, memProc{rss: pages * pageSz, comm: comm})
+	}
+	sort.Slice(memList, func(i, j int) bool { return memList[i].rss > memList[j].rss })
+	var topMem []string
+	for i := 0; i < len(memList) && len(topMem) < 8; i++ {
+		topMem = append(topMem, fmt.Sprintf(`<span color="#7aa2f7">%5s</span> <span color="#cfc9c2">%-9s</span>`,
+			fmtBytesShort(memList[i].rss), html.EscapeString(truncStr(memList[i].comm, 9))))
 	}
 	halfMem := (len(topMem) + 1) / 2
 	for i := 0; i < halfMem; i++ {
@@ -4297,7 +4356,6 @@ in
 └── .gitignore
 └── AI.md
 └── README.md
-└── TODO.md
 ├── cheats/
 │   └── ai.cheat
 │   └── files.cheat
@@ -4588,17 +4646,6 @@ for nix_file in sorted(Path("nixos").rglob("*.nix")):
 
 if opt_lines:
     replace_marker(Path("docs/context.md"), "OPTIONS", "\n".join(sorted(set(opt_lines))))
-
-```
-
-## `TODO.md`
-```text
-
-## Waybar & Desktop HUD
-- [ ] **Общий центральный HUD по горячей клавише (`waybar-widgets hud`)**
-  - Добавить подкоманду `hud` в `nixos/modules/desktop/scripts/waybar-widgets.go`, собирающую все карточки (`CPU`, `MEM`, `DISK`, `BAT`, `NET`, `AUDIO`, `SYS`) в единую сетку 2×3.
-  - Запускать в плавающем окне `foot` по центру экрана (обновление `1s`, закрытие по `Esc`/`q` или повторному нажатию хоткея).
-  - Привязать к свободной комбинации в `config/sway/config` (например, `Mod+i`).
 
 ```
 
