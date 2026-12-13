@@ -356,7 +356,7 @@ func runMem() {
 	}
 	rows = append(rows,
 		sep(34),
-		fmt.Sprintf(`<span color="#565f89">Cache</span> <span color="#cfc9c2">%-9s</span> <span color="#414868">│</span> <span color="#565f89">Avail</span> <span color="#cfc9c2">%s</span>`,
+		fmt.Sprintf(`<span color="#a9b1d6">Cache</span> <span color="#cfc9c2">%-9s</span> <span color="#414868">│</span> <span color="#a9b1d6">Avail</span> <span color="#cfc9c2">%s</span>`,
 			fmtBytesShort(cached), fmtBytesShort(info["MemAvailable"])),
 		sepTitle(34, "Top Memory (RSS)"),
 	)
@@ -500,9 +500,9 @@ func runBat() {
 		fmt.Sprintf(`<span color="#7dcfff">BAT</span> %s <span color="%s">%02d%%</span> <span color="#bb9af7">%s</span>`,
 			makeBar(cap, 13, batColor(cap, chg)), batColor(cap, chg), cap, tlpMode),
 		sepTitle(33, tStr),
-		fmt.Sprintf(`<span color="#565f89">%-4s</span> <span color="#e0af68">%-10s</span> <span color="#414868">│</span> <span color="#565f89">Volt</span> <span color="#cfc9c2">%.2f V</span>`,
+		fmt.Sprintf(`<span color="#a9b1d6">%-4s</span> <span color="#e0af68">%-10s</span> <span color="#414868">│</span> <span color="#a9b1d6">Volt</span> <span color="#cfc9c2">%.2f V</span>`,
 			pwrLabel, fmt.Sprintf("%.2f W", watts), float64(vUV)/1e6),
-		fmt.Sprintf(`<span color="#565f89">Cap </span> <span color="#cfc9c2">%-10s</span> <span color="#414868">│</span> <span color="#565f89">Hlth</span> <span color="#9ece6a">%02d%% (%d)</span>`,
+		fmt.Sprintf(`<span color="#a9b1d6">Cap </span> <span color="#cfc9c2">%-10s</span> <span color="#414868">│</span> <span color="#a9b1d6">Hlth</span> <span color="#9ece6a">%02d%% (%d)</span>`,
 			fmt.Sprintf("%.1f/%.1fW", float64(eNow)/1e6, float64(eFull)/1e6), hlth, h),
 	}
 	cls := "normal"
@@ -577,7 +577,7 @@ func runNet() {
 			fmt.Sprintf(`<span color="#7dcfff">Wi-Fi</span> %s <span color="%s">%3d%%</span> <span color="#bb9af7">%s</span>`,
 				makeBar(pct, 10, sc), sc, pct, html.EscapeString(truncStr(ssid, 13))),
 			sep(36),
-			fmt.Sprintf(`<span color="#565f89">Iface</span> <span color="#cfc9c2">%-12s</span> <span color="#414868">│</span> <span color="#565f89">Sig</span> <span color="#cfc9c2">%d dBm</span>`,
+			fmt.Sprintf(`<span color="#a9b1d6">Iface</span> <span color="#cfc9c2">%-12s</span> <span color="#414868">│</span> <span color="#a9b1d6">Sig</span> <span color="#cfc9c2">%d dBm</span>`,
 				html.EscapeString(iface), dbm),
 		)
 		icon, cls = "\uf1eb", "wifi"
@@ -588,17 +588,17 @@ func runNet() {
 			spdStr = speed + "M"
 		}
 		rows = append(rows,
-			fmt.Sprintf(`<span color="#7dcfff">Net</span> <span color="#9ece6a">Connected</span> <span color="#414868">·</span> <span color="#bb9af7">%s</span> <span color="#565f89">(%s)</span>`,
+			fmt.Sprintf(`<span color="#7dcfff">Net</span> <span color="#9ece6a">Connected</span> <span color="#414868">·</span> <span color="#bb9af7">%s</span> <span color="#a9b1d6">(%s)</span>`,
 				html.EscapeString(iface), spdStr),
 			sep(36),
 		)
 	}
 	rows = append(rows,
-		fmt.Sprintf(`<span color="#565f89">IP</span> <span color="#7aa2f7">%-15s</span> <span color="#414868">│</span> <span color="#565f89">GW</span> <span color="#cfc9c2">%s</span>`, ipAddr, gw),
-		fmt.Sprintf(`<span color="#565f89">RX</span> <span color="#9ece6a">%-15s</span> <span color="#414868">│</span> <span color="#565f89">TX</span> <span color="#e0af68">%s</span>`, fmtBytesShort(uint64(rxB)), fmtBytesShort(uint64(txB))),
+		fmt.Sprintf(`<span color="#a9b1d6">IP</span> <span color="#7aa2f7">%-15s</span> <span color="#414868">│</span> <span color="#a9b1d6">GW</span> <span color="#cfc9c2">%s</span>`, ipAddr, gw),
+		fmt.Sprintf(`<span color="#a9b1d6">RX</span> <span color="#9ece6a">%-15s</span> <span color="#414868">│</span> <span color="#a9b1d6">TX</span> <span color="#e0af68">%s</span>`, fmtBytesShort(uint64(rxB)), fmtBytesShort(uint64(txB))),
 	)
 	if len(vpns) > 0 {
-		rows = append(rows, fmt.Sprintf(`<span color="#565f89">VPN</span> <span color="#9ece6a">%s</span>`, html.EscapeString(strings.Join(vpns, ", "))))
+		rows = append(rows, fmt.Sprintf(`<span color="#a9b1d6">VPN</span> <span color="#9ece6a">%s</span>`, html.EscapeString(strings.Join(vpns, ", "))))
 		icon = `<span color="#9ece6a">` + "\uf132" + `</span> ` + icon
 	}
 	emit(icon, "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
@@ -802,7 +802,7 @@ func runDisk() {
 	dBytes := dirBytesCached()
 	dirRow := func(label, col string, bytes uint64) string {
 		if bytes == 0 {
-			return fmt.Sprintf(`<span color="%s">%-5s</span> %s <span color="#565f89">  …  …</span>`,
+			return fmt.Sprintf(`<span color="%s">%-5s</span> %s <span color="#a9b1d6">  …  …</span>`,
 				col, label, makeBar(0, 11, col))
 		}
 		pct := 0
@@ -828,9 +828,9 @@ func runDisk() {
 		}()),
 		dirRow("Cache", "#9ece6a", dBytes["Cache"]),
 		sep(35),
-		fmt.Sprintf(`<span color="#565f89">Read </span> <span color="#9ece6a">%-9s</span> <span color="#414868">│</span> <span color="#565f89">Temp</span> <span color="#bb9af7">%s</span>`,
+		fmt.Sprintf(`<span color="#a9b1d6">Read </span> <span color="#9ece6a">%-9s</span> <span color="#414868">│</span> <span color="#a9b1d6">Temp</span> <span color="#bb9af7">%s</span>`,
 			rRate, nvmeTemp),
-		fmt.Sprintf(`<span color="#565f89">Write</span> <span color="#e0af68">%-9s</span> <span color="#414868">│</span> <span color="#565f89">Gens</span> <span color="#cfc9c2">%d</span>`,
+		fmt.Sprintf(`<span color="#a9b1d6">Write</span> <span color="#e0af68">%-9s</span> <span color="#414868">│</span> <span color="#a9b1d6">Gens</span> <span color="#cfc9c2">%d</span>`,
 			wRate, len(gens)),
 	}
 	cls := "normal"
@@ -926,7 +926,7 @@ func runBuild() {
 			}
 		}
 		if matched {
-			active = append(active, fmt.Sprintf("<span color='#565f89'>[%s]</span> %s", pid, html.EscapeString(truncStr(cmdStr, 46))))
+			active = append(active, fmt.Sprintf("<span color='#a9b1d6'>[%s]</span> %s", pid, html.EscapeString(truncStr(cmdStr, 46))))
 		}
 	}
 	if len(active) > 0 {
@@ -967,7 +967,7 @@ func runSys() {
 	totalFailed := uCache.N
 
 	class := "inactive"
-	aiState := "<span color='#565f89'>stopped (on-demand)</span>"
+	aiState := "<span color='#a9b1d6'>stopped (on-demand)</span>"
 	if aiActive {
 		class = "active"
 		aiState = "<span color='#7dcfff'>running in RAM</span>"

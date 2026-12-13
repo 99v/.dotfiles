@@ -76,6 +76,7 @@
     bat
     pv
     eza
+    ripgrep
     nerdfetch
     termdown
     terminaltexteffects
