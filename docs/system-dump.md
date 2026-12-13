@@ -4462,7 +4462,14 @@ in
             export NAVI_PATH="$HOME/.dotfiles/cheats"
             eval "$(${pkgs.navi}/bin/navi widget zsh)"
   
-      # Опции шелла и коррекция опечаток
+      # Динамический заголовок окна терминала (текущий путь в простое / команда при выполнении)
+  autoload -Uz add-zsh-hook
+  _set_win_title_idle() { print -Pn "\e]0;%n@%m: %~\a" }
+  _set_win_title_cmd()  { print -Pn "\e]0;%n@%m: ''${1%% *}\a" }
+  add-zsh-hook precmd _set_win_title_idle
+  add-zsh-hook preexec _set_win_title_cmd
+
+  # Опции шелла и коррекция опечаток
     setopt AUTO_CD MULTIOS LONG_LIST_JOBS NOTIFY NO_BG_NICE INC_APPEND_HISTORY SHARE_HISTORY CORRECT
     SPROMPT="Исправить '%R' на '%r'? [Y/n/e/a]: "
 
