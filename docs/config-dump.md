@@ -4697,7 +4697,8 @@ output "eDP-1" {
         "custom/memory",
         "custom/disk",
         "custom/battery",
-        "tray"
+        "tray",
+        "custom/notification"
     ],
     "sway/window": {
         "max-length": 80,
@@ -4809,6 +4810,27 @@ output "eDP-1" {
         "interval": 2,
         "signal": 13,
         "on-click": "sh -c 'pkill -x wf-recorder; sleep 0.2; pkill -RTMIN+13 -x .waybar-wrapped'"
+    },
+    "custom/notification": {
+        "tooltip": false,
+        "format": "{icon}",
+        "format-icons": {
+            "notification": "\uf0f3",
+            "none": "\uf0a2",
+            "dnd-notification": "\uf1f6",
+            "dnd-none": "\uf1f6",
+            "inhibited-notification": "\uf0f3",
+            "inhibited-none": "\uf0a2",
+            "dnd-inhibited-notification": "\uf1f6",
+            "dnd-inhibited-none": "\uf1f6"
+        },
+        "return-type": "json",
+        "exec-if": "which swaync-client",
+        "exec": "swaync-client -swb",
+        "on-click": "swaync-client -t -sw",
+        "on-click-right": "swaync-client -d -sw",
+        "on-click-middle": "swaync-client -C",
+        "escape": true
     }
 }
 
@@ -4979,6 +5001,29 @@ window#waybar #custom-rec.recording {
 
 window#waybar #custom-rec.recording:hover {
     background-color: rgba(247, 118, 142, 0.30);
+}
+
+window#waybar #custom-notification {
+    color: #a9b1d6;
+    background-color: transparent;
+    padding: 0 8px 0 4px;
+    margin: 0;
+}
+
+window#waybar #custom-notification.notification,
+window#waybar #custom-notification.inhibited-notification {
+    color: #7aa2f7;
+}
+
+window#waybar #custom-notification.dnd-none,
+window#waybar #custom-notification.dnd-notification,
+window#waybar #custom-notification.dnd-inhibited-none,
+window#waybar #custom-notification.dnd-inhibited-notification {
+    color: #e0af68;
+}
+
+window#waybar #custom-notification:hover {
+    color: #bb9af7;
 }
 
 ```
