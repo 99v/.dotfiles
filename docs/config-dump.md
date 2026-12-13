@@ -4669,6 +4669,7 @@ output "eDP-1" {
     "spacing": 4,
     "modules-left": [
         "custom/sys",
+        "custom/rec",
         "clock",
         "custom/language",
         "sway/workspaces",
@@ -4789,6 +4790,13 @@ output "eDP-1" {
         "interval": 1,
         "signal": 11,
         "on-click": "waybar-widgets lang-next"
+    },
+    "custom/rec": {
+        "exec": "waybar-widgets rec",
+        "return-type": "json",
+        "interval": 2,
+        "signal": 13,
+        "on-click": "sh -c 'pkill -x wf-recorder; sleep 0.2; pkill -RTMIN+13 -x .waybar-wrapped'"
     }
 }
 
@@ -4946,6 +4954,19 @@ window#waybar #custom-sys.critical {
 window#waybar #custom-sys:hover {
     color: #bb9af7;
     background-color: transparent;
+}
+
+window#waybar #custom-rec.recording {
+    color: #f7768e;
+    font-weight: bold;
+    padding: 0 8px;
+    margin: 2px 0px;
+    background-color: rgba(247, 118, 142, 0.18);
+    border-radius: 4px;
+}
+
+window#waybar #custom-rec.recording:hover {
+    background-color: rgba(247, 118, 142, 0.30);
 }
 
 ```

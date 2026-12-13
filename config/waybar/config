@@ -5,6 +5,7 @@
     "spacing": 4,
     "modules-left": [
         "custom/sys",
+        "custom/rec",
         "clock",
         "custom/language",
         "sway/workspaces",
@@ -125,5 +126,12 @@
         "interval": 1,
         "signal": 11,
         "on-click": "waybar-widgets lang-next"
+    },
+    "custom/rec": {
+        "exec": "waybar-widgets rec",
+        "return-type": "json",
+        "interval": 2,
+        "signal": 13,
+        "on-click": "sh -c 'pkill -x wf-recorder; sleep 0.2; pkill -RTMIN+13 -x .waybar-wrapped'"
     }
 }

@@ -2340,6 +2340,7 @@ func runNet() {
 	)
 	if len(vpns) > 0 {
 		rows = append(rows, fmt.Sprintf(`<span color="#565f89">VPN</span> <span color="#9ece6a">%s</span>`, html.EscapeString(strings.Join(vpns, ", "))))
+		icon = `<span color="#9ece6a">` + "\uf132" + `</span> ` + icon
 	}
 	emit(icon, "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
@@ -2635,6 +2636,14 @@ func toggleLang() {
 	_ = exec.Command("pkill", "-RTMIN+11", "-x", ".waybar-wrapped").Run()
 }
 
+func runRec() {
+	if exec.Command("pgrep", "-x", "wf-recorder").Run() == nil {
+		emit("● REC", "<b>Screen recording active</b>\n<i>Click to stop</i>", "recording")
+		return
+	}
+	emit("", "", "idle")
+}
+
 func runSys() {
 	aiActive := exec.Command("systemctl", "--user", "is-active", "-q", "llama-server").Run() == nil
 
@@ -2707,6 +2716,8 @@ func main() {
 		runLang()
 	case "lang-next":
 		toggleLang()
+	case "rec":
+		runRec()
 	}
 }
 
