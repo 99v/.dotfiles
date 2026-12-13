@@ -2497,10 +2497,10 @@ func runBat() {
 	if pUW > 100_000 && hasEN {
 		if st == "Discharging" {
 			hrs := float64(eNow) / float64(pUW)
-			tStr = fmt.Sprintf("%dh%02dm left", int(hrs), int((hrs-float64(int(hrs)))*60))
+			tStr = fmt.Sprintf("%dh %02dm left", int(hrs), int((hrs-float64(int(hrs)))*60))
 		} else if st == "Charging" && hasEF && eFull > eNow {
 			hrs := float64(eFull-eNow) / float64(pUW)
-			tStr = fmt.Sprintf("%dh%02dm full", int(hrs), int((hrs-float64(int(hrs)))*60))
+			tStr = fmt.Sprintf("%dh %02dm full", int(hrs), int((hrs-float64(int(hrs)))*60))
 		}
 	}
 	chg := st == "Charging"
@@ -2618,8 +2618,8 @@ func runNet() {
 		)
 	}
 	rows = append(rows,
-		fmt.Sprintf(`<span color="#a9b1d6">IP</span> <span color="#7aa2f7">%-15s</span> <span color="#414868">│</span> <span color="#a9b1d6">GW</span> <span color="#cfc9c2">%s</span>`, ipAddr, gw),
-		fmt.Sprintf(`<span color="#a9b1d6">RX</span> <span color="#9ece6a">%-15s</span> <span color="#414868">│</span> <span color="#a9b1d6">TX</span> <span color="#e0af68">%s</span>`, fmtBytesShort(uint64(rxB)), fmtBytesShort(uint64(txB))),
+		fmt.Sprintf(`<span color="#a9b1d6">IP</span> <span color="#7aa2f7">%-15s</span> <span color="#414868">│</span> <span color="#a9b1d6">RX</span> <span color="#9ece6a">%s</span>`, ipAddr, fmtBytesShort(uint64(rxB))),
+		fmt.Sprintf(`<span color="#a9b1d6">GW</span> <span color="#cfc9c2">%-15s</span> <span color="#414868">│</span> <span color="#a9b1d6">TX</span> <span color="#e0af68">%s</span>`, gw, fmtBytesShort(uint64(txB))),
 	)
 	if len(vpns) > 0 {
 		rows = append(rows, fmt.Sprintf(`<span color="#a9b1d6">VPN</span> <span color="#9ece6a">%s</span>`, html.EscapeString(strings.Join(vpns, ", "))))
