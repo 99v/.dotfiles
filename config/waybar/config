@@ -4,9 +4,11 @@
     "height": 22,
     "spacing": 4,
     "modules-left": [
+        "clock",
+        "sway/language",
         "sway/workspaces",
-        "sway/mode",
-        "niri/workspaces"
+        "niri/workspaces",
+        "sway/mode"
     ],
     "modules-center": [
         "sway/window",
@@ -20,8 +22,7 @@
         "custom/disk",
         "custom/battery",
         "custom/sys",
-        "tray",
-        "clock"
+        "tray"
     ],
     "sway/window": {
         "max-length": 80,
@@ -29,9 +30,9 @@
         "tooltip": true,
         "tooltip-format": "<tt>{title}\n<span color=\"#565f89\">app_id: {app_id}</span></tt>",
         "rewrite": {
-            "(.*) — Mozilla Firefox": "  $1",
-            "(.*) - Google Chrome": "  $1",
-            "nvim (.*)": "  $1"
+            "(.*) \u2014 Mozilla Firefox": "\uf269  $1",
+            "(.*) - Google Chrome": "\uf268  $1",
+            "nvim (.*)": "\uf36f  $1"
         }
     },
     "niri/window": {
@@ -45,6 +46,11 @@
     "tray": {
         "icon-size": 16,
         "spacing": 8
+    },
+    "sway/language": {
+        "format": "{short}",
+        "on-click": "swaymsg input type:keyboard xkb_switch_layout next",
+        "tooltip-format": "Layout: {long}"
     },
     "clock": {
         "interval": 1,

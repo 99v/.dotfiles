@@ -97,3 +97,16 @@ tooltip label {
 #custom-disk.warning { color: #e0af68; }
 #custom-disk.critical { color: #f7768e; }
 #custom-sys.critical { color: #f7768e; }
+
+#language {
+    color: #bb9af7;
+    font-weight: bold;
+    padding: 0 8px;
+    margin: 2px 2px;
+    background-color: rgba(187, 154, 247, 0.12);
+    border-radius: 4px;
+}
+
+#language:hover {
+    background-color: rgba(187, 154, 247, 0.25);
+}

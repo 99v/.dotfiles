@@ -4664,9 +4664,11 @@ output "eDP-1" {
     "height": 22,
     "spacing": 4,
     "modules-left": [
+        "clock",
+        "sway/language",
         "sway/workspaces",
-        "sway/mode",
-        "niri/workspaces"
+        "niri/workspaces",
+        "sway/mode"
     ],
     "modules-center": [
         "sway/window",
@@ -4680,8 +4682,7 @@ output "eDP-1" {
         "custom/disk",
         "custom/battery",
         "custom/sys",
-        "tray",
-        "clock"
+        "tray"
     ],
     "sway/window": {
         "max-length": 80,
@@ -4689,9 +4690,9 @@ output "eDP-1" {
         "tooltip": true,
         "tooltip-format": "<tt>{title}\n<span color=\"#565f89\">app_id: {app_id}</span></tt>",
         "rewrite": {
-            "(.*) — Mozilla Firefox": "  $1",
-            "(.*) - Google Chrome": "  $1",
-            "nvim (.*)": "  $1"
+            "(.*) \u2014 Mozilla Firefox": "\uf269  $1",
+            "(.*) - Google Chrome": "\uf268  $1",
+            "nvim (.*)": "\uf36f  $1"
         }
     },
     "niri/window": {
@@ -4705,6 +4706,11 @@ output "eDP-1" {
     "tray": {
         "icon-size": 16,
         "spacing": 8
+    },
+    "sway/language": {
+        "format": "{short}",
+        "on-click": "swaymsg input type:keyboard xkb_switch_layout next",
+        "tooltip-format": "Layout: {long}"
     },
     "clock": {
         "interval": 1,
@@ -4882,6 +4888,19 @@ tooltip label {
 #custom-disk.warning { color: #e0af68; }
 #custom-disk.critical { color: #f7768e; }
 #custom-sys.critical { color: #f7768e; }
+
+#language {
+    color: #bb9af7;
+    font-weight: bold;
+    padding: 0 8px;
+    margin: 2px 2px;
+    background-color: rgba(187, 154, 247, 0.12);
+    border-radius: 4px;
+}
+
+#language:hover {
+    background-color: rgba(187, 154, 247, 0.25);
+}
 
 ```
 
