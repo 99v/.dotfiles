@@ -130,13 +130,14 @@
   };
 
   services.udev.extraRules = ''
+    SUBSYSTEM=="leds", KERNEL=="platform::*mute", RUN+="${pkgs.coreutils}/bin/chgrp users /sys/class/leds/%k/brightness", RUN+="${pkgs.coreutils}/bin/chmod 0664 /sys/class/leds/%k/brightness"
     ACTION=="add|change", KERNEL=="serio*", ATTR{sensitivity}="250"
     ACTION=="add|change", KERNEL=="serio*", ATTR{speed}="250"
   '';
 
   systemd.tmpfiles.rules = [
     "z /proc/acpi/ibm/led 0664 root users -"
-    "z /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 0664 root users -"
+    "z /sys/class/leds/platform::micmute/brightness 0664 root users -"
     "z /sys/class/leds/platform::mute/brightness 0664 root users -"
   ];
 
@@ -173,4 +174,5 @@
     HandleLidSwitch = "ignore";
     HandleLidSwitchDocked = "ignore";
   };
+
 }
