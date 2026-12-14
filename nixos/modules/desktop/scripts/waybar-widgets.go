@@ -615,9 +615,16 @@ func runAudio() {
 		return vol, strings.Contains(out, "[MUTED]")
 	}
 	getName := func(t string) string {
+		cf := "/tmp/waybar_audio_name_" + strings.Trim(t, "@")
+		if st, err := os.Stat(cf); err == nil && time.Since(st.ModTime()) < 15*time.Second {
+			if b, err := os.ReadFile(cf); err == nil && len(b) > 0 {
+				return string(b)
+			}
+		}
 		out := runCmd("wpctl", "inspect", t)
 		for _, k := range []string{"node.nick", "node.description", "device.description"} {
 			if m := regexp.MustCompile(k + `\s*=\s*"([^"]+)"`).FindStringSubmatch(out); len(m) > 1 {
+				_ = os.WriteFile(cf, []byte(m[1]), 0644)
 				return m[1]
 			}
 		}

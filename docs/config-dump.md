@@ -4751,25 +4751,25 @@ output "eDP-1" {
     "custom/memory": {
         "exec": "waybar-widgets mem",
         "return-type": "json",
-        "interval": 1,
+        "interval": 3,
         "on-click": "kitty --app-id=\"btop_full\" -e sudo -E btop"
     },
     "custom/cpu": {
         "exec": "waybar-widgets cpu",
         "return-type": "json",
-        "interval": 1,
+        "interval": 3,
         "on-click": "kitty --app-id=\"btop_full\" -e sudo -E btop"
     },
     "custom/battery": {
         "exec": "waybar-widgets bat",
         "return-type": "json",
-        "interval": 1,
+        "interval": 10,
         "on-click": "kitty --app-id=floating_clip -e watts"
     },
     "custom/audio": {
         "exec": "waybar-widgets audio",
         "return-type": "json",
-        "interval": 1,
+        "interval": 15,
         "on-click": "sh -c 'wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -q MUTED && echo 1 || echo 0) > /sys/class/leds/platform::mute/brightness 2>/dev/null; pkill -RTMIN+10 -x .waybar-wrapped'",
         "on-click-middle": "sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo 1 || echo 0) > /sys/class/leds/platform::micmute/brightness 2>/dev/null; pkill -RTMIN+10 -x .waybar-wrapped'",
         "on-click-right": "kitty --app-id=floating_clip -e pulsemixer",
@@ -4780,12 +4780,12 @@ output "eDP-1" {
     "custom/network": {
         "exec": "waybar-widgets net",
         "return-type": "json",
-        "interval": 1
+        "interval": 10
     },
     "custom/disk": {
         "exec": "waybar-widgets disk",
         "return-type": "json",
-        "interval": 5,
+        "interval": 15,
         "on-click": "kitty --app-id=floating_clip -e ncdu /"
     },
     "custom/sys": {
@@ -4799,7 +4799,7 @@ output "eDP-1" {
     "custom/language": {
         "exec": "waybar-widgets lang",
         "return-type": "json",
-        "interval": 1,
+        "interval": 30,
         "signal": 11,
         "on-click": "waybar-widgets lang-next"
     },
