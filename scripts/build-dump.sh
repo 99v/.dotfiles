@@ -8,8 +8,9 @@ mkdir -p "$(dirname "$SYS_OUT")"
 dump_files() {
   while IFS= read -r file; do
     [ -f "$file" ] || continue
-    ext="${file##.*}"
-    [ "$ext" = "$file" ] && ext="text"
+    base="${file##*/}"
+    ext="${base##*.}"
+    [ "$ext" = "$base" ] && ext="text"
     echo "## \`$file\`"
     echo "\`\`\`$ext"
     cat "$file"
