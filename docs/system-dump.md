@@ -2081,6 +2081,7 @@ func runCPU() {
 			rows = append(rows, l)
 		}
 	}
+	rows = append(rows, sepTitle(36, "Fan "+readFan()))
 	var totDelta uint64
 	if p, ok := prev["cpu"]; ok && cur["cpu"].Total > p.Total {
 		totDelta = cur["cpu"].Total - p.Total
@@ -2129,10 +2130,12 @@ func runCPU() {
 			_ = os.WriteFile(pf, b, 0644)
 		}
 		sort.Slice(cpuList, func(i, j int) bool { return cpuList[i].pcpu > cpuList[j].pcpu })
+		gradCols := []string{"#f7768e", "#ff9e64", "#e0af68", "#9ece6a", "#73daca", "#7dcfff", "#7aa2f7", "#a9b1d6"}
 		var topCPU []string
 		for i := 0; i < len(cpuList) && len(topCPU) < 8; i++ {
-			topCPU = append(topCPU, fmt.Sprintf(`<span color="#7aa2f7">%4.1f%%</span> <span color="#cfc9c2">%-10s</span>`,
-				cpuList[i].pcpu/float64(ncpu), html.EscapeString(truncStr(cpuList[i].comm, 10))))
+			col := gradCols[min(i, len(gradCols)-1)]
+			topCPU = append(topCPU, fmt.Sprintf(`<span color="%s">%4.1f%%</span> <span color="#cfc9c2">%-10s</span>`,
+				col, cpuList[i].pcpu/float64(ncpu), html.EscapeString(truncStr(cpuList[i].comm, 10))))
 		}
 		halfCPU := (len(topCPU) + 1) / 2
 		for i := 0; i < halfCPU; i++ {
@@ -2143,7 +2146,6 @@ func runCPU() {
 			}
 		}
 	}
-	rows = append(rows, sepTitle(36, "Fan "+readFan()))
 	cls := "normal"
 	if tot >= 85 {
 		cls = "critical"
@@ -2235,10 +2237,12 @@ func runMem() {
 			memList = append(memList, memProc{rss: pages * pageSz, comm: comm})
 		}
 		sort.Slice(memList, func(i, j int) bool { return memList[i].rss > memList[j].rss })
+		gradCols := []string{"#f7768e", "#ff9e64", "#e0af68", "#9ece6a", "#73daca", "#7dcfff", "#7aa2f7", "#a9b1d6"}
 		var topMem []string
 		for i := 0; i < len(memList) && len(topMem) < 8; i++ {
-			topMem = append(topMem, fmt.Sprintf(`<span color="#7aa2f7">%5s</span> <span color="#cfc9c2">%-9s</span>`,
-				fmtBytesShort(memList[i].rss), html.EscapeString(truncStr(memList[i].comm, 9))))
+			col := gradCols[min(i, len(gradCols)-1)]
+			topMem = append(topMem, fmt.Sprintf(`<span color="%s">%5s</span> <span color="#cfc9c2">%-9s</span>`,
+				col, fmtBytesShort(memList[i].rss), html.EscapeString(truncStr(memList[i].comm, 9))))
 		}
 		halfMem := (len(topMem) + 1) / 2
 		for i := 0; i < halfMem; i++ {
