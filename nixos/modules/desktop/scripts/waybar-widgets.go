@@ -225,6 +225,7 @@ func runCPU() {
 	tot := usages["cpu"]
 	rows := []string{
 		sepTitle(36, load),
+		"",
 		fmt.Sprintf(`<span color="#7dcfff">CPU</span> %s <span color="%s">%02d%%</span> <span color="#bb9af7">%s</span> <span color="#7aa2f7">%s</span>`,
 			makeBar(tot, 14, cpuColor(tot)), cpuColor(tot), tot, temp, freq),
 		sep(36),
