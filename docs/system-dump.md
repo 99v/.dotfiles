@@ -2209,8 +2209,18 @@ func runMem() {
 	}
 	rows = append(rows,
 		sep(34),
-		fmt.Sprintf(`<span color="#a9b1d6">Cache</span> <span color="#cfc9c2">%-9s</span> <span color="#414868">│</span> <span color="#a9b1d6">Avail</span> <span color="#cfc9c2">%s</span>`,
-			fmtBytesShort(cached), fmtBytesShort(info["MemAvailable"])),
+		func() string {
+			center := func(txt string, w int) (int, int) {
+				pad := max(0, w-len([]rune(txt)))
+				return pad / 2, pad - pad/2
+			}
+			cStr, aStr := fmtBytesShort(cached), fmtBytesShort(info["MemAvailable"])
+			l1, r1 := center("Cache "+cStr, 16)
+			l2, r2 := center("Avail "+aStr, 16)
+			return fmt.Sprintf(`%s<span color="#a9b1d6">Cache</span> <span color="#cfc9c2">%s</span>%s<span color="#414868">│</span>%s<span color="#a9b1d6">Avail</span> <span color="#cfc9c2">%s</span>%s`,
+				strings.Repeat(" ", l1), cStr, strings.Repeat(" ", r1),
+				strings.Repeat(" ", l2), aStr, strings.Repeat(" ", r2))
+		}(),
 	)
 	if mUsed >= 4*1024*1024*1024 {
 		rows = append(rows, sepTitle(34, "Top Memory (RSS)"))
