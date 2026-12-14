@@ -1,6 +1,27 @@
 { config, pkgs, ... }:
 
 {
+  programs.git = {
+    enable = true;
+    config = {
+      user = {
+        name = "99v";
+        email = "thinkslow@mail.ru";
+      };
+      core.pager = "delta";
+      interactive.diffFilter = "delta --color-only";
+      delta = {
+        navigate = true;
+        side-by-side = true;
+        line-numbers = true;
+      };
+      merge.conflictstyle = "zdiff3";
+      safe.directory = "/home/user/.dotfiles";
+      init.defaultBranch = "main";
+      pull.rebase = true;
+    };
+  };
+
   users.users.user = {
     isNormalUser = true;
     description = "user";
