@@ -240,13 +240,13 @@ func runCPU() {
 			rows = append(rows, l)
 		}
 	}
-	rows = append(rows, sepTitle(36, "Fan "+readFan()))
+	rows = append(rows, "", sepTitle(36, "Fan "+readFan()), "", sepTitle(36, "Top CPU"))
+	var topCPU []string
 	var totDelta uint64
 	if p, ok := prev["cpu"]; ok && cur["cpu"].Total > p.Total {
 		totDelta = cur["cpu"].Total - p.Total
 	}
 	if tot >= 15 && totDelta > 0 {
-		rows = append(rows, "", sepTitle(36, "Top CPU"))
 		type cpuProc struct {
 			pcpu float64
 			comm string
@@ -290,20 +290,21 @@ func runCPU() {
 		}
 		sort.Slice(cpuList, func(i, j int) bool { return cpuList[i].pcpu > cpuList[j].pcpu })
 		gradCols := []string{"#f7768e", "#f9858b", "#fa9688", "#fba885", "#7dcfff", "#7cb8fa", "#7ba1f5", "#8996d4"}
-		var topCPU []string
 		for i := 0; i < len(cpuList) && len(topCPU) < 8; i++ {
 			col := gradCols[min(i, len(gradCols)-1)]
 			topCPU = append(topCPU, fmt.Sprintf(`<span color="%s">%4.1f%%</span> <span color="#cfc9c2">%-10s</span>`,
 				col, cpuList[i].pcpu/float64(ncpu), html.EscapeString(truncStr(cpuList[i].comm, 10))))
 		}
-		halfCPU := (len(topCPU) + 1) / 2
-		for i := 0; i < halfCPU; i++ {
-			if i+halfCPU < len(topCPU) {
-				rows = append(rows, topCPU[i]+` <span color="#414868">│</span> `+topCPU[i+halfCPU])
-			} else {
-				rows = append(rows, topCPU[i])
-			}
+	}
+	for len(topCPU) < 8 {
+		lbl := "..."
+		if len(topCPU) == 0 {
+			lbl = "idle"
 		}
+		topCPU = append(topCPU, fmt.Sprintf(`<span color="#565f89"> --.-%% %-10s</span>`, lbl))
+	}
+	for i := 0; i < 4; i++ {
+		rows = append(rows, topCPU[i]+` <span color="#414868">│</span> `+topCPU[i+4])
 	}
 	cls := "normal"
 	if tot >= 85 {
