@@ -3,14 +3,14 @@
 ## 1. Environment & Stack
 - **OS:** NixOS (`nixos-unstable`), `x86_64-linux`, Flakes + Lix (`nix.package = pkgs.lixPackageSets.stable.lix`).
 - **Architecture:** Pure system-level declarative NixOS modules. **No Home Manager** is used.
-- **Host:** ThinkPad (`#thinkpad`), kernel `linuxPackages_latest`, `systemd-networkd` + `iwd` + `nftables`.
+- **Hosts:** ThinkPad X390 (`#thin`) & P14s Gen 5 AMD (`#fat`), kernel `linuxPackages_latest`, `systemd-networkd` + `iwd` + `nftables`.
 - **Desktop:** Wayland (`Sway` primary on tty1, `Niri`, `Hyprland`), `PipeWire`, `MPD`, `Kanata` (evdev key remapping).
 - **Shell & Editor:** `Zsh` + `Starship` + `Atuin` (fzf Ctrl+R) + `direnv` (`nix-direnv`) + `navi` + `NixVim` (`Catppuccin Mocha`).
-- **Local AI:** `llama-server` on `127.0.0.1:8080` (`Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf`, `-c 4096`).
+- **Local AI:** `llama-server` on `127.0.0.1:8080` (`Qwen2.5-Coder-7B` (`thin`, `-c 4096`) / `14B` (`fat`, `-c 16384`)).
 
 ## 2. Repository Structure (`~/.dotfiles`)
 - `nixos/flake.nix` — Flake inputs (`nixpkgs`, `nixvim`, `vortix`, `stream-tube`) and `thinkpad` host output.
-- `nixos/hosts/thinkpad/` — Hardware (`hardware.nix`), boot/zram/earlyoom (`boot.nix`), TLP/undervolt/thinkfan/LED (`thinkpad.nix`), `scripts/`.
+- `nixos/hosts/` — Shared laptop profile (`common-laptop.nix`), host configs (`thin/`, `fat/`), and `scripts/`.
 - `nixos/modules/core/` — `locale.nix`, `networking.nix`, `nix.nix`, `users.nix` (user: `user`, targeted NOPASSWD sudo).
 - `nixos/modules/desktop/` — `audio.nix`, `fonts.nix`, `wayland.nix`.
 - `nixos/modules/packages/` — `cli.nix`, `dev.nix`, `gui.nix`.
@@ -40,6 +40,8 @@
 - `aig` -> `ai -g`
 - `aic` -> `ai -c`
 - `aip` -> `ai -p`
+- `ai-on` -> `systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true`
+- `ai-off` -> `systemctl --user stop llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true`
 - `watts` -> live RAPL power draw monitor (`viddy` + `watts-step.sh`)
 - `ai-on` / `ai-off` -> start/stop user `llama-server`
 <!-- /AUTO:ALIASES -->

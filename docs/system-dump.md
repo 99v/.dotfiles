@@ -96,18 +96,20 @@ scripts/sync-docs.py
 ```text
 # Local LLM Infrastructure (`llama.cpp` + `Qwen2.5-Coder-7B`)
 
-Локальный AI-стек на базе `llama-server` (`localhost:8080`, контекст `4096` токенов, модель `Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf`). Работает полностью офлайн без отправки данных во внешние API.
+Локальный AI-стек на базе `llama-server` (`localhost:8080`, контекст `4k` на `thin` / `16k` на `fat`, модели `Qwen2.5-Coder-7B/14B`). Работает полностью офлайн без отправки данных во внешние API.
 
 ---
 
 ## 1. Архитектура и управление модулем (`mySystem.ai`)
 
-Весь стек изолирован в опциональном NixOS-модуле `nixos/modules/programs/ai.nix` и управляется через флаг в конфигурации хоста (`nixos/hosts/thinkpad/default.nix`):
+Весь стек изолирован в опциональном NixOS-модуле `nixos/modules/programs/ai.nix` и управляется через флаг в профиле хоста (`nixos/hosts/common-laptop.nix` и `nixos/hosts/{thin,fat}/default.nix`):
 
 ```nix
 mySystem.ai = {
   enable = true;
   port = 8080;
+  threads = 8;
+  contextSize = 16384;
   modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
 };
 ```
@@ -172,7 +174,7 @@ mySystem.ai = {
   - При старте любого запроса (из Zsh или Neovim) светодиод переводится в режим быстрого аппаратного мигания (`0 blink`).
   - По завершении генерации (или прерывании по `Ctrl+C`) отправляется сигнал `SIGUSR1` демону `thinkpad-led-daemon`, который мгновенно возвращает диод в актуальное состояние раскладки клавиатуры (`RU` — горит, `US` — погашен).
 - **Тепловой лимит (`services.undervolt`):**
-  - В `nixos/hosts/thinkpad/thinkpad.nix` задан аппаратный порог `temp = 85;`, не позволяющий процессору греться выше `85 °C` при обработке длинных промптов.
+  - В `nixos/hosts/thin/default.nix` (`services.undervolt`) и `nixos/hosts/common-laptop.nix` (`services.thinkfan`) задан аппаратный порог `temp = 85;`, не позволяющий процессору греться выше `85 °C` при обработке длинных промптов.
 
 ```
 
@@ -547,13 +549,13 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 ```text
 # ThinkPad Hardware, Power & LED Daemon
 
-## Power & Thermals (`nixos/hosts/thinkpad/thinkpad.nix`)
+## Power & Thermals (`nixos/hosts/common-laptop.nix` + `{thin,fat}/default.nix`)
 - **TLP:** Battery charge thresholds `72%`–`82%`; `CPU_BOOST_ON_BAT = 0`, `CPU_MAX_PERF_ON_BAT = 80`, `PCIE_ASPM_ON_BAT = "powersupersave"`.
 - **Undervolt (`services.undervolt`):** `coreOffset = -70`, `uncoreOffset = -70`, `gpuOffset = -35`, `p1 = 20W (28s)`, `p2 = 30W (2.0s)`, thermal trip point `temp = 85` °C.
 - **Cooling (`services.thinkfan`):** Custom fan curve reading `/proc/acpi/ibm/thermal` (`0` up to 58°C, max `7` above 74°C).
 - **Memory & OOM (`boot.nix`):** `zramSwap` (zstd, 50%, priority 100) + 16GB `/var/lib/swapfile`, `vm.swappiness = 150`. `earlyoom` kills heavy compilers/nix-daemon before Sway/terminals.
 
-## Power Button LED Daemon (`scripts/thinkpad-led-daemon.py`)
+## Power Button LED Daemon (`nixos/hosts/scripts/thinkpad-led-daemon.py`)
 - `/proc/acpi/ibm/led` permissions set to `0664 root:users` via `tmpfiles` and restored on resume by `thinkpad-led-resume.service`.
 - User systemd service `thinkpad-led-daemon` listens to Sway IPC (`i3ipc` `INPUT` events):
   - **Russian layout active:** LED `0 on`.
@@ -570,14 +572,14 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 ## 1. Environment & Stack
 - **OS:** NixOS (`nixos-unstable`), `x86_64-linux`, Flakes + Lix (`nix.package = pkgs.lixPackageSets.stable.lix`).
 - **Architecture:** Pure system-level declarative NixOS modules. **No Home Manager** is used.
-- **Host:** ThinkPad (`#thinkpad`), kernel `linuxPackages_latest`, `systemd-networkd` + `iwd` + `nftables`.
+- **Hosts:** ThinkPad X390 (`#thin`) & P14s Gen 5 AMD (`#fat`), kernel `linuxPackages_latest`, `systemd-networkd` + `iwd` + `nftables`.
 - **Desktop:** Wayland (`Sway` primary on tty1, `Niri`, `Hyprland`), `PipeWire`, `MPD`, `Kanata` (evdev key remapping).
 - **Shell & Editor:** `Zsh` + `Starship` + `Atuin` (fzf Ctrl+R) + `direnv` (`nix-direnv`) + `navi` + `NixVim` (`Catppuccin Mocha`).
-- **Local AI:** `llama-server` on `127.0.0.1:8080` (`Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf`, `-c 4096`).
+- **Local AI:** `llama-server` on `127.0.0.1:8080` (`Qwen2.5-Coder-7B` (`thin`, `-c 4096`) / `14B` (`fat`, `-c 16384`)).
 
 ## 2. Repository Structure (`~/.dotfiles`)
 - `nixos/flake.nix` — Flake inputs (`nixpkgs`, `nixvim`, `vortix`, `stream-tube`) and `thinkpad` host output.
-- `nixos/hosts/thinkpad/` — Hardware (`hardware.nix`), boot/zram/earlyoom (`boot.nix`), TLP/undervolt/thinkfan/LED (`thinkpad.nix`), `scripts/`.
+- `nixos/hosts/` — Shared laptop profile (`common-laptop.nix`), host configs (`thin/`, `fat/`), and `scripts/`.
 - `nixos/modules/core/` — `locale.nix`, `networking.nix`, `nix.nix`, `users.nix` (user: `user`, targeted NOPASSWD sudo).
 - `nixos/modules/desktop/` — `audio.nix`, `fonts.nix`, `wayland.nix`.
 - `nixos/modules/packages/` — `cli.nix`, `dev.nix`, `gui.nix`.
@@ -607,6 +609,8 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - `aig` -> `ai -g`
 - `aic` -> `ai -c`
 - `aip` -> `ai -p`
+- `ai-on` -> `systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true`
+- `ai-off` -> `systemctl --user stop llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true`
 - `watts` -> live RAPL power draw monitor (`viddy` + `watts-step.sh`)
 - `ai-on` / `ai-off` -> start/stop user `llama-server`
 <!-- /AUTO:ALIASES -->
@@ -1152,7 +1156,11 @@ raw.links
     PCIE_ASPM_ON_BAT = "powersupersave";
   };
 
-  mySystem.ai.modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
+  mySystem.ai = {
+    modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
+    threads = 8;
+    contextSize = 16384;
+  };
 
   system.stateVersion = "25.11";
 }
@@ -1377,7 +1385,11 @@ fi
     PCIE_ASPM_ON_BAT = "powersupersave";
   };
 
-  mySystem.ai.modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
+  mySystem.ai = {
+    modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
+    threads = 4;
+    contextSize = 4096;
+  };
 
   system.stateVersion = "25.11";
 }
@@ -3221,6 +3233,16 @@ in
       type = lib.types.port;
       default = 8080;
     };
+    threads = lib.mkOption {
+      type = lib.types.int;
+      default = 4;
+      description = "Number of CPU threads for llama-server";
+    };
+    contextSize = lib.mkOption {
+      type = lib.types.int;
+      default = 4096;
+      description = "Context window size in tokens";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -3232,7 +3254,7 @@ in
     systemd.user.services.llama-server = {
       description = "Local llama.cpp server";
       serviceConfig = {
-        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -t 4 -c 4096 --jinja";
+        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -t ${toString cfg.threads} -c ${toString cfg.contextSize} --jinja";
         Restart = "on-failure";
         RestartSec = 5;
       };
@@ -3254,7 +3276,7 @@ in
         local sys_prompt="$1"
         local user_content="$2"
         local temp="''${3:-0.2}"
-        local max_chars=11000
+        local max_chars=$(( ${toString cfg.contextSize} * 11 / 4 ))
         if [ "''${#user_content}" -gt "$max_chars" ]; then
           printf "\033[33m[warn: input truncated from %d to %d chars to fit 4k context]\033[0m\n" "''${#user_content}" "$max_chars" >&2
           user_content="''${user_content:0:$max_chars}"
@@ -3342,6 +3364,8 @@ in
       alias aig='ai -g'
       alias aic='ai -c'
       alias aip='ai -p'
+      alias ai-on='systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
+      alias ai-off='systemctl --user stop llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
 
       _ai_cmd_widget() {
         [ -z "$BUFFER" ] && return

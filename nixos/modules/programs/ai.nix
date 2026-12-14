@@ -16,6 +16,16 @@ in
       type = lib.types.port;
       default = 8080;
     };
+    threads = lib.mkOption {
+      type = lib.types.int;
+      default = 4;
+      description = "Number of CPU threads for llama-server";
+    };
+    contextSize = lib.mkOption {
+      type = lib.types.int;
+      default = 4096;
+      description = "Context window size in tokens";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -27,7 +37,7 @@ in
     systemd.user.services.llama-server = {
       description = "Local llama.cpp server";
       serviceConfig = {
-        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -t 4 -c 4096 --jinja";
+        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -t ${toString cfg.threads} -c ${toString cfg.contextSize} --jinja";
         Restart = "on-failure";
         RestartSec = 5;
       };
@@ -49,7 +59,7 @@ in
         local sys_prompt="$1"
         local user_content="$2"
         local temp="''${3:-0.2}"
-        local max_chars=11000
+        local max_chars=$(( ${toString cfg.contextSize} * 11 / 4 ))
         if [ "''${#user_content}" -gt "$max_chars" ]; then
           printf "\033[33m[warn: input truncated from %d to %d chars to fit 4k context]\033[0m\n" "''${#user_content}" "$max_chars" >&2
           user_content="''${user_content:0:$max_chars}"
@@ -137,6 +147,8 @@ in
       alias aig='ai -g'
       alias aic='ai -c'
       alias aip='ai -p'
+      alias ai-on='systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
+      alias ai-off='systemctl --user stop llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
 
       _ai_cmd_widget() {
         [ -z "$BUFFER" ] && return

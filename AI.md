@@ -1,17 +1,19 @@
 # Local LLM Infrastructure (`llama.cpp` + `Qwen2.5-Coder-7B`)
 
-Локальный AI-стек на базе `llama-server` (`localhost:8080`, контекст `4096` токенов, модель `Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf`). Работает полностью офлайн без отправки данных во внешние API.
+Локальный AI-стек на базе `llama-server` (`localhost:8080`, контекст `4k` на `thin` / `16k` на `fat`, модели `Qwen2.5-Coder-7B/14B`). Работает полностью офлайн без отправки данных во внешние API.
 
 ---
 
 ## 1. Архитектура и управление модулем (`mySystem.ai`)
 
-Весь стек изолирован в опциональном NixOS-модуле `nixos/modules/programs/ai.nix` и управляется через флаг в конфигурации хоста (`nixos/hosts/thinkpad/default.nix`):
+Весь стек изолирован в опциональном NixOS-модуле `nixos/modules/programs/ai.nix` и управляется через флаг в профиле хоста (`nixos/hosts/common-laptop.nix` и `nixos/hosts/{thin,fat}/default.nix`):
 
 ```nix
 mySystem.ai = {
   enable = true;
   port = 8080;
+  threads = 8;
+  contextSize = 16384;
   modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
 };
 ```
@@ -76,4 +78,4 @@ mySystem.ai = {
   - При старте любого запроса (из Zsh или Neovim) светодиод переводится в режим быстрого аппаратного мигания (`0 blink`).
   - По завершении генерации (или прерывании по `Ctrl+C`) отправляется сигнал `SIGUSR1` демону `thinkpad-led-daemon`, который мгновенно возвращает диод в актуальное состояние раскладки клавиатуры (`RU` — горит, `US` — погашен).
 - **Тепловой лимит (`services.undervolt`):**
-  - В `nixos/hosts/thinkpad/thinkpad.nix` задан аппаратный порог `temp = 85;`, не позволяющий процессору греться выше `85 °C` при обработке длинных промптов.
+  - В `nixos/hosts/thin/default.nix` (`services.undervolt`) и `nixos/hosts/common-laptop.nix` (`services.thinkfan`) задан аппаратный порог `temp = 85;`, не позволяющий процессору греться выше `85 °C` при обработке длинных промптов.
