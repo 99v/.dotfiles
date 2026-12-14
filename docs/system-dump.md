@@ -2142,7 +2142,7 @@ func runCPU() {
 		if len(topCPU) == 0 {
 			lbl = "idle"
 		}
-		topCPU = append(topCPU, fmt.Sprintf(`<span color="#565f89">      %-10s</span>`, lbl))
+		topCPU = append(topCPU, fmt.Sprintf(`<span color="#565f89">%-16s</span>`, lbl))
 	}
 	for i := 0; i < 4; i++ {
 		rows = append(rows, topCPU[i]+` <span color="#414868">│</span> `+topCPU[i+4])
