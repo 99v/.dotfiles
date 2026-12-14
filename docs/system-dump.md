@@ -2194,7 +2194,7 @@ func runMem() {
 		fmt.Sprintf(`<span color="#a9b1d6">Cache</span> <span color="#cfc9c2">%-9s</span> <span color="#414868">│</span> <span color="#a9b1d6">Avail</span> <span color="#cfc9c2">%s</span>`,
 			fmtBytesShort(cached), fmtBytesShort(info["MemAvailable"])),
 	)
-	if mPct >= 50 {
+	if mUsed >= 4*1024*1024*1024 {
 		rows = append(rows, sepTitle(34, "Top Memory (RSS)"))
 		type memProc struct {
 			rss  uint64
