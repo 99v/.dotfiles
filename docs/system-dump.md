@@ -2087,7 +2087,7 @@ func runCPU() {
 		totDelta = cur["cpu"].Total - p.Total
 	}
 	if tot >= 15 && totDelta > 0 {
-		rows = append(rows, sepTitle(36, "Top CPU"))
+		rows = append(rows, "", sepTitle(36, "Top CPU"))
 		type cpuProc struct {
 			pcpu float64
 			comm string
