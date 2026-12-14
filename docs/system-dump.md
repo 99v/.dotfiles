@@ -20,6 +20,8 @@ config/flameshot/flameshot.ini
 config/foot/foot.ini
 config/gtk-3.0/settings.ini
 config/gtk-4.0/settings.ini
+config/hosts/fat/sway/outputs
+config/hosts/thin/sway/outputs
 config/imv/config
 config/kitty/kitty.conf
 config/lazygit/config.yml
@@ -30,7 +32,6 @@ config/mpv/script-opts/torque-progressbar/main.conf
 config/mpv/scripts/osd_clock.lua
 config/niri/config.kdl
 config/sway/config
-config/sway/outputs
 config/waybar/config
 config/waybar/style.css
 config/yazi/keymap.toml
@@ -58,10 +59,12 @@ nixos/flake.nix
 nixos/hosts/common-laptop.nix
 nixos/hosts/fat/default.nix
 nixos/hosts/fat/hardware.nix
+nixos/hosts/fat/kanata.kbd
 nixos/hosts/scripts/thinkpad-led-daemon.py
 nixos/hosts/scripts/watts-step.sh
 nixos/hosts/thin/default.nix
 nixos/hosts/thin/hardware.nix
+nixos/hosts/thin/kanata.kbd
 nixos/modules/core/locale.nix
 nixos/modules/core/networking.nix
 nixos/modules/core/nix.nix
@@ -618,7 +621,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 ## 3.5. Custom Module Options (`mySystem.*`)
 <!-- AUTO:OPTIONS -->
 - `mySystem.ai` (`nixos/modules/programs/ai.nix`)
-- `mySystem.kanata.device` (`nixos/modules/programs/kanata/default.nix`)
+- `mySystem.kanata` (`nixos/modules/programs/kanata/default.nix`)
 - `mySystem.netLab.enable` (`nixos/modules/programs/net-lab.nix`)
 - `mySystem.virtualization.enable` (`nixos/modules/programs/virtualization.nix`)
 <!-- /AUTO:OPTIONS -->
@@ -1170,6 +1173,8 @@ raw.links
     contextSize = 16384;
   };
 
+  mySystem.kanata.configFile = ./kanata.kbd;
+
   system.stateVersion = "25.11";
 }
 
@@ -1205,6 +1210,80 @@ raw.links
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 }
+
+```
+
+## `nixos/hosts/fat/kanata.kbd`
+```kbd
+(defcfg
+  ;;danger-enable-cmd yes
+  ;;linux-x11-repeat-delay-rate 200,50
+)
+
+(defsrc
+  esc
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  caps a    s    d    f    g    h    j    k    l    ;    '    ret
+  lsft z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl lmet lalt           spc            ralt cmps rctl
+)
+
+(defalias
+  esc (tap-hold-release 200 200 esc (layer-toggle extra))
+  ;;mod (tap-hold-release 200 200 spc lmet)
+  mod (multi f13 (tap-hold-release 200 200 spc lmet))
+  ' (multi f13 (tap-hold-release 200 200 ' rctl))
+  num (layer-toggle numpad)
+  off (layer-switch disabled)
+  on  (layer-switch main)
+)
+
+(deflayer main
+  caps
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  @esc a    s    d    f    g    h    j    k    l    ;    @'   ret
+  lsft z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl @off lalt           @mod           ralt cmps rctl
+)
+
+(deflayer extra
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    @num _    _    home end  pgup pgdn _    _    _    _
+  _    lctl spc  del  bspc _    left down up   rght _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _              lsft           _    _    _
+)
+
+(deflayer numpad
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    7    8    9    0    _    _    _
+  _    _    _    _    bspc _    _    4    5    6    _    _    _
+  _    _    _    _    _    _    _    1    2    3    _    _
+  _    _    _              lsft           _    _    _
+)
+
+(deflayer disabled
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    @on  _              _              _    _    _
+)
+
+(deflayer empty
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    f    _    _    j    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _              _              _    _    _
+)
+
 
 ```
 
@@ -1399,6 +1478,8 @@ fi
     contextSize = 4096;
   };
 
+  mySystem.kanata.configFile = ./kanata.kbd;
+
   system.stateVersion = "25.11";
 }
 
@@ -1451,6 +1532,80 @@ fi
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 }
+
+```
+
+## `nixos/hosts/thin/kanata.kbd`
+```kbd
+(defcfg
+  ;;danger-enable-cmd yes
+  ;;linux-x11-repeat-delay-rate 200,50
+)
+
+(defsrc
+  esc
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  caps a    s    d    f    g    h    j    k    l    ;    '    ret
+  lsft z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl lmet lalt           spc            ralt cmps rctl
+)
+
+(defalias
+  esc (tap-hold-release 200 200 esc (layer-toggle extra))
+  ;;mod (tap-hold-release 200 200 spc lmet)
+  mod (multi f13 (tap-hold-release 200 200 spc lmet))
+  ' (multi f13 (tap-hold-release 200 200 ' rctl))
+  num (layer-toggle numpad)
+  off (layer-switch disabled)
+  on  (layer-switch main)
+)
+
+(deflayer main
+  caps
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  @esc a    s    d    f    g    h    j    k    l    ;    @'   ret
+  lsft z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl @off lalt           @mod           ralt cmps rctl
+)
+
+(deflayer extra
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    @num _    _    home end  pgup pgdn _    _    _    _
+  _    lctl spc  del  bspc _    left down up   rght _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _              lsft           _    _    _
+)
+
+(deflayer numpad
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    7    8    9    0    _    _    _
+  _    _    _    _    bspc _    _    4    5    6    _    _    _
+  _    _    _    _    _    _    _    1    2    3    _    _
+  _    _    _              lsft           _    _    _
+)
+
+(deflayer disabled
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    @on  _              _              _    _    _
+)
+
+(deflayer empty
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    f    _    _    j    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _              _              _    _    _
+)
+
 
 ```
 
@@ -1615,7 +1770,7 @@ fi
 
 ## `nixos/modules/core/users.nix`
 ```nix
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   users.users.user = {
@@ -1666,7 +1821,12 @@ fi
         ln -sfn "$src" "$dst"
       }
 
-      for dir in sway waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
+      mkdir -p "$CFG/sway"
+      for f in "$DOTFILES/sway/"*; do
+        [ -e "$f" ] && link_item "$f" "$CFG/sway/$(basename "$f")"
+      done
+
+      for dir in waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
         [ -d "$DOTFILES/$dir" ] && link_item "$DOTFILES/$dir" "$CFG/$dir"
       done
 
@@ -1681,6 +1841,16 @@ fi
       done
 
       [ -f "$DOTFILES/mimeapps.list" ] && link_item "$DOTFILES/mimeapps.list" "$CFG/mimeapps.list"
+
+      HOST_DOTFILES="$DOTFILES/hosts/${config.networking.hostName}"
+      if [ -d "$HOST_DOTFILES" ]; then
+        cd "$HOST_DOTFILES"
+        find . -type f -o -type l | while IFS= read -r rel; do
+          rel="''${rel#./}"
+          mkdir -p "$CFG/$(dirname "$rel")"
+          link_item "$HOST_DOTFILES/$rel" "$CFG/$rel"
+        done
+      fi
     '';
   };
 }
@@ -3486,10 +3656,17 @@ in
 { config, lib, ... }:
 
 {
-  options.mySystem.kanata.device = lib.mkOption {
-    type = lib.types.str;
-    default = "/dev/input/by-path/platform-i8042-serio-0-event-kbd";
-    description = "Path to the keyboard input device";
+  options.mySystem.kanata = {
+    device = lib.mkOption {
+      type = lib.types.str;
+      default = "/dev/input/by-path/platform-i8042-serio-0-event-kbd";
+      description = "Path to the keyboard input device";
+    };
+    configFile = lib.mkOption {
+      type = lib.types.path;
+      default = ./kanata.kbd;
+      description = "Path to the host-specific kanata.kbd configuration";
+    };
   };
 
   config = {
@@ -3497,7 +3674,7 @@ in
       enable = true;
       keyboards.keys = {
         devices = [ config.mySystem.kanata.device ];
-        configFile = ./kanata.kbd;
+        configFile = config.mySystem.kanata.configFile;
         extraArgs = [ "-q" ];
       };
     };
@@ -4718,6 +4895,13 @@ in
 │   │   └── settings.ini
 │   ├── gtk-4.0/
 │   │   └── settings.ini
+│   ├── hosts/
+│   │   ├── fat/
+│   │   │   ├── sway/
+│   │   │   │   └── outputs
+│   │   ├── thin/
+│   │   │   ├── sway/
+│   │   │   │   └── outputs
 │   ├── imv/
 │   │   └── config
 │   ├── kitty/
@@ -4737,7 +4921,6 @@ in
 │   │   └── config.kdl
 │   ├── sway/
 │   │   └── config
-│   │   └── outputs
 │   ├── waybar/
 │   │   └── config
 │   │   └── style.css
@@ -4772,12 +4955,14 @@ in
 │   │   ├── fat/
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix
+│   │   │   └── kanata.kbd
 │   │   ├── scripts/
 │   │   │   └── thinkpad-led-daemon.py
 │   │   │   └── watts-step.sh
 │   │   ├── thin/
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix
+│   │   │   └── kanata.kbd
 │   ├── modules/
 │   │   ├── core/
 │   │   │   └── locale.nix

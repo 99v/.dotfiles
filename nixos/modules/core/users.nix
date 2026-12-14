@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   users.users.user = {
@@ -49,7 +49,12 @@
         ln -sfn "$src" "$dst"
       }
 
-      for dir in sway waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
+      mkdir -p "$CFG/sway"
+      for f in "$DOTFILES/sway/"*; do
+        [ -e "$f" ] && link_item "$f" "$CFG/sway/$(basename "$f")"
+      done
+
+      for dir in waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
         [ -d "$DOTFILES/$dir" ] && link_item "$DOTFILES/$dir" "$CFG/$dir"
       done
 
@@ -64,6 +69,16 @@
       done
 
       [ -f "$DOTFILES/mimeapps.list" ] && link_item "$DOTFILES/mimeapps.list" "$CFG/mimeapps.list"
+
+      HOST_DOTFILES="$DOTFILES/hosts/${config.networking.hostName}"
+      if [ -d "$HOST_DOTFILES" ]; then
+        cd "$HOST_DOTFILES"
+        find . -type f -o -type l | while IFS= read -r rel; do
+          rel="''${rel#./}"
+          mkdir -p "$CFG/$(dirname "$rel")"
+          link_item "$HOST_DOTFILES/$rel" "$CFG/$rel"
+        done
+      fi
     '';
   };
 }

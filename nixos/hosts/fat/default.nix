@@ -48,5 +48,7 @@
     contextSize = 16384;
   };
 
+  mySystem.kanata.configFile = ./kanata.kbd;
+
   system.stateVersion = "25.11";
 }

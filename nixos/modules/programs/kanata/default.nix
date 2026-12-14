@@ -1,10 +1,17 @@
 { config, lib, ... }:
 
 {
-  options.mySystem.kanata.device = lib.mkOption {
-    type = lib.types.str;
-    default = "/dev/input/by-path/platform-i8042-serio-0-event-kbd";
-    description = "Path to the keyboard input device";
+  options.mySystem.kanata = {
+    device = lib.mkOption {
+      type = lib.types.str;
+      default = "/dev/input/by-path/platform-i8042-serio-0-event-kbd";
+      description = "Path to the keyboard input device";
+    };
+    configFile = lib.mkOption {
+      type = lib.types.path;
+      default = ./kanata.kbd;
+      description = "Path to the host-specific kanata.kbd configuration";
+    };
   };
 
   config = {
@@ -12,7 +19,7 @@
       enable = true;
       keyboards.keys = {
         devices = [ config.mySystem.kanata.device ];
-        configFile = ./kanata.kbd;
+        configFile = config.mySystem.kanata.configFile;
         extraArgs = [ "-q" ];
       };
     };

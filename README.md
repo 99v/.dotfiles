@@ -41,6 +41,13 @@
 │   │   └── settings.ini
 │   ├── gtk-4.0/
 │   │   └── settings.ini
+│   ├── hosts/
+│   │   ├── fat/
+│   │   │   ├── sway/
+│   │   │   │   └── outputs
+│   │   ├── thin/
+│   │   │   ├── sway/
+│   │   │   │   └── outputs
 │   ├── imv/
 │   │   └── config
 │   ├── kitty/
@@ -60,7 +67,6 @@
 │   │   └── config.kdl
 │   ├── sway/
 │   │   └── config
-│   │   └── outputs
 │   ├── waybar/
 │   │   └── config
 │   │   └── style.css
@@ -95,12 +101,14 @@
 │   │   ├── fat/
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix
+│   │   │   └── kanata.kbd
 │   │   ├── scripts/
 │   │   │   └── thinkpad-led-daemon.py
 │   │   │   └── watts-step.sh
 │   │   ├── thin/
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix
+│   │   │   └── kanata.kbd
 │   ├── modules/
 │   │   ├── core/
 │   │   │   └── locale.nix

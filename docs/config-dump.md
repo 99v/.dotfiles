@@ -11,6 +11,8 @@ config/flameshot/flameshot.ini
 config/foot/foot.ini
 config/gtk-3.0/settings.ini
 config/gtk-4.0/settings.ini
+config/hosts/fat/sway/outputs
+config/hosts/thin/sway/outputs
 config/imv/config
 config/kitty/kitty.conf
 config/lazygit/config.yml
@@ -21,7 +23,6 @@ config/mpv/script-opts/torque-progressbar/main.conf
 config/mpv/scripts/osd_clock.lua
 config/niri/config.kdl
 config/sway/config
-config/sway/outputs
 config/waybar/config
 config/waybar/style.css
 config/yazi/keymap.toml
@@ -496,6 +497,32 @@ gtk-font-name=Adwaita Sans 11
 gtk-cursor-theme-name=Bibata-Original-Classic
 gtk-cursor-theme-size=24
 gtk-application-prefer-dark-theme=0
+
+```
+
+## `config/hosts/fat/sway/outputs`
+```text
+output "eDP-1" {
+    pos 0 0
+    transform normal
+    scale 1.0
+    scale_filter nearest
+    adaptive_sync on
+    dpms on
+}
+
+```
+
+## `config/hosts/thin/sway/outputs`
+```text
+output "eDP-1" {
+    pos 0 0
+    transform normal
+    scale 1.0
+    scale_filter nearest
+    adaptive_sync on
+    dpms on
+}
 
 ```
 
@@ -4652,19 +4679,6 @@ bindswitch --reload --locked lid:off output eDP-1 power on
     timeout 360 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
     timeout 900 'systemctl suspend-then-hibernate' \
     before-sleep 'swaylock -f'
-
-```
-
-## `config/sway/outputs`
-```text
-output "eDP-1" {
-    pos 0 0
-    transform normal
-    scale 1.0
-    scale_filter nearest
-    adaptive_sync on
-    dpms on
-}
 
 ```
 

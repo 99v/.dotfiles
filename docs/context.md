@@ -49,7 +49,7 @@
 ## 3.5. Custom Module Options (`mySystem.*`)
 <!-- AUTO:OPTIONS -->
 - `mySystem.ai` (`nixos/modules/programs/ai.nix`)
-- `mySystem.kanata.device` (`nixos/modules/programs/kanata/default.nix`)
+- `mySystem.kanata` (`nixos/modules/programs/kanata/default.nix`)
 - `mySystem.netLab.enable` (`nixos/modules/programs/net-lab.nix`)
 - `mySystem.virtualization.enable` (`nixos/modules/programs/virtualization.nix`)
 <!-- /AUTO:OPTIONS -->
