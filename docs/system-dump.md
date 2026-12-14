@@ -1995,7 +1995,7 @@ func fmtPct(p int) string {
 	if p < 0 {
 		p = 0
 	}
-	return fmt.Sprintf("%02d%%", p%100)
+	return fmt.Sprintf("%02d%%", p)
 }
 
 func runCPU() {
@@ -2072,10 +2072,10 @@ func runCPU() {
 	half := (len(cores) + 1) / 2
 	for i := 0; i < half; i++ {
 		u1 := usages[cores[i]]
-		l := fmt.Sprintf(`<span color="#a9b1d6">C%02d</span> %s <span color="%s">%02d%%</span>`, i, makeBar(u1, 8, cpuColor(u1)), cpuColor(u1), (u1)%100)
+		l := fmt.Sprintf(`<span color="#a9b1d6">C%02d</span> %s <span color="%s">%02d%%</span>`, i, makeBar(u1, 8, cpuColor(u1)), cpuColor(u1), u1)
 		if i+half < len(cores) {
 			u2 := usages[cores[i+half]]
-			r := fmt.Sprintf(`<span color="#a9b1d6">C%02d</span> %s <span color="%s">%02d%%</span>`, i+half, makeBar(u2, 8, cpuColor(u2)), cpuColor(u2), (u2)%100)
+			r := fmt.Sprintf(`<span color="#a9b1d6">C%02d</span> %s <span color="%s">%02d%%</span>`, i+half, makeBar(u2, 8, cpuColor(u2)), cpuColor(u2), u2)
 			rows = append(rows, l+` <span color="#414868">│</span> `+r)
 		} else {
 			rows = append(rows, l)
@@ -2152,7 +2152,7 @@ func runCPU() {
 	} else if tot >= 60 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %02d%%", tot%100), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf(" %02d%%", tot), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 func fmtBytesShort(b uint64) string {
 	gib := float64(b) / (1024 * 1024 * 1024)
@@ -2269,7 +2269,7 @@ func runMem() {
 	} else if mPct >= 70 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %02d%%", mPct%100), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf(" %02d%%", mPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 func batColor(pct int, chg bool) string {
 	if chg {
@@ -2380,7 +2380,7 @@ func runBat() {
 	} else if cap <= 35 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf("%s %02d%%", icon, cap%100), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf("%s %02d%%", icon, cap), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 func runNet() {
 	rt := runCmd("ip", "-4", "route", "show", "default")
@@ -2521,10 +2521,10 @@ func runAudio() {
 		if sVol > 100 {
 			cls = "boost"
 		}
-		sSt = fmt.Sprintf(`<span color="%s">%02d%%</span>`, col, (sVol)%100)
+		sSt = fmt.Sprintf(`<span color="%s">%02d%%</span>`, col, sVol)
 	}
 	mCol := "#9ece6a"
-	mSt := fmt.Sprintf(`<span color="#9ece6a">%02d%%</span>`, (mVol)%100)
+	mSt := fmt.Sprintf(`<span color="#9ece6a">%02d%%</span>`, mVol)
 	if mMute {
 		mCol = "#565f89"
 		mSt = `<span color="#f7768e">Muted</span>`
@@ -2713,7 +2713,7 @@ func runDisk() {
 	} else if rPct >= 75 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf("󰋊 %02d%%", rPct%100), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf("󰋊 %02d%%", rPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 
 func runLang() {
