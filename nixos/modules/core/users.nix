@@ -71,6 +71,7 @@
       }
 
       [ -L "$CFG/sway" ] && rm -f "$CFG/sway"
+      [ -L "$CFG/sway" ] && rm -f "$CFG/sway"
       mkdir -p "$CFG/sway"
       for f in "$DOTFILES/sway/"*; do
         [ -e "$f" ] && link_item "$f" "$CFG/sway/$(basename "$f")"
