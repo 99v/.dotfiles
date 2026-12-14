@@ -2065,9 +2065,9 @@ func runCPU() {
 	}
 	tot := usages["cpu"]
 	rows := []string{
+		sepTitle(36, load),
 		fmt.Sprintf(`<span color="#7dcfff">CPU</span> %s <span color="%s">%02d%%</span> <span color="#bb9af7">%s</span> <span color="#7aa2f7">%s</span>`,
 			makeBar(tot, 14, cpuColor(tot)), cpuColor(tot), tot, temp, freq),
-		sepTitle(36, load),
 	}
 	half := (len(cores) + 1) / 2
 	for i := 0; i < half; i++ {
@@ -2142,7 +2142,7 @@ func runCPU() {
 		if len(topCPU) == 0 {
 			lbl = "idle"
 		}
-		topCPU = append(topCPU, fmt.Sprintf(`<span color="#565f89"> --.-%% %-10s</span>`, lbl))
+		topCPU = append(topCPU, fmt.Sprintf(`<span color="#565f89">      %-10s</span>`, lbl))
 	}
 	for i := 0; i < 4; i++ {
 		rows = append(rows, topCPU[i]+` <span color="#414868">│</span> `+topCPU[i+4])
