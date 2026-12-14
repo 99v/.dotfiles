@@ -2152,7 +2152,7 @@ func runCPU() {
 			_ = os.WriteFile(pf, b, 0644)
 		}
 		sort.Slice(cpuList, func(i, j int) bool { return cpuList[i].pcpu > cpuList[j].pcpu })
-		gradCols := []string{"#f7768e", "#f9858b", "#fa9688", "#fba885", "#7dcfff", "#7cb8fa", "#7ba1f5", "#8996d4"}
+		gradCols := []string{"#f7768e", "#f98982", "#fb9c76", "#e0af68", "#c8be69", "#b3c669", "#9ece6a", "#86c97c"}
 		for i := 0; i < len(cpuList) && len(topCPU) < 8; i++ {
 			col := gradCols[min(i, len(gradCols)-1)]
 			topCPU = append(topCPU, fmt.Sprintf(`<span color="%s">%4.1f%%</span> <span color="#cfc9c2">%-10s</span>`,
@@ -2271,7 +2271,7 @@ func runMem() {
 			memList = append(memList, memProc{rss: pages * pageSz, comm: comm})
 		}
 		sort.Slice(memList, func(i, j int) bool { return memList[i].rss > memList[j].rss })
-		gradCols := []string{"#f7768e", "#f9858b", "#fa9688", "#fba885", "#7dcfff", "#7cb8fa", "#7ba1f5", "#8996d4"}
+		gradCols := []string{"#f7768e", "#f98982", "#fb9c76", "#e0af68", "#c8be69", "#b3c669", "#9ece6a", "#86c97c"}
 		for i := 0; i < len(memList) && len(topMem) < 8; i++ {
 			col := gradCols[min(i, len(gradCols)-1)]
 			topMem = append(topMem, fmt.Sprintf(`<span color="%s">%5s</span> <span color="#cfc9c2">%-9s</span>`,
