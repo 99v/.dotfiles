@@ -368,42 +368,44 @@ func runMem() {
 		sep(34),
 		fmt.Sprintf(`<span color="#a9b1d6">Cache</span> <span color="#cfc9c2">%-9s</span> <span color="#414868">│</span> <span color="#a9b1d6">Avail</span> <span color="#cfc9c2">%s</span>`,
 			fmtBytesShort(cached), fmtBytesShort(info["MemAvailable"])),
-		sepTitle(34, "Top Memory (RSS)"),
 	)
-	type memProc struct {
-		rss  uint64
-		comm string
-	}
-	var memList []memProc
-	pageSz := uint64(os.Getpagesize())
-	statmFiles, _ := filepath.Glob("/proc/[0-9]*/statm")
-	for _, mp := range statmFiles {
-		f := strings.Fields(readStr(mp))
-		if len(f) < 2 {
-			continue
+	if mPct >= 50 {
+		rows = append(rows, sepTitle(34, "Top Memory (RSS)"))
+		type memProc struct {
+			rss  uint64
+			comm string
 		}
-		pages, _ := strconv.ParseUint(f[1], 10, 64)
-		if pages == 0 {
-			continue
+		var memList []memProc
+		pageSz := uint64(os.Getpagesize())
+		statmFiles, _ := filepath.Glob("/proc/[0-9]*/statm")
+		for _, mp := range statmFiles {
+			f := strings.Fields(readStr(mp))
+			if len(f) < 2 {
+				continue
+			}
+			pages, _ := strconv.ParseUint(f[1], 10, 64)
+			if pages == 0 {
+				continue
+			}
+			comm := readStr(filepath.Dir(mp) + "/comm")
+			if comm == "" {
+				continue
+			}
+			memList = append(memList, memProc{rss: pages * pageSz, comm: comm})
 		}
-		comm := readStr(filepath.Dir(mp) + "/comm")
-		if comm == "" {
-			continue
+		sort.Slice(memList, func(i, j int) bool { return memList[i].rss > memList[j].rss })
+		var topMem []string
+		for i := 0; i < len(memList) && len(topMem) < 8; i++ {
+			topMem = append(topMem, fmt.Sprintf(`<span color="#7aa2f7">%5s</span> <span color="#cfc9c2">%-9s</span>`,
+				fmtBytesShort(memList[i].rss), html.EscapeString(truncStr(memList[i].comm, 9))))
 		}
-		memList = append(memList, memProc{rss: pages * pageSz, comm: comm})
-	}
-	sort.Slice(memList, func(i, j int) bool { return memList[i].rss > memList[j].rss })
-	var topMem []string
-	for i := 0; i < len(memList) && len(topMem) < 8; i++ {
-		topMem = append(topMem, fmt.Sprintf(`<span color="#7aa2f7">%5s</span> <span color="#cfc9c2">%-9s</span>`,
-			fmtBytesShort(memList[i].rss), html.EscapeString(truncStr(memList[i].comm, 9))))
-	}
-	halfMem := (len(topMem) + 1) / 2
-	for i := 0; i < halfMem; i++ {
-		if i+halfMem < len(topMem) {
-			rows = append(rows, topMem[i]+` <span color="#414868">│</span> `+topMem[i+halfMem])
-		} else {
-			rows = append(rows, topMem[i])
+		halfMem := (len(topMem) + 1) / 2
+		for i := 0; i < halfMem; i++ {
+			if i+halfMem < len(topMem) {
+				rows = append(rows, topMem[i]+` <span color="#414868">│</span> `+topMem[i+halfMem])
+			} else {
+				rows = append(rows, topMem[i])
+			}
 		}
 	}
 	cls := "normal"
