@@ -2065,19 +2065,23 @@ func runCPU() {
 			rows = append(rows, l)
 		}
 	}
-	rows = append(rows, sepTitle(36, "Top CPU"))
-	type cpuProc struct {
-		pcpu float64
-		comm string
+	var totDelta uint64
+	if p, ok := prev["cpu"]; ok && cur["cpu"].Total > p.Total {
+		totDelta = cur["cpu"].Total - p.Total
 	}
-	var cpuList []cpuProc
-	var upTicks float64
-	if uf := strings.Fields(readStr("/proc/uptime")); len(uf) >= 1 {
-		if u, err := strconv.ParseFloat(uf[0], 64); err == nil {
-			upTicks = u * 100.0
+	if tot >= 15 && totDelta > 0 {
+		rows = append(rows, sepTitle(36, "Top CPU"))
+		type cpuProc struct {
+			pcpu float64
+			comm string
 		}
-	}
-	if upTicks > 0 {
+		pf := "/tmp/waybar_proc_prev.json"
+		prevProcs := map[string]uint64{}
+		if b, err := os.ReadFile(pf); err == nil {
+			_ = json.Unmarshal(b, &prevProcs)
+		}
+		curProcs := map[string]uint64{}
+		var cpuList []cpuProc
 		procDirs, _ := filepath.Glob("/proc/[0-9]*/stat")
 		for _, sp := range procDirs {
 			raw := readStr(sp)
@@ -2090,31 +2094,37 @@ func runCPU() {
 				continue
 			}
 			f := strings.Fields(raw[rp+2:])
-			if len(f) < 20 {
+			if len(f) < 13 {
 				continue
 			}
-			utime, _ := strconv.ParseFloat(f[11], 64)
-			stime, _ := strconv.ParseFloat(f[12], 64)
-			start, _ := strconv.ParseFloat(f[19], 64)
-			elapsed := upTicks - start
-			if elapsed > 0 {
-				pcpu := 100.0 * (utime + stime) / elapsed
-				cpuList = append(cpuList, cpuProc{pcpu: pcpu, comm: comm})
+			utime, _ := strconv.ParseUint(f[11], 10, 64)
+			stime, _ := strconv.ParseUint(f[12], 10, 64)
+			pid := filepath.Base(filepath.Dir(sp))
+			ticks := utime + stime
+			curProcs[pid] = ticks
+			if pt, ok := prevProcs[pid]; ok && ticks > pt {
+				pcpu := 100.0 * float64(ticks-pt) * float64(ncpu) / float64(totDelta)
+				if pcpu >= 0.5 {
+					cpuList = append(cpuList, cpuProc{pcpu: pcpu, comm: comm})
+				}
 			}
 		}
+		if b, err := json.Marshal(curProcs); err == nil {
+			_ = os.WriteFile(pf, b, 0644)
+		}
 		sort.Slice(cpuList, func(i, j int) bool { return cpuList[i].pcpu > cpuList[j].pcpu })
-	}
-	var topCPU []string
-	for i := 0; i < len(cpuList) && len(topCPU) < 8; i++ {
-		topCPU = append(topCPU, fmt.Sprintf(`<span color="#7aa2f7">%4.1f%%</span> <span color="#cfc9c2">%-10s</span>`,
-			cpuList[i].pcpu/float64(ncpu), html.EscapeString(truncStr(cpuList[i].comm, 10))))
-	}
-	halfCPU := (len(topCPU) + 1) / 2
-	for i := 0; i < halfCPU; i++ {
-		if i+halfCPU < len(topCPU) {
-			rows = append(rows, topCPU[i]+` <span color="#414868">│</span> `+topCPU[i+halfCPU])
-		} else {
-			rows = append(rows, topCPU[i])
+		var topCPU []string
+		for i := 0; i < len(cpuList) && len(topCPU) < 8; i++ {
+			topCPU = append(topCPU, fmt.Sprintf(`<span color="#7aa2f7">%4.1f%%</span> <span color="#cfc9c2">%-10s</span>`,
+				cpuList[i].pcpu/float64(ncpu), html.EscapeString(truncStr(cpuList[i].comm, 10))))
+		}
+		halfCPU := (len(topCPU) + 1) / 2
+		for i := 0; i < halfCPU; i++ {
+			if i+halfCPU < len(topCPU) {
+				rows = append(rows, topCPU[i]+` <span color="#414868">│</span> `+topCPU[i+halfCPU])
+			} else {
+				rows = append(rows, topCPU[i])
+			}
 		}
 	}
 	rows = append(rows, sepTitle(36, "Fan "+readFan()))
