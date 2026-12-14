@@ -30,7 +30,7 @@ config/yazi/yazi.toml
 ```
 
 ## `config/btop/btop.conf`
-```text
+```conf
 #? Config file for btop v.1.4.6
 
 #* Name of a btop++/bpytop/bashtop formatted ".theme" file, "Default" and "TTY" for builtin themes.
@@ -307,7 +307,7 @@ custom_gpu_name5 = ""
 ```
 
 ## `config/clipse/config.json`
-```text
+```json
 {
     "allowDuplicates": false,
     "historyFile": "clipboard_history.json",
@@ -347,7 +347,7 @@ custom_gpu_name5 = ""
 ```
 
 ## `config/clipse/custom_theme.json`
-```text
+```json
 {
     "useCustomTheme": false,
     "TitleFore": "#ffffff",
@@ -379,7 +379,7 @@ custom_gpu_name5 = ""
 ```
 
 ## `config/flameshot/flameshot.ini`
-```text
+```ini
 [General]
 contrastOpacity=188
 disabledTrayIcon=true
@@ -401,7 +401,7 @@ squareMagnifier=true
 ```
 
 ## `config/foot/foot.ini`
-```text
+```ini
 [main]
 pad=0x0 center
 font=Intel One Mono Light:size=14
@@ -466,7 +466,7 @@ command=pw-play /home/user/Audio/bell.wav
 ```
 
 ## `config/gtk-3.0/settings.ini`
-```text
+```ini
 [Settings]
 gtk-theme-name=Adwaita
 gtk-icon-theme-name=Adwaita
@@ -488,7 +488,7 @@ gtk-application-prefer-dark-theme=0
 ```
 
 ## `config/gtk-4.0/settings.ini`
-```text
+```ini
 [Settings]
 gtk-theme-name=Adwaita
 gtk-icon-theme-name=Adwaita
@@ -523,7 +523,7 @@ j = zoom fit
 ```
 
 ## `config/kitty/kitty.conf`
-```text
+```conf
 ### Wayland & Latency
 linux_display_server wayland
 wayland_fractional_scaling yes
@@ -627,7 +627,7 @@ mouse_map shift+left press ungrabbed mouse_selection rectangle
 ```
 
 ## `config/lazygit/config.yml`
-```text
+```yml
 gui:
   nerdFontsVersion: "3"
   border: rounded
@@ -655,7 +655,7 @@ gui:
 ```
 
 ## `config/mimeapps.list`
-```text
+```list
 [Default Applications]
 x-scheme-handler/tg=org.telegram.desktop.desktop
 x-scheme-handler/tonsite=org.telegram.desktop.desktop
@@ -693,7 +693,7 @@ x-scheme-handler/ton=org.telegram.desktop.desktop;
 ```
 
 ## `config/mpv/input.conf`
-```text
+```conf
 
 F cycle-values osd-level 0 1
 X cycle_values video-rotate 90 180 270 0
@@ -903,7 +903,7 @@ G add sub-scale -0.1                  # decrease subtitle font size
 ```
 
 ## `config/mpv/mpv.conf`
-```text
+```conf
 ### Playback & Loop
 save-position-on-quit=yes
 loop-playlist=inf
@@ -951,7 +951,7 @@ msg-module=yes
 ```
 
 ## `config/mpv/script-opts/torque-progressbar/main.conf`
-```text
+```conf
 # Sets the height of the rectangular area at the bottom of the screen that expands
 # the progress bar and shows playback time information when the mouse is hovered
 # over it.
@@ -1264,7 +1264,7 @@ title-offscreen-pos=-40
 ```
 
 ## `config/mpv/scripts/osd_clock.lua`
-```text
+```lua
 local msg = require('mp.msg')
 local log = {
   debug = function(format, ...)
@@ -3814,7 +3814,7 @@ return mp.register_event('file-loaded', initDraw)
 ```
 
 ## `config/niri/config.kdl`
-```text
+```kdl
 // This config is in the KDL format: https://kdl.dev
 // "/-" comments out the following node.
 // Check the wiki for a full description of the configuration:
@@ -4853,7 +4853,7 @@ output "eDP-1" {
 ```
 
 ## `config/waybar/style.css`
-```text
+```css
 * {
     font-family: "Intel One Mono Light", "Symbols Nerd Font Mono", monospace;
     font-size: 16px;
@@ -5096,7 +5096,7 @@ window#waybar #custom-disk:hover {
 ```
 
 ## `config/yazi/keymap.toml`
-```text
+```toml
 [mgr]
 prepend_keymap = [
     # Быстрые переходы (Go to)
@@ -5120,7 +5120,7 @@ prepend_keymap = [
 ```
 
 ## `config/yazi/theme.toml`
-```text
+```toml
 [mgr]
 cwd = { fg = "#87afaf", bold = true }
 
@@ -5184,7 +5184,7 @@ rules = [
 ```
 
 ## `config/yazi/yazi.toml`
-```text
+```toml
 [mgr]
 ratio          = [ 1, 4, 3 ]
 sort_by        = "natural"

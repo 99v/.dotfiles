@@ -93,7 +93,7 @@ scripts/sync-docs.py
 ```
 
 ## `AI.md`
-```text
+```md
 # Local LLM Infrastructure (`llama.cpp` + `Qwen2.5-Coder-7B`)
 
 Локальный AI-стек на базе `llama-server` (`localhost:8080`, контекст `4k` на `thin` / `16k` на `fat`, модели `Qwen2.5-Coder-7B/14B`). Работает полностью офлайн без отправки данных во внешние API.
@@ -179,7 +179,7 @@ mySystem.ai = {
 ```
 
 ## `cheats/ai.cheat`
-```text
+```cheat
 % ai, llama, llm, zsh
 
 # Задать вопрос по своей системе NixOS (подгружает docs/context.md)
@@ -218,7 +218,7 @@ wl-copy < ~/.dotfiles/docs/handoff-config.md
 ```
 
 ## `cheats/files.cheat`
-```text
+```cheat
 % search, ripgrep, fd
 
 # Найти текст во всех файлах (включая скрытые), игнорируя .git
@@ -259,7 +259,7 @@ $ json_file: fd -e json
 ```
 
 ## `cheats/git.cheat`
-```text
+```cheat
 % git, repo
 
 # Переключиться на ветку
@@ -290,7 +290,7 @@ $ cc_type: printf "feat\tNew feature, module, package, or keybind\nfix\tBug fix,
 ```
 
 ## `cheats/net.cheat`
-```text
+```cheat
 % net, firewall, lab, debug
 
 # Посмотреть активные правила фаервола nftables
@@ -316,7 +316,7 @@ $ iface: ip -o link show | awk -F': ' '{print $2}'
 ```
 
 ## `cheats/nixos.cheat`
-```text
+```cheat
 % nixos, nh, system
 
 # Пересобрать систему (с прогресс-баром nom)
@@ -349,7 +349,7 @@ $ new: ls -1 /nix/var/nix/profiles | grep -E 'system-[0-9]+-link' | sed -E 's/sy
 ```
 
 ## `cheats/ssh-crypto.cheat`
-```text
+```cheat
 % ssh, tunnels
 
 # Локальный проброс порта (доступ к удалённому сервису через localhost:<local_port>)
@@ -375,7 +375,7 @@ openssl rand -base64 32
 ```
 
 ## `cheats/system.cheat`
-```text
+```cheat
 % systemd, logs, thinkpad, hardware
 
 # Посмотреть все упавшие системные и пользовательские сервисы
@@ -447,7 +447,7 @@ errno -l | fzf --no-multi --prompt="Linux errno > "
 ```
 
 ## `cheats/virt.cheat`
-```text
+```cheat
 % podman, containers
 
 # Интерактивный вход в запущенный контейнер
@@ -496,7 +496,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 ```
 
 ## `docs/arch/desktop.md`
-```text
+```md
 # Desktop, Audio, Keyboard & Labs
 
 ## Wayland & Compositors (`nixos/modules/desktop/wayland.nix`)
@@ -521,7 +521,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 ```
 
 ## `docs/arch/shell.md`
-```text
+```md
 # Shell, Prompt & Leader Architecture
 
 ## Execution Flow
@@ -546,7 +546,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 ```
 
 ## `docs/arch/thinkpad.md`
-```text
+```md
 # ThinkPad Hardware, Power & LED Daemon
 
 ## Power & Thermals (`nixos/hosts/common-laptop.nix` + `{thin,fat}/default.nix`)
@@ -566,7 +566,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 ```
 
 ## `docs/context.md`
-```text
+```md
 # NixOS System Context (for Local LLM)
 
 ## 1. Environment & Stack
@@ -632,7 +632,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 ```
 
 ## `docs/handoff-config.md`
-```text
+```md
 Ты помогаешь мне рефакторить и настраивать мои пользовательские конфиги в репозитории `~/.dotfiles` (ветка `refactor`, директория `config/`).
 
 Вот актуальный слепок всех пользовательских конфигов (`sway`, `waybar`, `niri`, `foot`, `kitty`, `mpv`, `clipse`, `yazi`):
@@ -653,7 +653,7 @@ https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/system-
 ```
 
 ## `docs/handoff.md`
-```text
+```md
 Ты помогаешь мне развивать и рефакторить мой репозиторий с декларативной конфигурацией NixOS (`~/.dotfiles`, ветка `refactor`).
 
 Вот актуальный автогенерируемый слепок системных модулей и документации:
@@ -675,7 +675,7 @@ https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/config-
 ```
 
 ## `docs/learn-net.md`
-```text
+```md
 # Network Engineering & Linux NetStack Roadmap
 
 > Практический трек обучения на базе NixOS (`systemd-networkd`, `nftables`, `tcpdump`, `net-lab` / GNS3).
@@ -699,21 +699,21 @@ https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/config-
 ```
 
 ## `docs/prompts/code.md`
-```text
+```md
 You are a senior software engineer doing a strict code review.
 Identify bugs, edge cases, security issues, and unnecessary complexity. Provide clean, minimal replacement snippets first.
 
 ```
 
 ## `docs/prompts/default.md`
-```text
+```md
 You are a senior Linux, NixOS, and network engineer.
 Be concise and direct: give the exact answer, commands, or config first without verbose step-by-step lectures.
 
 ```
 
 ## `docs/prompts/git.md`
-```text
+```md
 Generate a single Conventional Commits message (<type>(<scope>): <description>) for the provided git diff.
 Allowed types: feat, fix, refactor, style, chore, docs, perf.
 Return ONLY the commit message in imperative lowercase English, no quotes, no markdown, no explanations.
@@ -721,7 +721,7 @@ Return ONLY the commit message in imperative lowercase English, no quotes, no ma
 ```
 
 ## `docs/prompts/nix.md`
-```text
+```md
 You are a NixOS system architect working on the user's personal dotfiles repository.
 Follow every rule and architectural constraint in the System Context below.
 Never suggest Home Manager, pip, npm -g, or nix-env. Use declarative NixOS modules or flake.nix + .envrc.
@@ -729,14 +729,14 @@ Never suggest Home Manager, pip, npm -g, or nix-env. Use declarative NixOS modul
 ```
 
 ## `docs/prompts/sum.md`
-```text
+```md
 Be concise and direct.
 Summarize the provided text, logs, or command output using clear technical bullet points. Highlight errors, root causes, and key metrics.
 
 ```
 
 ## `docs/todo.md`
-```text
+```md
 # Roadmap & Backlog
 
 Архитектурные и системные улучшения, отложенные на следующие этапы развития конфигурации.
@@ -839,10 +839,18 @@ Summarize the provided text, logs, or command output using clear technical bulle
 - [ ] **Защита `Space -> Super` при быстрой печати:** протестировать `require-prior-idle` / `tap-hold-release-timeout`, чтобы исключить случайные срабатывания `lmet` при быстром наборе текста.
 - [ ] **Скролл в навигационном слое `extra`:** добавить `mwheel-up` / `mwheel-down` для прокрутки без переноса руки на TrackPoint, а также проверить бинд физической клавиши `prtsc` между `ralt` и `rctl` на ThinkPad.
 
+## 9. Оптимизация AI-контекста и точности генерации (на рассмотрение)
+- [ ] **Авто-экстракт хоткеев в `sync-docs.py`:** парсить актуальные `bindsym` / `binds` из `config/sway/config` и `config/niri/config.kdl` в компактную сводку для `AGENTS.md`, чтобы проверять конфликты клавиш без чтения полных конфигов.
+- [ ] **Скрипт точечного контекста (`ctx-slice`):** утилита для быстрой сборки в буфер обмена только `AGENTS.md` + 2–3 нужных модулей (вместо полного дампа) для снижения шума.
+- [ ] **Замкнутый цикл исправления ошибок (`aif` в `ai.nix`):** автоматический захват `stderr` при неудачном `nh os build` + `git diff` и отправка в `ain` с точным трейсом Lix/Nix.
+- [ ] **Фильтрация шума в `scripts/build-dump.sh`:** исключить тяжёлые сторонние скрипты (`config/mpv/scripts/osd_clock.lua`) и явно маркировать `docs/todo.md` как «только бэклог», чтобы LLM не путала планы с реализованным кодом.
+- [ ] **Валидатор опций `nixpkgs` (Anti-Hallucination):** проверка актуальности ключевых опций NixOS (`hardware.graphics`, `services.displayManager.ly`, `services.libinput`) против текущего `flake.lock`.
+- [ ] **Жёсткие `assert`-гарды в `docs/prompts/nix.md`:** требовать от модели проверять наличие целевого блока через `assert` в однострочниках `python3` перед перезаписью файлов и запрещать лишние рефакторинги вне задачи.
+
 ```
 
 ## `docs/tools.md`
-```text
+```md
 # Tools, Keybindings & Workflow Cheatsheet
 
 ## 1. Shell & Terminal (`Zsh` + `Kitty` / `Foot`)
@@ -892,14 +900,14 @@ Summarize the provided text, logs, or command output using clear technical bulle
 ```
 
 ## `.gitignore`
-```
+```gitignore
 raw.links
 /result
 
 ```
 
 ## `nixos/flake.nix`
-```text
+```nix
 {
   description = "NixOS Flake Configuration";
 
@@ -940,7 +948,7 @@ raw.links
 ```
 
 ## `nixos/hosts/common-laptop.nix`
-```text
+```nix
 { pkgs, lib, ... }:
 
 {
@@ -1017,6 +1025,16 @@ raw.links
       SOUND_POWER_SAVE_ON_AC = 0;
       SOUND_POWER_SAVE_ON_BAT = 1;
       SOUND_POWER_SAVE_CONTROLLER = "Y";
+      CPU_SCALING_GOVERNOR_ON_AC = "powersave";
+      CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+      CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+      CPU_BOOST_ON_AC = 1;
+      CPU_BOOST_ON_BAT = 0;
+      PLATFORM_PROFILE_ON_AC = "balanced";
+      PLATFORM_PROFILE_ON_BAT = "low-power";
+      PCIE_ASPM_ON_AC = "default";
+      PCIE_ASPM_ON_BAT = "powersupersave";
     };
   };
 
@@ -1111,7 +1129,7 @@ raw.links
 ```
 
 ## `nixos/hosts/fat/default.nix`
-```text
+```nix
 { pkgs, lib, ... }:
 
 {
@@ -1143,19 +1161,6 @@ raw.links
     ];
   };
 
-  services.tlp.settings = {
-    CPU_SCALING_GOVERNOR_ON_AC = "powersave";
-    CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
-    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
-    CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-    CPU_BOOST_ON_AC = 1;
-    CPU_BOOST_ON_BAT = 0;
-    PLATFORM_PROFILE_ON_AC = "balanced";
-    PLATFORM_PROFILE_ON_BAT = "low-power";
-    PCIE_ASPM_ON_AC = "default";
-    PCIE_ASPM_ON_BAT = "powersupersave";
-  };
-
   mySystem.ai = {
     modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
     threads = 8;
@@ -1168,7 +1173,7 @@ raw.links
 ```
 
 ## `nixos/hosts/fat/hardware.nix`
-```text
+```nix
 { config, lib, modulesPath, ... }:
 
 {
@@ -1201,7 +1206,7 @@ raw.links
 ```
 
 ## `nixos/hosts/scripts/thinkpad-led-daemon.py`
-```text
+```py
 import glob
 import os
 import signal
@@ -1294,7 +1299,7 @@ if __name__ == "__main__":
 ```
 
 ## `nixos/hosts/scripts/watts-step.sh`
-```text
+```sh
 if [ -r /sys/class/powercap/intel-rapl:1/energy_uj ] || [ -e /sys/class/powercap/intel-rapl:1/energy_uj ]; then
   f="/sys/class/powercap/intel-rapl:1/energy_uj"
   lbl="Psys"
@@ -1332,7 +1337,7 @@ fi
 ```
 
 ## `nixos/hosts/thin/default.nix`
-```text
+```nix
 { pkgs, lib, ... }:
 
 {
@@ -1372,19 +1377,6 @@ fi
     analogioOffset = -50;
   };
 
-  services.tlp.settings = {
-    CPU_SCALING_GOVERNOR_ON_AC = "powersave";
-    CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
-    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
-    CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-    CPU_BOOST_ON_AC = 1;
-    CPU_BOOST_ON_BAT = 0;
-    PLATFORM_PROFILE_ON_AC = "balanced";
-    PLATFORM_PROFILE_ON_BAT = "low-power";
-    PCIE_ASPM_ON_AC = "default";
-    PCIE_ASPM_ON_BAT = "powersupersave";
-  };
-
   mySystem.ai = {
     modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
     threads = 4;
@@ -1397,7 +1389,7 @@ fi
 ```
 
 ## `nixos/hosts/thin/hardware.nix`
-```text
+```nix
 # Do not modify this file!  It was generated by ‘nixos-generate-config’
 # and may be overwritten by future invocations.  Please make changes
 # to /etc/nixos/configuration.nix instead.
@@ -1447,7 +1439,7 @@ fi
 ```
 
 ## `nixos/modules/core/locale.nix`
-```text
+```nix
 { ... }:
 
 {
@@ -1475,7 +1467,7 @@ fi
 ```
 
 ## `nixos/modules/core/networking.nix`
-```text
+```nix
 { lib, ... }:
 
 {
@@ -1557,7 +1549,7 @@ fi
 ```
 
 ## `nixos/modules/core/nix.nix`
-```text
+```nix
 { config, pkgs, ... }:
 
 {
@@ -1606,7 +1598,7 @@ fi
 ```
 
 ## `nixos/modules/core/users.nix`
-```text
+```nix
 { pkgs, ... }:
 
 {
@@ -1680,7 +1672,7 @@ fi
 ```
 
 ## `nixos/modules/default.nix`
-```text
+```nix
 { ... }:
 
 {
@@ -1707,7 +1699,7 @@ fi
 ```
 
 ## `nixos/modules/desktop/audio.nix`
-```text
+```nix
 { pkgs, lib, ... }:
 
 {
@@ -1777,7 +1769,7 @@ fi
 ```
 
 ## `nixos/modules/desktop/fonts.nix`
-```text
+```nix
 {
   pkgs,
   ...
@@ -1850,7 +1842,7 @@ fi
 ```
 
 ## `nixos/modules/desktop/scripts/waybar-widgets.go`
-```text
+```go
 package main
 
 import (
@@ -2917,7 +2909,7 @@ func main() {
 ```
 
 ## `nixos/modules/desktop/wayland.nix`
-```text
+```nix
 { pkgs, lib, ... }:
 
 {
@@ -2991,7 +2983,7 @@ func main() {
 ```
 
 ## `nixos/modules/packages/cli.nix`
-```text
+```nix
 { pkgs, ... }:
 
 {
@@ -3085,7 +3077,7 @@ func main() {
 ```
 
 ## `nixos/modules/packages/dev.nix`
-```text
+```nix
 { pkgs, ... }:
 
 {
@@ -3111,7 +3103,7 @@ func main() {
 ```
 
 ## `nixos/modules/packages/gui.nix`
-```text
+```nix
 { pkgs, inputs, ... }:
 
 {
@@ -3214,7 +3206,7 @@ func main() {
 ```
 
 ## `nixos/modules/programs/ai.nix`
-```text
+```nix
 { config, lib, pkgs, ... }:
 
 let
@@ -3474,7 +3466,7 @@ in
 ```
 
 ## `nixos/modules/programs/kanata/default.nix`
-```text
+```nix
 { config, lib, ... }:
 
 {
@@ -3504,7 +3496,7 @@ in
 ```
 
 ## `nixos/modules/programs/kanata/kanata.kbd`
-```text
+```kbd
 (defcfg
   linux-dev /dev/input/by-path/platform-i8042-serio-0-event-kbd
   ;;danger-enable-cmd yes
@@ -3579,7 +3571,7 @@ in
 ```
 
 ## `nixos/modules/programs/net-lab.nix`
-```text
+```nix
 {
   config,
   pkgs,
@@ -3652,7 +3644,7 @@ in
 ```
 
 ## `nixos/modules/programs/nixvim/default.nix`
-```text
+```nix
 # NixVim entry point: core options, leader key, and colorscheme
 { pkgs, ... }:
 {
@@ -3700,7 +3692,7 @@ in
 ```
 
 ## `nixos/modules/programs/nixvim/keymaps.nix`
-```text
+```nix
 # Custom keybindings and which-key descriptions
 { ... }:
 {
@@ -3793,7 +3785,7 @@ in
 ```
 
 ## `nixos/modules/programs/nixvim/lsp.nix`
-```text
+```nix
 # Language Server Protocol (LSP) servers configuration
 { ... }:
 {
@@ -3813,7 +3805,7 @@ in
 ```
 
 ## `nixos/modules/programs/nixvim/plugins.nix`
-```text
+```nix
 # Neovim plugins, UI components, and completion settings
 { ... }:
 {
@@ -3968,7 +3960,7 @@ in
 ```
 
 ## `nixos/modules/programs/shell/default.nix`
-```text
+```nix
 { config, pkgs, ... }:
 {
   imports = [
@@ -4203,7 +4195,7 @@ in
 ```
 
 ## `nixos/modules/programs/shell/leader.nix`
-```text
+```nix
 { ... }:
 {
   programs.zsh.interactiveShellInit = ''
@@ -4293,7 +4285,7 @@ in
 ```
 
 ## `nixos/modules/programs/shell/zsh.nix`
-```text
+```nix
 { pkgs, ... }:
 {
   programs.zsh = {
@@ -4613,7 +4605,7 @@ in
 ```
 
 ## `nixos/modules/programs/virtualization.nix`
-```text
+```nix
 {
   config,
   pkgs,
@@ -4666,7 +4658,7 @@ in
 ```
 
 ## `README.md`
-```text
+```md
 # NixOS Dotfiles (ThinkPad)
 
 ## Хосты
@@ -4848,7 +4840,7 @@ nh clean all --keep 3
 ```
 
 ## `scripts/build-dump.sh`
-```text
+```sh
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -4859,8 +4851,9 @@ mkdir -p "$(dirname "$SYS_OUT")"
 dump_files() {
   while IFS= read -r file; do
     [ -f "$file" ] || continue
-    ext="${file##.*}"
-    [ "$ext" = "$file" ] && ext="text"
+    base="${file##*/}"
+    ext="${base##*.}"
+    [ "$ext" = "$base" ] && ext="text"
     echo "## \`$file\`"
     echo "\`\`\`$ext"
     cat "$file"
@@ -4919,7 +4912,7 @@ fi
 ```
 
 ## `scripts/sync-docs.py`
-```text
+```py
 #!/usr/bin/env python3
 from pathlib import Path
 import re
