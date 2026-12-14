@@ -382,7 +382,7 @@ func runMem() {
 		}(),
 	)
 	if mUsed >= 4*1024*1024*1024 {
-		rows = append(rows, sepTitle(34, "Top Memory (RSS)"))
+		rows = append(rows, "", sepTitle(34, "Top Memory (RSS)"))
 		type memProc struct {
 			rss  uint64
 			comm string
