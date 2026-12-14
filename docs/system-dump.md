@@ -2225,8 +2225,9 @@ func runMem() {
 				strings.Repeat(" ", l2), aStr, strings.Repeat(" ", r2))
 		}(),
 	)
+	rows = append(rows, "", sepTitle(34, "Top Memory (RSS)"))
+	var topMem []string
 	if mUsed >= 4*1024*1024*1024 {
-		rows = append(rows, "", sepTitle(34, "Top Memory (RSS)"))
 		type memProc struct {
 			rss  uint64
 			comm string
@@ -2251,20 +2252,21 @@ func runMem() {
 		}
 		sort.Slice(memList, func(i, j int) bool { return memList[i].rss > memList[j].rss })
 		gradCols := []string{"#f7768e", "#f9858b", "#fa9688", "#fba885", "#7dcfff", "#7cb8fa", "#7ba1f5", "#8996d4"}
-		var topMem []string
 		for i := 0; i < len(memList) && len(topMem) < 8; i++ {
 			col := gradCols[min(i, len(gradCols)-1)]
 			topMem = append(topMem, fmt.Sprintf(`<span color="%s">%5s</span> <span color="#cfc9c2">%-9s</span>`,
 				col, fmtBytesShort(memList[i].rss), html.EscapeString(truncStr(memList[i].comm, 9))))
 		}
-		halfMem := (len(topMem) + 1) / 2
-		for i := 0; i < halfMem; i++ {
-			if i+halfMem < len(topMem) {
-				rows = append(rows, topMem[i]+` <span color="#414868">│</span> `+topMem[i+halfMem])
-			} else {
-				rows = append(rows, topMem[i])
-			}
+	}
+	for len(topMem) < 8 {
+		lbl := "..."
+		if len(topMem) == 0 {
+			lbl = "idle"
 		}
+		topMem = append(topMem, fmt.Sprintf(`<span color="#565f89">%-15s</span>`, lbl))
+	}
+	for i := 0; i < 4; i++ {
+		rows = append(rows, topMem[i]+` <span color="#414868">│</span> `+topMem[i+4])
 	}
 	cls := "normal"
 	if mPct >= 85 {
