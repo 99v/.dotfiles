@@ -69,6 +69,7 @@
 │   │   └── config
 │   ├── waybar/
 │   │   └── config
+│   │   └── nix-snowflake.svg
 │   │   └── style.css
 │   ├── yazi/
 │   │   └── keymap.toml

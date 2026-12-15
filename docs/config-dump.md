@@ -24,6 +24,7 @@ config/mpv/scripts/osd_clock.lua
 config/niri/config.kdl
 config/sway/config
 config/waybar/config
+config/waybar/nix-snowflake.svg
 config/waybar/style.css
 config/yazi/keymap.toml
 config/yazi/theme.toml
@@ -4866,6 +4867,16 @@ bindswitch --reload --locked lid:off output eDP-1 power on
 
 ```
 
+## `config/waybar/nix-snowflake.svg`
+```svg
+<svg xmlns="http://w3.org" viewBox="0 0 24 24" fill="none" stroke="#7aa2f7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
+  <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5"/>
+  <circle cx="12" cy="12" r="2.2" fill="#1a1b26" stroke="#7dcfff" stroke-width="1.8"/>
+</svg>
+
+```
+
 ## `config/waybar/style.css`
 ```css
 * {
@@ -4994,27 +5005,43 @@ window#waybar #custom-language.ru:hover {
     background-color: rgba(247, 118, 142, 0.30);
 }
 
+@keyframes nix-pulse {
+    0%   { opacity: 1.0; }
+    50%  { opacity: 0.45; }
+    100% { opacity: 1.0; }
+}
+
 window#waybar #custom-sys {
-    color: #565f89;
+    color: transparent;
+    font-size: 0px;
+    min-width: 22px;
+    min-height: 22px;
+    padding: 0px;
+    margin: 0 2px 0 4px;
     background-color: transparent;
-    font-size: 22px;
-    padding: 0 5px;
-    margin: 0 0 0 4px;
+    background-image: url("/home/user/.config/waybar/nix-snowflake.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 18px 18px;
+    opacity: 0.55;
+    transition: all 0.2s ease;
 }
 
 window#waybar #custom-sys.active {
-    color: #7dcfff;
-    background-color: transparent;
+    opacity: 1.0;
+    animation: nix-pulse 2.4s ease-in-out infinite;
 }
 
 window#waybar #custom-sys.critical {
-    color: #f7768e;
-    background-color: transparent;
+    opacity: 1.0;
+    background-color: rgba(247, 118, 142, 0.22);
+    border-radius: 4px;
+    animation: nix-pulse 1.2s ease-in-out infinite;
 }
 
 window#waybar #custom-sys:hover {
-    color: #bb9af7;
-    background-color: transparent;
+    opacity: 1.0;
+    background-size: 20px 20px;
 }
 
 window#waybar #custom-rec.recording {

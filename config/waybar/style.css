@@ -124,27 +124,43 @@ window#waybar #custom-language.ru:hover {
     background-color: rgba(247, 118, 142, 0.30);
 }
 
+@keyframes nix-pulse {
+    0%   { opacity: 1.0; }
+    50%  { opacity: 0.45; }
+    100% { opacity: 1.0; }
+}
+
 window#waybar #custom-sys {
-    color: #565f89;
+    color: transparent;
+    font-size: 0px;
+    min-width: 22px;
+    min-height: 22px;
+    padding: 0px;
+    margin: 0 2px 0 4px;
     background-color: transparent;
-    font-size: 22px;
-    padding: 0 5px;
-    margin: 0 0 0 4px;
+    background-image: url("/home/user/.config/waybar/nix-snowflake.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 18px 18px;
+    opacity: 0.55;
+    transition: all 0.2s ease;
 }
 
 window#waybar #custom-sys.active {
-    color: #7dcfff;
-    background-color: transparent;
+    opacity: 1.0;
+    animation: nix-pulse 2.4s ease-in-out infinite;
 }
 
 window#waybar #custom-sys.critical {
-    color: #f7768e;
-    background-color: transparent;
+    opacity: 1.0;
+    background-color: rgba(247, 118, 142, 0.22);
+    border-radius: 4px;
+    animation: nix-pulse 1.2s ease-in-out infinite;
 }
 
 window#waybar #custom-sys:hover {
-    color: #bb9af7;
-    background-color: transparent;
+    opacity: 1.0;
+    background-size: 20px 20px;
 }
 
 window#waybar #custom-rec.recording {

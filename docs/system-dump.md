@@ -33,6 +33,7 @@ config/mpv/scripts/osd_clock.lua
 config/niri/config.kdl
 config/sway/config
 config/waybar/config
+config/waybar/nix-snowflake.svg
 config/waybar/style.css
 config/yazi/keymap.toml
 config/yazi/theme.toml
@@ -97,7 +98,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 0252d3b (HEAD -> refactor, origin/refactor) style(waybar): move language module back to left section
+* 84ed8d5 (HEAD -> refactor, origin/refactor) fix(thinkpad): prevent pkill self-match and run led-resume after wake
+* 0252d3b style(waybar): move language module back to left section
 * b231059 docs(todo): add task to switch handoff links and leader menu to main branch
 * 1a718e5 chore(docs,users): mark todo.md as backlog-only and remove duplicate line in users.nix
 * 1e36d61 chore(docs): include full multi-branch commit history in system-dump.md
@@ -5179,6 +5181,7 @@ in
 │   │   └── config
 │   ├── waybar/
 │   │   └── config
+│   │   └── nix-snowflake.svg
 │   │   └── style.css
 │   ├── yazi/
 │   │   └── keymap.toml
