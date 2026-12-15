@@ -97,7 +97,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 1a718e5 (HEAD -> refactor, origin/refactor) chore(docs,users): mark todo.md as backlog-only and remove duplicate line in users.nix
+* b231059 (HEAD -> refactor, origin/refactor) docs(todo): add task to switch handoff links and leader menu to main branch
+* 1a718e5 chore(docs,users): mark todo.md as backlog-only and remove duplicate line in users.nix
 * 1e36d61 chore(docs): include full multi-branch commit history in system-dump.md
 * 591cbd9 fix(users): safely replace legacy sway directory symlink and update arch docs
 * 1793c3a fix(users): safely replace legacy sway directory symlink and update arch docs

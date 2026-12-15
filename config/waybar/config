@@ -8,6 +8,7 @@
         "custom/build",
         "custom/rec",
         "clock",
+        "custom/language",
         "sway/scratchpad",
         "sway/workspaces",
         "sway/mode"
@@ -24,7 +25,6 @@
         "tray",
         "custom/network",
         "custom/notification",
-        "custom/language",
         "custom/battery"
     ],
     "sway/window": {
