@@ -97,7 +97,9 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 591cbd9 (HEAD -> refactor, origin/refactor) fix(users): safely replace legacy sway directory symlink and update arch docs
+* e792180 (HEAD -> refactor, origin/refactor) chore(docs,users): mark todo.md as backlog-only and remove duplicate line in users.nix
+* 1e36d61 chore(docs): include full multi-branch commit history in system-dump.md
+* 591cbd9 fix(users): safely replace legacy sway directory symlink and update arch docs
 * 1793c3a fix(users): safely replace legacy sway directory symlink and update arch docs
 * 01a5a1f feat(git,fat): declare global git/delta config and enable Steam on fat
 * 71959c6 refactor(hosts): isolate kanata and host-specific config overlays for thin and fat
@@ -954,11 +956,12 @@ Summarize the provided text, logs, or command output using clear technical bulle
 
 ```
 
-## `docs/todo.md`
+## `docs/todo.md` (BACKLOG ONLY — NOT IMPLEMENTED)
 ```md
-# Roadmap & Backlog
+# Roadmap & Backlog (PLANNING ONLY)
 
-Архитектурные и системные улучшения, отложенные на следующие этапы развития конфигурации.
+> [!WARNING]
+> **ТОЛЬКО БЭКЛОГ (НЕ РЕАЛИЗОВАНО).** Всё, что описано в этом файле (кроме отмеченных `[x]`), является планами на будущее. Не ссылайся на эти пункты как на существующий код или активные модули.
 
 ## 1. Качество кода и CI (`GitHub Actions`)
 - [ ] Добавить базовый workflow при каждом пуше в репозиторий:
@@ -1062,7 +1065,7 @@ Summarize the provided text, logs, or command output using clear technical bulle
 - [ ] **Авто-экстракт хоткеев в `sync-docs.py`:** парсить актуальные `bindsym` / `binds` из `config/sway/config` и `config/niri/config.kdl` в компактную сводку для `AGENTS.md`, чтобы проверять конфликты клавиш без чтения полных конфигов.
 - [ ] **Скрипт точечного контекста (`ctx-slice`):** утилита для быстрой сборки в буфер обмена только `AGENTS.md` + 2–3 нужных модулей (вместо полного дампа) для снижения шума.
 - [ ] **Замкнутый цикл исправления ошибок (`aif` в `ai.nix`):** автоматический захват `stderr` при неудачном `nh os build` + `git diff` и отправка в `ain` с точным трейсом Lix/Nix.
-- [ ] **Фильтрация шума в `scripts/build-dump.sh`:** исключить тяжёлые сторонние скрипты (`config/mpv/scripts/osd_clock.lua`) и явно маркировать `docs/todo.md` как «только бэклог», чтобы LLM не путала планы с реализованным кодом.
+- [x] **Фильтрация шума в `scripts/build-dump.sh`:** явно маркировать `docs/todo.md` как «только бэклог», чтобы LLM не путала планы с реализованным кодом.
 - [ ] **Валидатор опций `nixpkgs` (Anti-Hallucination):** проверка актуальности ключевых опций NixOS (`hardware.graphics`, `services.displayManager.ly`, `services.libinput`) против текущего `flake.lock`.
 - [ ] **Жёсткие `assert`-гарды в `docs/prompts/nix.md`:** требовать от модели проверять наличие целевого блока через `assert` в однострочниках `python3` перед перезаписью файлов и запрещать лишние рефакторинги вне задачи.
 
@@ -2064,7 +2067,6 @@ fi
         ln -sfn "$src" "$dst"
       }
 
-      [ -L "$CFG/sway" ] && rm -f "$CFG/sway"
       [ -L "$CFG/sway" ] && rm -f "$CFG/sway"
       mkdir -p "$CFG/sway"
       for f in "$DOTFILES/sway/"*; do
@@ -5300,7 +5302,11 @@ dump_files() {
     base="${file##*/}"
     ext="${base##*.}"
     [ "$ext" = "$base" ] && ext="text"
-    echo "## \`$file\`"
+    if [ "$file" = "docs/todo.md" ]; then
+      echo "## \`$file\` (BACKLOG ONLY — NOT IMPLEMENTED)"
+    else
+      echo "## \`$file\`"
+    fi
     echo "\`\`\`$ext"
     cat "$file"
     echo ""

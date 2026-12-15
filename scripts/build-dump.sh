@@ -11,7 +11,11 @@ dump_files() {
     base="${file##*/}"
     ext="${base##*.}"
     [ "$ext" = "$base" ] && ext="text"
-    echo "## \`$file\`"
+    if [ "$file" = "docs/todo.md" ]; then
+      echo "## \`$file\` (BACKLOG ONLY — NOT IMPLEMENTED)"
+    else
+      echo "## \`$file\`"
+    fi
     echo "\`\`\`$ext"
     cat "$file"
     echo ""
