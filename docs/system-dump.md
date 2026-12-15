@@ -98,8 +98,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 9d365b2 (origin/refactor, refactor) feat(waybar,ai): add SVG snowflake with token-generation pulse and drop LED blinking
-* 524d201 (HEAD) feat(waybar,ai): add SVG snowflake with token-generation pulse animation
+* 5bbc3ac (HEAD -> refactor, origin/refactor) feat(ai): drop LED blinking on token-generation
+* a53e624 feat(waybar,ai): add SVG snowflake with token-generation pulse animation
 * eda88a5 style(waybar): replace snowflake glyph with vector SVG and pulse animation
 * 84ed8d5 fix(thinkpad): prevent pkill self-match and run led-resume after wake
 * 0252d3b style(waybar): move language module back to left section
@@ -3684,7 +3684,7 @@ in
     };
     contextSize = lib.mkOption {
       type = lib.types.int;
-      default = 4096;
+      default = 8192;
       description = "Context window size in tokens";
     };
   };
@@ -3698,7 +3698,7 @@ in
     systemd.user.services.llama-server = {
       description = "Local llama.cpp server";
       serviceConfig = {
-        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -t ${toString cfg.threads} -c ${toString cfg.contextSize} --jinja";
+        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -c ${toString cfg.contextSize} -t ${toString cfg.threads}";
         Restart = "on-failure";
         RestartSec = 5;
       };
@@ -3722,14 +3722,13 @@ in
         local temp="''${3:-0.2}"
         local max_chars=$(( ${toString cfg.contextSize} * 11 / 4 ))
         if [ "''${#user_content}" -gt "$max_chars" ]; then
-          printf "\033[33m[warn: input truncated from %d to %d chars to fit 4k context]\033[0m\n" "''${#user_content}" "$max_chars" >&2
+          printf "\033[33m[warn: input truncated from %d to %d chars to fit ${toString cfg.contextSize} context]\033[0m\n" "''${#user_content}" "$max_chars" >&2
           user_content="''${user_content:0:$max_chars}"
         fi
         touch /tmp/llama_generating
-        [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
         _ai_ensure_running
         pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
-        trap 'rm -f /tmp/llama_generating; pkill -USR1 -f thinkpad-led-daemon 2>/dev/null; pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true; trap - INT; return 130' INT
+        trap 'rm -f /tmp/llama_generating; pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true; trap - INT; return 130' INT
         jq -n --arg sys "$sys_prompt" --arg usr "$user_content" --argjson t "$temp" \
           '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: $t, max_tokens: 1024, repeat_penalty: 1.15, frequency_penalty: 0.3, stream: true}' |
           curl -sN "${baseUrl}/v1/chat/completions" -H "Content-Type: application/json" -d @- |
@@ -3738,7 +3737,6 @@ in
         echo ""
         trap - INT
         rm -f /tmp/llama_generating
-        pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
         pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
       }
 
@@ -3829,7 +3827,6 @@ in
         )
         BUFFER="# ''${phrases[$((RANDOM % ''${#phrases[@]} + 1))]}"
         zle -R
-        [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
         _ai_ensure_running
         local cmd=$(jq -n --arg content "$prompt" '{messages: [{role: "system", content: "Return ONLY a single valid Linux Zsh command. No markdown code blocks, no backticks, no explanations."}, {role: "user", content: $content}], temperature: 0.1}' |
           curl -s "${baseUrl}/v1/chat/completions" -H "Content-Type: application/json" -d @- |
@@ -3837,7 +3834,6 @@ in
           sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' |
           head -n 1)
         rm -f /tmp/llama_generating
-        pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
         pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
         if [ -n "$cmd" ]; then
           BUFFER="$cmd"
@@ -3909,12 +3905,12 @@ in
         {
           event = "User";
           pattern = "CodeCompanionRequestStarted";
-          command = "silent !sh -c 'touch /tmp/llama_generating; [ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led; (systemctl --user is-active -q llama-server || (systemctl --user start llama-server && for i in $(seq 1 150); do curl -sf ${baseUrl}/health >/dev/null 2>&1 && break; sleep 0.1; done)); pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'";
+          command = "silent !sh -c 'touch /tmp/llama_generating; (systemctl --user is-active -q llama-server || (systemctl --user start llama-server && for i in $(seq 1 150); do curl -sf ${baseUrl}/health >/dev/null 2>&1 && break; sleep 0.1; done)); pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'";
         }
         {
           event = "User";
           pattern = "CodeCompanionRequestFinished";
-          command = "silent !sh -c 'rm -f /tmp/llama_generating; pkill -USR1 -f thinkpad-led-daemon 2>/dev/null || true; pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'";
+          command = "silent !sh -c 'rm -f /tmp/llama_generating; pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'";
         }
       ];
     };

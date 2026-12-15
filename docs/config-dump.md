@@ -5006,9 +5006,9 @@ window#waybar #custom-language.ru:hover {
 }
 
 @keyframes nix-gen {
-    0%   { opacity: 1.0; background-color: rgba(187, 154, 247, 0.35); box-shadow: 0 0 8px rgba(187, 154, 247, 0.65); }
-    50%  { opacity: 0.45; background-color: rgba(125, 207, 255, 0.12); box-shadow: 0 0 2px rgba(125, 207, 255, 0.20); }
-    100% { opacity: 1.0; background-color: rgba(187, 154, 247, 0.35); box-shadow: 0 0 8px rgba(187, 154, 247, 0.65); }
+    0%   { opacity: 1.0; background-color: rgba(187, 154, 247, 0.38); }
+    50%  { opacity: 0.45; background-color: rgba(125, 207, 255, 0.12); }
+    100% { opacity: 1.0; background-color: rgba(187, 154, 247, 0.38); }
 }
 
 @keyframes nix-alert {
@@ -5020,10 +5020,10 @@ window#waybar #custom-language.ru:hover {
 window#waybar #custom-sys {
     color: transparent;
     font-size: 0px;
-    min-width: 24px;
+    min-width: 22px;
     min-height: 22px;
     padding: 0px;
-    margin: 2px 2px 2px 4px;
+    margin: 2px 0px 2px 4px;
     border-radius: 4px;
     background-color: transparent;
     background-image: url("/home/user/.config/waybar/nix-snowflake.svg");
