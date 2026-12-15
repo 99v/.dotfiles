@@ -32,6 +32,12 @@ dump_files() {
   echo '```'
   echo ""
 
+  echo "## Commit History (all branches)"
+  echo '```text'
+  git log --all --oneline --graph --decorate
+  echo '```'
+  echo ""
+
   git ls-files | grep -Ev '(^|/)flake\.lock$|^docs/(system|config)-dump\.md$|^config/' | sort | dump_files
 } > "$SYS_OUT"
 

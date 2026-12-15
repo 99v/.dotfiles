@@ -4694,6 +4694,7 @@ bindswitch --reload --locked lid:off output eDP-1 power on
         "custom/build",
         "custom/rec",
         "clock",
+        "custom/language",
         "sway/scratchpad",
         "sway/workspaces",
         "sway/mode"
@@ -4710,7 +4711,6 @@ bindswitch --reload --locked lid:off output eDP-1 power on
         "tray",
         "custom/network",
         "custom/notification",
-        "custom/language",
         "custom/battery"
     ],
     "sway/window": {

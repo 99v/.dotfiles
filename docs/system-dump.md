@@ -95,6 +95,218 @@ scripts/pre-commit
 scripts/sync-docs.py
 ```
 
+## Commit History (all branches)
+```text
+* 591cbd9 (HEAD -> refactor, origin/refactor) fix(users): safely replace legacy sway directory symlink and update arch docs
+* 1793c3a fix(users): safely replace legacy sway directory symlink and update arch docs
+* 01a5a1f feat(git,fat): declare global git/delta config and enable Steam on fat
+* 71959c6 refactor(hosts): isolate kanata and host-specific config overlays for thin and fat
+* 70099e1 refactor(zsh): ask sudo password after build in nrs alias
+* e8a23e1 style(waybar): smooth red-to-yellow-to-green gradient in top process lists
+* 54010fc fix(scripts): extract file extension properly for dump syntax highlighting
+* 0d50a1a docs(todo): add AI context optimization and generation quality items
+* d790d9a refactor(ai): parameterize threads/contextSize per host and fix doc paths
+* f4d4937 style(waybar): unify top memory layout and idle placeholders with cpu card
+* 9a75ff8 style(waybar): add spacing line between load header and cpu bar
+* 380d61a style(waybar): add divider line between cpu summary and core grid
+* 7a3fdd4 style(waybar): left-align idle placeholders to match percentage column
+* 454a447 style(waybar): place load line on top and remove --.-% from idle placeholders
+* 91b6645 style(waybar): pad idle top cpu slots and separate fan section
+* f611caf style(waybar): add spacing line before top memory processes
+* f6d7308 style(waybar): add spacing line between fan and top cpu processes
+* f90580c fix(waybar): display full 100% values instead of modulo 100 truncation
+* c475e62 style(waybar): soften top processes gradient transitions
+* a258549 style(waybar): center cache and available memory columns in ram tooltip
+* 2342761 style(waybar): refine top processes rank gradient from red to blue
+* c67a861 style(waybar): fix fan line position above top processes and add rank gradient
+* f4f7ca8 docs(todo): add sys-panel TUI and advanced NixOS practices to backlog
+* 0715579 docs(todo): add sys-panel TUI architecture with presets and telemetry
+* 279b751 perf(waybar,thin): optimize polling intervals, proc scans, and AC power profile
+* 0497b05 perf(waybar,thin): optimize polling intervals, proc scans, and AC power profile
+* d178108 perf(waybar): compute real-time top cpu processes only under load
+* 3ddd7b5 perf(waybar,thin): reduce polling frequency and balance AC power profile
+* c0a69ff feat(zsh): set dynamic terminal window title via precmd/preexec
+* 49fbe7d docs(todo): Kanata features
+* f9bfb9e docs(readme): collapse repository tree into details and update thin/fat hosts
+* 548fbdb refactor(nixos): deduplicate mySystem, restore hibernate swapfile and use mkHost in flake.nix
+* 8e8ebeb refactor(hosts): deduplicate thin config into common-laptop and move scripts to hosts/scripts
+* af35f7c fix(sway): comment out continuation line of swayidle
+* b369a65 chore(sway): disable automatic swayidle lock timer
+* 03f5a6d docs(todo): add settings.nix variable injection, mkHost helper and unified color palette
+* 0e1e8a0 fix(sway): remove hardcoded output mode so eDP-1 uses native resolution on both thin and fat
+* a8bbf91 fix(sway,watts): use preferred display mode and add AMD RAPL fallback in watts
+* 7ae5563 style(starship): remove trailing space after username
+* 7782993 feat(zsh): migrate useful options, Alt+S sudo widget, extract/mkd and suppress newuser wizard
+* 43df01a docs(todo): add AGENTS.md, hardware-map and refactor-nix prompt tasks
+* a10d988 refactor(hosts): rename hosts to thin (X390) and fat (P14s)
+* dabaa05 style(waybar): add space in battery time, group IP/GW + RX/TX, fix x390 hostname
+* 6be6cd1 refactor(hosts): rename thinkpad host to x390
+* 8def141 style(waybar): tighten spacing between audio icon and volume
+* c01e38d style(waybar): brighten tooltip labels, fix Boot label, add ripgrep
+* 9636fa5 style(waybar): align CPU tooltip divider and brighten labels
+* 853d3ca style(waybar): align tray spacing with right modules
+* 97e54a0 style(waybar): apply Nerd Font RAM and NVMe/SSD icons
+* ca3d01d style(waybar): fix custom-memory/disk pill selectors and update RAM/SSD icons
+* a579ff8 style(waybar): balance left padding on network icon
+* afbd327 style(waybar): equalize tight spacing across network, notification and battery
+* c6db676 style(waybar): tighten spacing between notification and battery
+* 280f1c3 style(waybar): use vertical Nerd Font battery icons
+* 5556212 docs(todo): add speculative decoding, KV cache q8_0 and ROCm/Vulkan tuning for P14s
+* 90c3ec8 docs(todo): add P14s Vulkan LLM acceleration, MoE models and local agent tasks
+* 1f35eaf feat(p14s): add ThinkPad P14s Gen 5 AMD host and common-laptop profile
+* c9f86d8 fix(config/waybar): reorder and update custom modules in config and style.css
+* 6aae3b9 feat(waybar): restore larger calendar tooltip without underline on today
+* 161f3ce style(waybar): unify right modules with Tokyo Night pill badges matching left side
+* 013bca7 feat(waybar): add interactive calendar tooltip and scratchpad counter left of workspaces
+* 7348bf6 feat(waybar): watch nix-optimise and nix-gc logs on NIX badge click
+* 8145f95 feat(waybar): refine NIX task badge with static label, GC/store tracking, and log/clean actions
+* 960fbbf feat(waybar): add active Nix build spinner indicator next to snowflake
+* 6ae61de style(waybar): format percentages as 2 digits (00 for 100%), keep 3 digits for volume, and use thin space
+* 940db67 style(waybar): format percentages as 2 digits with 00 for 100%
+* 3e03be0 style(waybar): use fixed-width percentage formatting and tabular numerals to stop layout jitter
+* 667e49b feat(waybar): add swaync notification status indicator on far right
+* c976c4f feat(waybar): copy focused window title to clipboard on click
+* e06b9ae feat(power): configure hibernation, lid display-off and swayidle suspend-then-hibernate
+* bd89fb8 feat(waybar): add VPN badge in net module and screen recording indicator
+* 577655c feat(waybar): show muted mic icon in audio module when source is muted
+* cb0657b fix(thinkpad): fix tmpfiles syntax and add udev rule for micmute LED
+* 14e5ee1 feat(ai): refresh waybar snowflake immediately on model start/stop
+* 0fafe27 style(waybar): unify left badges spacing and shorten youtube mode label
+* 84904ed feat(waybar): add unified custom language module for Sway and Niri
+* 5d64550 feat(waybar): add unified custom language module for Sway and Niri
+* e0ee7ed feat(waybar): arrange left modules as clock, language, workspaces
+* bfa9ad5 perf(services): make llama-server and gns3-server on-demand
+* 76004a1 perf(waybar): read /proc directly instead of spawning ps and consolidate todo
+* d36b5fc perf(boot): disable networkd-wait-online, fix resolved DoT fallback, drop openvpn3
+* 2533108 perf(waybar): compute /nix/store size without du and cache unit checks
+* 20d0d16 perf(waybar): compute /nix/store size without du and cache unit checks
+* fac7674 style(waybar): unify tooltip layout, 1s refresh, column-major processes, and calendar
+* b8b4e3c fix(thinkpad,sway): sync microphone/speaker mute LED with PipeWire source/sink state
+* 6742a02 fix(sway,waybar): use wpctl and exact .waybar-wrapped signal for audio keys
+* 69042c8 feat(scripts): scan staged files and dumps with gitleaks in pre-commit
+* 580446e feat(packages): add gitleaks for pre-commit secret scanning
+* 068c00b fix(scripts): fix typo in config-dump.md markdown header
+* 5e2b20d feat(packages): add ouch archive utility for yazi opener
+* 6a6ba19 fix(sway): remove trailing single quotes in waybar signal binds
+* 5e370ec docs(tools): document full zsh, leader menu, atuin, and ai helpers
+* 11d28cc perf(waybar): replace python tooltip scripts with compiled Go binary
+* 508bcf3 perf(waybar): increase battery and network polling intervals to 10s
+* cbdaef3 feat(sway,waybar): add dropdown scratchpad, smart borders, and rich tooltips
+* 99842c7 style(waybar): add volume and niri modules, fix icons and spacing
+* 7292d07 refactor(sway): clean up config, drop copyq, and include outputs
+* 445fde9 feat(dotfiles): track btop, flameshot, lazygit, imv, gtk, and mimeapps configs
+* f1c0bd5 feat(nix): route GitHub SSH over port 443 IPv4 to prevent push timeouts
+* cec065a style(yazi): switch to minimal dark-slate btop theme
+* 56784b4 style(yazi): adjust theme palette to muted btop-like slate and teal tones
+* 38c12fb fix(zsh): escape single quotes in yazi wrapper inside Nix multiline string
+* b5c5d5d feat(shell,docs): add yazi cwd wrapper y() and tools cheatsheet
+* 1d14935 fix(yazi): replace deprecated name matcher with url in theme.toml
+* 8134a37 feat(yazi): add keybindings, Tokyo Night theme, and full file openers
+* 8929f1e refactor(waybar): format config as strict valid JSON and remove unused niri module
+* 329d568 refactor(foot,kitty): deduplicate color schemes and clean up terminal configs
+* b78d344 refactor(mpv,yazi): remove legacy X11 scripts, clean mpv.conf, and fix yazi opener syntax
+* 1102a39 docs(learn): add structured networking learning roadmap
+* 81a42d1 feat(net): enable opportunistic DNS-over-TLS with Cloudflare and Quad9
+* 381ff74 chore(docs): include dump files in README tree and fix header typo
+* 6d48101 docs(ai): add handoff prompt and cheat for user configs refactoring
+* aa5804b chore(docs): split user configs into separate auto-generated config-dump.md
+* 02b02c0 feat(dotfiles): track core user configs and link via userActivationScripts
+* f5bb85b docs(cheats): add wl-copy shortcut for LLM handoff prompt
+* faa702c docs(ai): move handoff prompt out of local LLM roles dir
+* 5a97af5 docs(ai): add handoff prompt with full system dump URL
+* 15cc2df docs(ai): add handoff prompt for resuming work in new LLM sessions
+* 9797842 chore(docs): auto-sync README tree, aliases, and module options on commit
+* 55acbdf feat(ai): truncate oversized inputs to prevent 4k context overflow
+* d79477e docs(todo): add AI context guardrails, config tracking, and package audit tasks
+* e5674ec chore(docs): fix build-dump mkdir and update ai cheats and README tree
+* 1cc734b docs(ai): update AI.md with role flags, aliases, and docs structure
+* a807952 style(starship): change shell depth indicator color to blue
+* b5181fd feat(ai): support role flags, fzf picker, and system context injection
+* 847aa9c docs(ai): add role-based prompt templates
+* 03da7c0 chore(ai): use generic model name in codecompanion adapter
+* 5435508 docs(ai): add compact local LLM system context and modular architecture docs
+* ac11f63 fix(shell,cli): remove duplicate AI helpers in zsh.nix and fix dump script
+* 1017bd8 chore(docs): add auto-generated system dump script and pre-commit hook
+* aa9b193 chore(starship): remove unused cmd_duration block
+* 3479c17 feat(shell): enable direnv and nix-direnv
+* 2c66f9f style(starship): configure ASCII symbols for language and infra modules
+* e31a955 fix(zsh): capture pipestatus before updating shell depth
+* 6a26890 feat(shell): add shell depth prompt indicator and share Atuin history with root
+* 6d8c94f chore(starship): switch prompt symbols to minimalist ASCII style
+* 1bd9f0b docs: move todo.md into docs/
+* 13fef54 chore(starship): update git_status, nix_shell and directory icons
+* d2aaa1c style(starship): group exit codes by severity (int, warn, err)
+* 71733e2 style(starship): split error and duration colors, add pipestatus check
+* 61e092e fix(zsh): support Russian and uppercase keys in Ctrl+Space leader menu
+* ea65576 refactor(zsh): extract Ctrl+Space leader menu into leader.nix module
+* bd5d340 feat(shell): integrate nix-your-shell for zsh inside nix-shell
+* db1dbae feat(zsh): add Ctrl+Space leader menu for jobs, git and nixos
+* 1202564 feat(shell): add errno exit code labels, jobs indicator and system cheats
+* 7be1d6b style(starship): add cmd error code / show duration
+* ececaa3 feat(ai, cli): switch to Qwen2.5-Coder-7B, add streaming with Ctrl+C abort, tune context. add pkgs: ipcalc
+* 83aebca chore(audio, starship): replace jack.enable with pw-jack and format duration
+* 73ba2f2 docs(cheats): add English Conventional Commits template to git.cheat
+* af8abe9 chore(shell): clean up commented fish config and format starship duration
+* bb01f99 docs(readme): update repository tree, add glow and render-markdown
+* 18bcc54 docs(ai): document modular management, ai-on/off aliases and fallback behavior
+* 857b3a2 feat(ai): complete Zsh/NixVim LLM integration and ThinkPad LED indicator
+* c89820f fix(thinkpad): set undervolt thermal trip point to 85C
+* cfb01ac feat(cli, dev, shell): Add jq, llama-server, and AI helper functions to NixOS modules and cheats
+* 525985b fix(nixos): restore missing options, fix watts RAPL calculation, add ripgrep to nixvim
+* 539ba6a docs(readme): update script name to thinkpad-led-daemon.py
+* d8d8ee1 refactor(thinkpad): rename ru-led-indicator to thinkpad-led-daemon and fix socket/resume handling
+* d2a2847 feat(cheats): add community-inspired cheats for virt, files, and ssh-crypto
+* 85583a4 fix(thinkpad): explicitly locate sway socket and use full path for pkill on resume
+* d04f07f docs(todo): keep only unimplemented roadmap items (ci, scaling, impermanence)
+* e3ab234 refactor(thinkpad): migrate ru-led-indicator to python3-i3ipc and add resume hook
+* f4c08f4 feat(shell): show cmd_duration in starship for commands over 2s
+* 287f200 docs(readme): reflect modular nixvim directory in repository tree
+* d0935e4 refactor(nixvim): split monolithic config into default, plugins, lsp, and keymaps
+* 94c4fc9 docs(readme): add thinkpad scripts directory to repository tree
+* 57de42b refactor(thinkpad): extract ru-led-indicator and watts scripts to files
+* 630992f security(ssh): disable password authentication
+* 299f39c feat(shell): add lazygit and convenience shell aliases
+* 5be2db4 perf(thinkpad): optimize ru-led-indicator via tmpfiles and drop sudo tee rule
+* 95d0922 docs(readme): add bootstrap, single-input update, and generation diff commands
+* 1546251 feat(shell): exclude .local/.steam/.chrome profiles and handle broken symlinks in fzf
+* 892dfb9 feat(shell): exclude .steam/.chrome profiles and show metadata for binary files in fzf
+* 528eb3e fix(boot): lower earlyoom freeSwapThreshold to 20% for heavy lab workloads
+* 0a971c6 refactor(packages): remove duplicate libinput and unify python312 environment
+* f40f57b feat(shell): configure fd/bat/eza previews for fzf and filter multiline history
+* 21dafb2 feat(shell): configure fd/bat/eza previews for fzf and filter multiline atuin history
+* 5d94b07 feat(cheats): expand git/nixos/system cheatsheets and add net.cheat
+* 3898c16 chore(git): ignore nix build result and raw.links
+* e7bdd44 docs(readme): sync cheats tree and simplify nh os switch commands
+* c454823 refactor(modules): remove duplicate logind, nix-ld, and nixvim keymap definitions
+* ad69c56 refactor(net): delegate wlan/wired DHCP to networkd and trust lab interfaces
+* 540c228 feat(thinkpad): restore passwordless watts monitor and lid settings
+* d947ac9 feat(thinkpad): restore watts/lid settings, waybar, and add LED indicator
+* e700374 feat(shell): add navi cheatsheets and Ctrl+G widget
+* 56ccf1a feat(thinkpad): add layout/battery LED indicator and restore waybar
+* 1d7c377 feat(shell): add navi cheatsheets and Ctrl+G widget
+* 00cfd73 chore(nix): disable HTML docs generation and add python3/bluetooth TUIs
+* 4d89721 fix: restore waybar, power LED service, and update nixfmt
+* 553fee5 chore: add README.md
+* 4ba1905 chore: update flake.lock
+* dbd54b9 fix(zsh): update shell configuration
+* f8f4ff2 chore: add gitignore
+* 678b352 chore(desktop): set dark color-scheme via dconf and remove unused stylix
+* 55b8b51 refactor(kanata): enable unconditionally and rename keyboard profile to keys
+* 16beafc feat(nixvim): add conform formatting, which-key groups, and navigation keymaps
+* 0a8b9ef chore(packages): add nixfmt, shfmt, and yamlfmt
+* c31ee97 fix(thinkpad): switch thinkfan sensor to tpacpi and clean deprecation warnings
+* 62a4d84 refactor(nixos): modularize system configuration
+* bd44fae (origin/main, origin/HEAD, main) tweaks and edits
+* e55dca9 performance tweaks
+* af79f7e tweaks and fixes
+* c09d209 tweaks and fixes
+* 70cec06 config tweaks
+* 97c5532 switch to Lix pm
+ \ 
+  * d4d919d init: nixos config
+* cefb144 CodeCompanion review baseline
+```
+
 ## `AI.md`
 ```md
 # Local LLM Infrastructure (`llama.cpp` + `Qwen2.5-Coder-7B`)
@@ -511,11 +723,15 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - `PipeWire` (48kHz base, 44.1/48/88.2/96kHz allowed) + `rtkit`.
 - `MPD` socket-activated (`mpd.socket`), configured for bit-perfect ALSA output (`hw:CARD=NANO,DEV=0`, DoP enabled) + FIFO visualizer feed (`/tmp/mpd.fifo`).
 
-## Keyboard Remapping (`nixos/modules/programs/kanata/`)
-- `kanata` intercepts `/dev/input/by-path/platform-i8042-serio-0-event-kbd` with `CPUSchedulingPolicy = "idle"`.
+## Keyboard Remapping (`nixos/modules/programs/kanata/` & `nixos/hosts/{thin,fat}/kanata.kbd`)
+- `kanata` intercepts `mySystem.kanata.device` (default `/dev/input/by-path/platform-i8042-serio-0-event-kbd`) with `CPUSchedulingPolicy = "idle"` and per-host `mySystem.kanata.configFile`.
 - `CapsLock` -> tap `Esc`, hold `extra` layer (Vim navigation `hjkl`, `e` toggles `numpad` layer).
 - `Space` -> tap `Space`, hold `Super` (`lmet`); `'` -> tap `'`, hold `RCtrl`.
 - `LMet` -> toggles `disabled` layer (raw passthrough for gaming/VMs).
+
+## Host Config Overlays & Gaming (`config/hosts/` & `fat`)
+- User configs in `config/` are symlinked to `~/.config/` via `system.userActivationScripts.linkDotfiles`, with host-specific overrides layered from `config/hosts/<hostname>/` (e.g., `sway/outputs`).
+- Host `fat` enables `programs.steam` (with `gamescopeSession`, `remotePlay`, `localNetworkGameTransfers`) and `programs.gamemode`.
 
 ## Optional Feature Flags (`mySystem.*`)
 - `mySystem.virtualization.enable` (`virtualization.nix`): socket-activated `libvirtd` + `virt-manager`, rootless `podman` (dockerCompat, cgroupfs), `distrobox`, `quickemu`.
@@ -583,13 +799,13 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 ## 2. Repository Structure (`~/.dotfiles`)
 - `nixos/flake.nix` — Flake inputs (`nixpkgs`, `nixvim`, `vortix`, `stream-tube`) and `thinkpad` host output.
 - `nixos/hosts/` — Shared laptop profile (`common-laptop.nix`), host configs (`thin/`, `fat/`), and `scripts/`.
-- `nixos/modules/core/` — `locale.nix`, `networking.nix`, `nix.nix`, `users.nix` (user: `user`, targeted NOPASSWD sudo).
+- `nixos/modules/core/` — `locale.nix`, `networking.nix`, `nix.nix`, `users.nix` (user: `user`, declarative `programs.git` + `delta`, host-aware `linkDotfiles`).
 - `nixos/modules/desktop/` — `audio.nix`, `fonts.nix`, `wayland.nix`.
 - `nixos/modules/packages/` — `cli.nix`, `dev.nix`, `gui.nix`.
 - `nixos/modules/programs/shell/` — `default.nix` (Starship, fzf, Atuin, direnv), `zsh.nix` (aliases, prompt timer/exit codes), `leader.nix` (`Ctrl+Space` menu).
 - `nixos/modules/programs/nixvim/` — `default.nix`, `plugins.nix`, `lsp.nix`, `keymaps.nix`.
 - `nixos/modules/programs/` — `ai.nix` (`mySystem.ai`), `kanata/`, `net-lab.nix` (`mySystem.netLab`), `virtualization.nix` (`mySystem.virtualization`).
-- `config/` — User dotfiles (`sway`, `waybar`, `niri`, `foot`, `kitty`, `mpv`, `clipse`, `yazi`) symlinked to `~/.config`.
+- `config/` — Shared user dotfiles symlinked to `~/.config` + per-host overlays in `config/hosts/{thin,fat}/`.
 - `cheats/` — `navi` cheat sheets (`ai`, `files`, `git`, `net`, `nixos`, `ssh-crypto`, `system`, `virt`).
 - `docs/arch/` — Detailed subsystem docs (`shell.md`, `thinkpad.md`, `desktop.md`).
 
@@ -1173,7 +1389,13 @@ raw.links
     contextSize = 16384;
   };
 
-  mySystem.kanata.configFile = ./kanata.kbd;
+  programs.steam = {
+    enable = true;
+    gamescopeSession.enable = true;
+    remotePlay.openFirewall = true;
+    localNetworkGameTransfers.openFirewall = true;
+  };
+  programs.gamemode.enable = true;
 
   system.stateVersion = "25.11";
 }
@@ -1773,6 +1995,27 @@ fi
 { config, pkgs, ... }:
 
 {
+  programs.git = {
+    enable = true;
+    config = {
+      user = {
+        name = "99v";
+        email = "thinkslow@mail.ru";
+      };
+      core.pager = "delta";
+      interactive.diffFilter = "delta --color-only";
+      delta = {
+        navigate = true;
+        side-by-side = true;
+        line-numbers = true;
+      };
+      merge.conflictstyle = "zdiff3";
+      safe.directory = "/home/user/.dotfiles";
+      init.defaultBranch = "main";
+      pull.rebase = true;
+    };
+  };
+
   users.users.user = {
     isNormalUser = true;
     description = "user";
@@ -1821,6 +2064,8 @@ fi
         ln -sfn "$src" "$dst"
       }
 
+      [ -L "$CFG/sway" ] && rm -f "$CFG/sway"
+      [ -L "$CFG/sway" ] && rm -f "$CFG/sway"
       mkdir -p "$CFG/sway"
       for f in "$DOTFILES/sway/"*; do
         [ -e "$f" ] && link_item "$f" "$CFG/sway/$(basename "$f")"
@@ -5073,6 +5318,12 @@ dump_files() {
   echo "## Repository Tree"
   echo '```text'
   git ls-files | sort
+  echo '```'
+  echo ""
+
+  echo "## Commit History (all branches)"
+  echo '```text'
+  git log --all --oneline --graph --decorate
   echo '```'
   echo ""
 
