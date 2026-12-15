@@ -97,7 +97,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* b231059 (HEAD -> refactor, origin/refactor) docs(todo): add task to switch handoff links and leader menu to main branch
+* 0252d3b (HEAD -> refactor, origin/refactor) style(waybar): move language module back to left section
+* b231059 docs(todo): add task to switch handoff links and leader menu to main branch
 * 1a718e5 chore(docs,users): mark todo.md as backlog-only and remove duplicate line in users.nix
 * 1e36d61 chore(docs): include full multi-branch commit history in system-dump.md
 * 591cbd9 fix(users): safely replace legacy sway directory symlink and update arch docs
@@ -1294,11 +1295,15 @@ raw.links
 
   systemd.services.thinkpad-led-resume = {
     description = "Restore ThinkPad LED permissions and resync layout after sleep";
-    after = [ "sleep.target" ];
-    wantedBy = [ "sleep.target" ];
+    after = [ "post-resume.target" "systemd-suspend.service" "systemd-hibernate.service" "systemd-suspend-then-hibernate.service" ];
+    wantedBy = [ "post-resume.target" "systemd-suspend.service" "systemd-hibernate.service" "systemd-suspend-then-hibernate.service" ];
     serviceConfig = {
       Type = "oneshot";
-      ExecStart = "${pkgs.bash}/bin/bash -c 'chgrp users /proc/acpi/ibm/led; chmod 0664 /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true; ${pkgs.procps}/bin/pkill -USR1 -f thinkpad-led-daemon.py || true'";
+      ExecStart = pkgs.writeShellScript "thinkpad-led-resume" ''
+        chgrp users /proc/acpi/ibm/led 2>/dev/null || true
+        chmod 0664 /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
+        ${pkgs.procps}/bin/pkill -USR1 -f "[t]hinkpad-led-daemon.py" || true
+      '';
     };
   };
 
