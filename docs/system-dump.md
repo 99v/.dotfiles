@@ -98,7 +98,10 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 84ed8d5 (HEAD -> refactor, origin/refactor) fix(thinkpad): prevent pkill self-match and run led-resume after wake
+* 9d365b2 (origin/refactor, refactor) feat(waybar,ai): add SVG snowflake with token-generation pulse and drop LED blinking
+* 524d201 (HEAD) feat(waybar,ai): add SVG snowflake with token-generation pulse animation
+* eda88a5 style(waybar): replace snowflake glyph with vector SVG and pulse animation
+* 84ed8d5 fix(thinkpad): prevent pkill self-match and run led-resume after wake
 * 0252d3b style(waybar): move language module back to left section
 * b231059 docs(todo): add task to switch handoff links and leader menu to main branch
 * 1a718e5 chore(docs,users): mark todo.md as backlog-only and remove duplicate line in users.nix
@@ -3273,6 +3276,8 @@ func runRec() {
 
 func runSys() {
 	aiActive := exec.Command("systemctl", "--user", "is-active", "-q", "llama-server").Run() == nil
+	_, genErr := os.Stat("/tmp/llama_generating")
+	aiGen := aiActive && genErr == nil
 
 	uFile := "/tmp/waybar_sys_units.json"
 	var uCache struct {
@@ -3295,7 +3300,10 @@ func runSys() {
 
 	class := "inactive"
 	aiState := "<span color='#a9b1d6'>stopped (on-demand)</span>"
-	if aiActive {
+	if aiGen {
+		class = "generating"
+		aiState = "<span color='#bb9af7'>generating tokens…</span>"
+	} else if aiActive {
 		class = "active"
 		aiState = "<span color='#7dcfff'>running in RAM</span>"
 	}
@@ -3717,9 +3725,11 @@ in
           printf "\033[33m[warn: input truncated from %d to %d chars to fit 4k context]\033[0m\n" "''${#user_content}" "$max_chars" >&2
           user_content="''${user_content:0:$max_chars}"
         fi
+        touch /tmp/llama_generating
         [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
         _ai_ensure_running
-        trap 'pkill -USR1 -f thinkpad-led-daemon 2>/dev/null; trap - INT; return 130' INT
+        pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
+        trap 'rm -f /tmp/llama_generating; pkill -USR1 -f thinkpad-led-daemon 2>/dev/null; pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true; trap - INT; return 130' INT
         jq -n --arg sys "$sys_prompt" --arg usr "$user_content" --argjson t "$temp" \
           '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: $t, max_tokens: 1024, repeat_penalty: 1.15, frequency_penalty: 0.3, stream: true}' |
           curl -sN "${baseUrl}/v1/chat/completions" -H "Content-Type: application/json" -d @- |
@@ -3727,7 +3737,9 @@ in
           jq -Rrj --unbuffered 'select(. != "[DONE]") | fromjson? | .choices[0].delta.content // empty' 2>/dev/null
         echo ""
         trap - INT
+        rm -f /tmp/llama_generating
         pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
+        pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
       }
 
       ai() {
@@ -3824,7 +3836,9 @@ in
           jq -r '.choices[0].message.content // empty | gsub("`"; "")' |
           sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' |
           head -n 1)
+        rm -f /tmp/llama_generating
         pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
+        pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
         if [ -n "$cmd" ]; then
           BUFFER="$cmd"
           CURSOR=''${#BUFFER}
@@ -3895,12 +3909,12 @@ in
         {
           event = "User";
           pattern = "CodeCompanionRequestStarted";
-          command = "silent !sh -c '[ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led; systemctl --user is-active -q llama-server || (systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true && for i in $(seq 1 150); do curl -sf ${baseUrl}/health >/dev/null 2>&1 && break; sleep 0.1; done)'";
+          command = "silent !sh -c 'touch /tmp/llama_generating; [ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led; (systemctl --user is-active -q llama-server || (systemctl --user start llama-server && for i in $(seq 1 150); do curl -sf ${baseUrl}/health >/dev/null 2>&1 && break; sleep 0.1; done)); pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'";
         }
         {
           event = "User";
           pattern = "CodeCompanionRequestFinished";
-          command = "silent !pkill -USR1 -f thinkpad-led-daemon 2>/dev/null || true";
+          command = "silent !sh -c 'rm -f /tmp/llama_generating; pkill -USR1 -f thinkpad-led-daemon 2>/dev/null || true; pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'";
         }
       ];
     };

@@ -984,6 +984,8 @@ func runRec() {
 
 func runSys() {
 	aiActive := exec.Command("systemctl", "--user", "is-active", "-q", "llama-server").Run() == nil
+	_, genErr := os.Stat("/tmp/llama_generating")
+	aiGen := aiActive && genErr == nil
 
 	uFile := "/tmp/waybar_sys_units.json"
 	var uCache struct {
@@ -1006,7 +1008,10 @@ func runSys() {
 
 	class := "inactive"
 	aiState := "<span color='#a9b1d6'>stopped (on-demand)</span>"
-	if aiActive {
+	if aiGen {
+		class = "generating"
+		aiState = "<span color='#bb9af7'>generating tokens…</span>"
+	} else if aiActive {
 		class = "active"
 		aiState = "<span color='#7dcfff'>running in RAM</span>"
 	}

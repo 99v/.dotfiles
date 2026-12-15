@@ -64,9 +64,11 @@ in
           printf "\033[33m[warn: input truncated from %d to %d chars to fit 4k context]\033[0m\n" "''${#user_content}" "$max_chars" >&2
           user_content="''${user_content:0:$max_chars}"
         fi
+        touch /tmp/llama_generating
         [ -w /proc/acpi/ibm/led ] && echo "0 blink" > /proc/acpi/ibm/led
         _ai_ensure_running
-        trap 'pkill -USR1 -f thinkpad-led-daemon 2>/dev/null; trap - INT; return 130' INT
+        pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
+        trap 'rm -f /tmp/llama_generating; pkill -USR1 -f thinkpad-led-daemon 2>/dev/null; pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true; trap - INT; return 130' INT
         jq -n --arg sys "$sys_prompt" --arg usr "$user_content" --argjson t "$temp" \
           '{messages: [{role: "system", content: $sys}, {role: "user", content: $usr}], temperature: $t, max_tokens: 1024, repeat_penalty: 1.15, frequency_penalty: 0.3, stream: true}' |
           curl -sN "${baseUrl}/v1/chat/completions" -H "Content-Type: application/json" -d @- |
@@ -74,7 +76,9 @@ in
           jq -Rrj --unbuffered 'select(. != "[DONE]") | fromjson? | .choices[0].delta.content // empty' 2>/dev/null
         echo ""
         trap - INT
+        rm -f /tmp/llama_generating
         pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
+        pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
       }
 
       ai() {
@@ -171,7 +175,9 @@ in
           jq -r '.choices[0].message.content // empty | gsub("`"; "")' |
           sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' |
           head -n 1)
+        rm -f /tmp/llama_generating
         pkill -USR1 -f thinkpad-led-daemon 2>/dev/null
+        pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
         if [ -n "$cmd" ]; then
           BUFFER="$cmd"
           CURSOR=''${#BUFFER}
@@ -242,12 +248,12 @@ in
         {
           event = "User";
           pattern = "CodeCompanionRequestStarted";
-          command = "silent !sh -c '[ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led; systemctl --user is-active -q llama-server || (systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true && for i in $(seq 1 150); do curl -sf ${baseUrl}/health >/dev/null 2>&1 && break; sleep 0.1; done)'";
+          command = "silent !sh -c 'touch /tmp/llama_generating; [ -w /proc/acpi/ibm/led ] && echo \"0 blink\" > /proc/acpi/ibm/led; (systemctl --user is-active -q llama-server || (systemctl --user start llama-server && for i in $(seq 1 150); do curl -sf ${baseUrl}/health >/dev/null 2>&1 && break; sleep 0.1; done)); pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'";
         }
         {
           event = "User";
           pattern = "CodeCompanionRequestFinished";
-          command = "silent !pkill -USR1 -f thinkpad-led-daemon 2>/dev/null || true";
+          command = "silent !sh -c 'rm -f /tmp/llama_generating; pkill -USR1 -f thinkpad-led-daemon 2>/dev/null || true; pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'";
         }
       ];
     };

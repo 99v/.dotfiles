@@ -4869,10 +4869,10 @@ bindswitch --reload --locked lid:off output eDP-1 power on
 
 ## `config/waybar/nix-snowflake.svg`
 ```svg
-<svg xmlns="http://w3.org" viewBox="0 0 24 24" fill="none" stroke="#7aa2f7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
-  <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5"/>
-  <circle cx="12" cy="12" r="2.2" fill="#1a1b26" stroke="#7dcfff" stroke-width="1.8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#7aa2f7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 1.5v21M1.5 12h21M4.6 4.6l14.8 14.8M19.4 4.6L4.6 19.4"/>
+  <path d="M9 4l3 3 3-3M9 20l3-3 3 3M4 9l3 3-3 3M20 9l-3 3 3 3"/>
+  <circle cx="12" cy="12" r="2.4" fill="#1a1b26" stroke="#7dcfff" stroke-width="2"/>
 </svg>
 
 ```
@@ -5005,43 +5005,54 @@ window#waybar #custom-language.ru:hover {
     background-color: rgba(247, 118, 142, 0.30);
 }
 
-@keyframes nix-pulse {
-    0%   { opacity: 1.0; }
-    50%  { opacity: 0.45; }
-    100% { opacity: 1.0; }
+@keyframes nix-gen {
+    0%   { opacity: 1.0; background-color: rgba(187, 154, 247, 0.35); box-shadow: 0 0 8px rgba(187, 154, 247, 0.65); }
+    50%  { opacity: 0.45; background-color: rgba(125, 207, 255, 0.12); box-shadow: 0 0 2px rgba(125, 207, 255, 0.20); }
+    100% { opacity: 1.0; background-color: rgba(187, 154, 247, 0.35); box-shadow: 0 0 8px rgba(187, 154, 247, 0.65); }
+}
+
+@keyframes nix-alert {
+    0%   { opacity: 1.0; background-color: rgba(247, 118, 142, 0.30); }
+    50%  { opacity: 0.50; background-color: rgba(247, 118, 142, 0.08); }
+    100% { opacity: 1.0; background-color: rgba(247, 118, 142, 0.30); }
 }
 
 window#waybar #custom-sys {
     color: transparent;
     font-size: 0px;
-    min-width: 22px;
+    min-width: 24px;
     min-height: 22px;
     padding: 0px;
-    margin: 0 2px 0 4px;
+    margin: 2px 2px 2px 4px;
+    border-radius: 4px;
     background-color: transparent;
     background-image: url("/home/user/.config/waybar/nix-snowflake.svg");
     background-repeat: no-repeat;
     background-position: center;
-    background-size: 18px 18px;
-    opacity: 0.55;
+    background-size: 21px 21px;
+    opacity: 0.65;
     transition: all 0.2s ease;
 }
 
 window#waybar #custom-sys.active {
     opacity: 1.0;
-    animation: nix-pulse 2.4s ease-in-out infinite;
+    background-color: rgba(125, 207, 255, 0.14);
+}
+
+window#waybar #custom-sys.generating {
+    opacity: 1.0;
+    animation: nix-gen 0.8s ease-in-out infinite;
 }
 
 window#waybar #custom-sys.critical {
     opacity: 1.0;
-    background-color: rgba(247, 118, 142, 0.22);
-    border-radius: 4px;
-    animation: nix-pulse 1.2s ease-in-out infinite;
+    animation: nix-alert 1.2s ease-in-out infinite;
 }
 
 window#waybar #custom-sys:hover {
     opacity: 1.0;
-    background-size: 20px 20px;
+    background-color: rgba(187, 154, 247, 0.18);
+    background-size: 22px 22px;
 }
 
 window#waybar #custom-rec.recording {
