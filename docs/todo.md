@@ -108,3 +108,6 @@
 - [x] **Фильтрация шума в `scripts/build-dump.sh`:** явно маркировать `docs/todo.md` как «только бэклог», чтобы LLM не путала планы с реализованным кодом.
 - [ ] **Валидатор опций `nixpkgs` (Anti-Hallucination):** проверка актуальности ключевых опций NixOS (`hardware.graphics`, `services.displayManager.ly`, `services.libinput`) против текущего `flake.lock`.
 - [ ] **Жёсткие `assert`-гарды в `docs/prompts/nix.md`:** требовать от модели проверять наличие целевого блока через `assert` в однострочниках `python3` перед перезаписью файлов и запрещать лишние рефакторинги вне задачи.
+
+## 10. Переход на тематические ветки от `main`
+- [ ] **Отвязать конфиг и доки от ветки `refactor` после слияния в `main`:** обновить ссылки на дампы в `docs/handoff.md` и `docs/handoff-config.md` (`refs/heads/main`) и заменить жёсткий `refactor` в лидер-меню (`nixos/modules/programs/shell/leader.nix`, клавиша `m`) на fast-forward мердж текущей ветки в `main`.

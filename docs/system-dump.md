@@ -97,7 +97,7 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* e792180 (HEAD -> refactor, origin/refactor) chore(docs,users): mark todo.md as backlog-only and remove duplicate line in users.nix
+* 1a718e5 (HEAD -> refactor, origin/refactor) chore(docs,users): mark todo.md as backlog-only and remove duplicate line in users.nix
 * 1e36d61 chore(docs): include full multi-branch commit history in system-dump.md
 * 591cbd9 fix(users): safely replace legacy sway directory symlink and update arch docs
 * 1793c3a fix(users): safely replace legacy sway directory symlink and update arch docs
@@ -1068,6 +1068,9 @@ Summarize the provided text, logs, or command output using clear technical bulle
 - [x] **Фильтрация шума в `scripts/build-dump.sh`:** явно маркировать `docs/todo.md` как «только бэклог», чтобы LLM не путала планы с реализованным кодом.
 - [ ] **Валидатор опций `nixpkgs` (Anti-Hallucination):** проверка актуальности ключевых опций NixOS (`hardware.graphics`, `services.displayManager.ly`, `services.libinput`) против текущего `flake.lock`.
 - [ ] **Жёсткие `assert`-гарды в `docs/prompts/nix.md`:** требовать от модели проверять наличие целевого блока через `assert` в однострочниках `python3` перед перезаписью файлов и запрещать лишние рефакторинги вне задачи.
+
+## 10. Переход на тематические ветки от `main`
+- [ ] **Отвязать конфиг и доки от ветки `refactor` после слияния в `main`:** обновить ссылки на дампы в `docs/handoff.md` и `docs/handoff-config.md` (`refs/heads/main`) и заменить жёсткий `refactor` в лидер-меню (`nixos/modules/programs/shell/leader.nix`, клавиша `m`) на fast-forward мердж текущей ветки в `main`.
 
 ```
 
