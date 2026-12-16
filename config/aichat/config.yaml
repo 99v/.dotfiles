@@ -3,7 +3,7 @@ temperature: 0.4
 save: true
 save_session: true
 highlight: true
-wrap: auto
+wrap: no
 keybindings: emacs
 prelude: /no_think Отвечай кратко, по делу и на русском языке, если не указано иное.
 

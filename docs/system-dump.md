@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 253cc0b (HEAD -> refactor) feat(ai): add model purpose cheat preview in ai-model picker
+* b07db84 (HEAD -> refactor) perf(ai): enable single-slot context, flash attention, and q8_0 KV cache
+* 253cc0b feat(ai): add model purpose cheat preview in ai-model picker
 * 67d598a refactor(users): symlink aichat config.yaml per-file to keep sessions out of repo
 * d96b2cf feat(ai): bump thin context to 8192 and default Qwen3 to /no_think
 * 05836bf feat(ai): switch models at runtime via llama-models.env and ai-model
