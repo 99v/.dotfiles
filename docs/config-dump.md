@@ -41,6 +41,7 @@ save_session: true
 highlight: true
 wrap: auto
 keybindings: emacs
+prelude: /no_think Отвечай кратко, по делу и на русском языке, если не указано иное.
 
 clients:
   - type: openai-compatible
@@ -49,7 +50,7 @@ clients:
     api_key: sk-local
     models:
       - name: default
-        max_input_tokens: 4096
+        max_input_tokens: 8192
 
 ```
 

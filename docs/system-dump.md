@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 02803c0 (HEAD -> refactor) feat(waybar): detect llama-server active slots for snowflake pulse
+* 05836bf (HEAD -> refactor) feat(ai): switch models at runtime via llama-models.env and ai-model
+* 02803c0 feat(waybar): detect llama-server active slots for snowflake pulse
 * cd46ef9 feat(ai): integrate aichat REPL/TUI with local llama-server
 * 9734778 chore(nix): trust wheel users and configure mirror substituters
 * a566b20 (origin/refactor) fix(sway): debounce waybar audio signal on volume key hold
@@ -1739,7 +1740,7 @@ fi
   mySystem.ai = {
     modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
     threads = 4;
-    contextSize = 4096;
+    contextSize = 8192;
   };
 
   mySystem.kanata.configFile = ./kanata.kbd;

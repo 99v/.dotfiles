@@ -65,7 +65,7 @@
   mySystem.ai = {
     modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
     threads = 4;
-    contextSize = 4096;
+    contextSize = 8192;
   };
 
   mySystem.kanata.configFile = ./kanata.kbd;
