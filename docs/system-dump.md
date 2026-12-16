@@ -98,7 +98,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 953681b (HEAD -> refactor) perf(thin): balance AC/BAT max CPU perf and power limits
+* 8cd1c1e (HEAD -> refactor) perf(thin): use balance_power EPP on AC for faster frequency drop
+* 953681b perf(thin): balance AC/BAT max CPU perf and power limits
 | * 9ea2b1e (refs/stash) WIP on refactor: b8b3950 feat(ai): drop LED blinking on token-generation
 |/| 
 | * 9a1d8ae index on refactor: b8b3950 feat(ai): drop LED blinking on token-generation
@@ -1701,8 +1702,8 @@ fi
     gpuOffset = -50;
     uncoreOffset = -80;
     analogioOffset = -50;
-    p1 = { limit = 15; window = 28; };
-    p2 = { limit = 25; window = 2.0; };
+    p1 = { limit = 20; window = 28; };
+    p2 = { limit = 28; window = 2.0; };
   };
 
   services.tlp.settings = {
@@ -1712,7 +1713,7 @@ fi
     CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
     CPU_BOOST_ON_AC = 1;
     CPU_BOOST_ON_BAT = 0;
-    CPU_MAX_PERF_ON_AC = 85;
+    CPU_MAX_PERF_ON_AC = 100;
     CPU_MAX_PERF_ON_BAT = 65;
     PLATFORM_PROFILE_ON_AC = "balanced";
     PLATFORM_PROFILE_ON_BAT = "low-power";
