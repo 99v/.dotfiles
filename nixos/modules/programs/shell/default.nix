@@ -64,7 +64,7 @@
       renamed = "»";
       deleted = "✘";
       untracked = "?";
-      stashed = "$";
+      stashed = "\\$";
     };
 
       nix_shell = {
