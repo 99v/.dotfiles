@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 05836bf (HEAD -> refactor) feat(ai): switch models at runtime via llama-models.env and ai-model
+* d96b2cf (HEAD -> refactor) feat(ai): bump thin context to 8192 and default Qwen3 to /no_think
+* 05836bf feat(ai): switch models at runtime via llama-models.env and ai-model
 * 02803c0 feat(waybar): detect llama-server active slots for snowflake pulse
 * cd46ef9 feat(ai): integrate aichat REPL/TUI with local llama-server
 * 9734778 chore(nix): trust wheel users and configure mirror substituters
@@ -2121,7 +2122,7 @@ fi
         [ -e "$f" ] && link_item "$f" "$CFG/sway/$(basename "$f")"
       done
 
-      for dir in waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0 aichat; do
+      for dir in waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
         [ -d "$DOTFILES/$dir" ] && link_item "$DOTFILES/$dir" "$CFG/$dir"
       done
 
@@ -2134,6 +2135,10 @@ fi
       for item in config.json custom_theme.json; do
         [ -e "$DOTFILES/clipse/$item" ] && link_item "$DOTFILES/clipse/$item" "$CFG/clipse/$item"
       done
+
+      [ -L "$CFG/aichat" ] && rm -f "$CFG/aichat"
+      mkdir -p "$CFG/aichat"
+      [ -f "$DOTFILES/aichat/config.yaml" ] && link_item "$DOTFILES/aichat/config.yaml" "$CFG/aichat/config.yaml"
 
       [ -f "$DOTFILES/mimeapps.list" ] && link_item "$DOTFILES/mimeapps.list" "$CFG/mimeapps.list"
 
