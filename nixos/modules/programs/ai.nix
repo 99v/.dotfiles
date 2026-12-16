@@ -41,7 +41,7 @@ in
       serviceConfig = {
         Environment = [ "LLAMA_MODEL=${cfg.modelPath}" ];
         EnvironmentFile = [ "-${envFile}" ];
-        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m \${LLAMA_MODEL} --host 127.0.0.1 --port ${toString cfg.port} -c ${toString cfg.contextSize} -t ${toString cfg.threads}";
+        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m \${LLAMA_MODEL} --host 127.0.0.1 --port ${toString cfg.port} -c ${toString cfg.contextSize} -t ${toString cfg.threads} -np 1 -fa on -ctk q8_0 -ctv q8_0";
         Restart = "on-failure";
         RestartSec = 5;
       };
