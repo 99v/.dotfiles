@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"math"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -986,6 +987,23 @@ func runSys() {
 	aiActive := exec.Command("systemctl", "--user", "is-active", "-q", "llama-server").Run() == nil
 	_, genErr := os.Stat("/tmp/llama_generating")
 	aiGen := aiActive && genErr == nil
+	if aiActive && !aiGen {
+		c := http.Client{Timeout: 100 * time.Millisecond}
+		if resp, err := c.Get("http://" + "127.0.0.1" + ":8080/slots"); err == nil {
+			var slots []struct {
+				IsProcessing bool `json:"is_processing"`
+			}
+			if json.NewDecoder(resp.Body).Decode(&slots) == nil {
+				for _, s := range slots {
+					if s.IsProcessing {
+						aiGen = true
+						break
+					}
+				}
+			}
+			resp.Body.Close()
+		}
+	}
 
 	uFile := "/tmp/waybar_sys_units.json"
 	var uCache struct {

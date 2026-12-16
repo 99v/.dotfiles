@@ -4828,7 +4828,7 @@ bindswitch --reload --locked lid:off output eDP-1 power on
     "custom/sys": {
         "exec": "waybar-widgets sys",
         "return-type": "json",
-        "interval": 5,
+        "interval": 1,
         "signal": 12,
         "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server; pkill -RTMIN+12 -x .waybar-wrapped'",
         "on-click-right": "kitty --app-id=floating_clip -e sh -c 'systemctl --failed; systemctl --user --failed; read -n 1'"

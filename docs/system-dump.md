@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 9734778 (HEAD -> refactor) chore(nix): trust wheel users and configure mirror substituters
+* cd46ef9 (HEAD -> refactor) feat(ai): integrate aichat REPL/TUI with local llama-server
+* 9734778 chore(nix): trust wheel users and configure mirror substituters
 * a566b20 (origin/refactor) fix(sway): debounce waybar audio signal on volume key hold
 * 4e1ad22 fix(starship): escape dollar sign in git_status.stashed
 * 8aaf09d refactor(thinkpad): split thinkfan curves per host (thin vs fat)
@@ -2326,6 +2327,7 @@ import (
 	"fmt"
 	"html"
 	"math"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -3307,6 +3309,23 @@ func runSys() {
 	aiActive := exec.Command("systemctl", "--user", "is-active", "-q", "llama-server").Run() == nil
 	_, genErr := os.Stat("/tmp/llama_generating")
 	aiGen := aiActive && genErr == nil
+	if aiActive && !aiGen {
+		c := http.Client{Timeout: 100 * time.Millisecond}
+		if resp, err := c.Get("http://" + "127.0.0.1" + ":8080/slots"); err == nil {
+			var slots []struct {
+				IsProcessing bool `json:"is_processing"`
+			}
+			if json.NewDecoder(resp.Body).Decode(&slots) == nil {
+				for _, s := range slots {
+					if s.IsProcessing {
+						aiGen = true
+						break
+					}
+				}
+			}
+			resp.Body.Close()
+		}
+	}
 
 	uFile := "/tmp/waybar_sys_units.json"
 	var uCache struct {
@@ -3441,7 +3460,7 @@ func main() {
   environment.systemPackages = [
     (pkgs.runCommand "waybar-widgets" { nativeBuildInputs = [ pkgs.go ]; } ''
       mkdir -p $out/bin
-      GOCACHE=/tmp go build -o $out/bin/waybar-widgets ${./scripts/waybar-widgets.go}
+      CGO_ENABLED=0 GOCACHE=/tmp go build -o $out/bin/waybar-widgets ${./scripts/waybar-widgets.go}
     '')
   ];
   security.polkit.enable = true;
@@ -3693,6 +3712,7 @@ func main() {
 let
   cfg = config.mySystem.ai;
   baseUrl = "http://localhost:${toString cfg.port}";
+  envFile = "/home/user/.config/llama-models.env";
 in
 {
   options.mySystem.ai = {
@@ -3728,7 +3748,9 @@ in
     systemd.user.services.llama-server = {
       description = "Local llama.cpp server";
       serviceConfig = {
-        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -c ${toString cfg.contextSize} -t ${toString cfg.threads}";
+        Environment = [ "LLAMA_MODEL=${cfg.modelPath}" ];
+        EnvironmentFile = [ "-${envFile}" ];
+        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m \${LLAMA_MODEL} --host 127.0.0.1 --port ${toString cfg.port} -c ${toString cfg.contextSize} -t ${toString cfg.threads}";
         Restart = "on-failure";
         RestartSec = 5;
       };
@@ -3846,6 +3868,36 @@ in
       }
       alias ai-on='systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
       alias ai-off='systemctl --user stop llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
+
+      ai-model() {
+        local models_dir="$HOME/.local/share/llama-models"
+        local env_file="${envFile}"
+        local picked=""
+
+        if [ -n "$1" ]; then
+          if [ -f "$1" ]; then
+            picked=$(realpath "$1")
+          elif [ -f "$models_dir/$1" ]; then
+            picked="$models_dir/$1"
+          else
+            picked=$(find "$models_dir" -maxdepth 1 -name "*$1*.gguf" 2>/dev/null | head -n 1)
+          fi
+        else
+          local cur="none"
+          [ -f "$env_file" ] && cur=$(basename "$(cut -d= -f2- "$env_file")")
+          picked=$(find "$models_dir" -maxdepth 1 -name "*.gguf" -printf "%f\n" 2>/dev/null | sort |
+            fzf --height=30% --reverse --prompt="Model (current: $cur) > ")
+          [ -n "$picked" ] && picked="$models_dir/$picked"
+        fi
+
+        [ -z "$picked" ] || [ ! -f "$picked" ] && echo "Model not found" >&2 && return 1
+        printf "LLAMA_MODEL=%s\n" "$picked" > "$env_file"
+        echo "Active model -> $(basename "$picked")"
+        if systemctl --user is-active -q llama-server; then
+          systemctl --user restart llama-server
+          pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
+        fi
+      }
 
       _ai_cmd_widget() {
         [ -z "$BUFFER" ] && return
