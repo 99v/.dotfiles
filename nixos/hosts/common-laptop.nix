@@ -83,13 +83,6 @@
       type = "tpacpi";
       query = "/proc/acpi/ibm/thermal";
     }];
-    levels = [
-      [ 0 0 58 ]
-      [ 1 50 66 ]
-      [ 3 58 74 ]
-      [ 5 66 82 ]
-      [ 7 74 32767 ]
-    ];
   };
 
   services.libinput = {

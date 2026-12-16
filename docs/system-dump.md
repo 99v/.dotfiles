@@ -98,7 +98,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 8cd1c1e (HEAD -> refactor) perf(thin): use balance_power EPP on AC for faster frequency drop
+* 1381fb0 (HEAD -> refactor) perf(thin): allow full boost under load while keeping balance_power EPP
+* 8cd1c1e perf(thin): use balance_power EPP on AC for faster frequency drop
 * 953681b perf(thin): balance AC/BAT max CPU perf and power limits
 | * 9ea2b1e (refs/stash) WIP on refactor: b8b3950 feat(ai): drop LED blinking on token-generation
 |/| 
@@ -1272,13 +1273,6 @@ raw.links
       type = "tpacpi";
       query = "/proc/acpi/ibm/thermal";
     }];
-    levels = [
-      [ 0 0 58 ]
-      [ 1 50 66 ]
-      [ 3 58 74 ]
-      [ 5 66 82 ]
-      [ 7 74 32767 ]
-    ];
   };
 
   services.libinput = {
@@ -1405,6 +1399,14 @@ raw.links
     PCIE_ASPM_ON_AC = "default";
     PCIE_ASPM_ON_BAT = "powersupersave";
   };
+
+  services.thinkfan.levels = [
+    [ 0 0 62 ]
+    [ 1 55 69 ]
+    [ 3 65 76 ]
+    [ 5 72 83 ]
+    [ 7 80 32767 ]
+  ];
 
   mySystem.ai = {
     modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
@@ -1720,6 +1722,14 @@ fi
     PCIE_ASPM_ON_AC = "default";
     PCIE_ASPM_ON_BAT = "powersupersave";
   };
+
+  services.thinkfan.levels = [
+    [ 0 0 65 ]
+    [ 1 58 73 ]
+    [ 2 69 79 ]
+    [ 4 75 86 ]
+    [ 7 83 32767 ]
+  ];
 
   mySystem.ai = {
     modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";

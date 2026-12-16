@@ -54,6 +54,14 @@
     PCIE_ASPM_ON_BAT = "powersupersave";
   };
 
+  services.thinkfan.levels = [
+    [ 0 0 65 ]
+    [ 1 58 73 ]
+    [ 2 69 79 ]
+    [ 4 75 86 ]
+    [ 7 83 32767 ]
+  ];
+
   mySystem.ai = {
     modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
     threads = 4;
