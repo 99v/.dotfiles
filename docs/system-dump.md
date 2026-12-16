@@ -98,7 +98,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 4e1ad22 (HEAD -> refactor, origin/refactor) fix(starship): escape dollar sign in git_status.stashed
+* a566b20 (HEAD -> refactor, origin/refactor) fix(sway): debounce waybar audio signal on volume key hold
+* 4e1ad22 fix(starship): escape dollar sign in git_status.stashed
 * 8aaf09d refactor(thinkpad): split thinkfan curves per host (thin vs fat)
 * 1381fb0 perf(thin): allow full boost under load while keeping balance_power EPP
 * 8cd1c1e perf(thin): use balance_power EPP on AC for faster frequency drop
@@ -2006,6 +2007,14 @@ fi
     cores = 4;
     max-jobs = 1;
     always-allow-substitutes = true;
+    warn-dirty = false;
+    trusted-users = [ "root" "@wheel" ];
+    substituters = [
+      "https://mirror.sjtu.edu.cn/nix-channels/store"
+      "https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store"
+      "https://mirrors.ustc.edu.cn/nix-channels/store"
+      "https://cache.nixos.org"
+    ];
     extra-sandbox-paths = [ config.programs.ccache.cacheDir ];
   };
 
