@@ -98,11 +98,12 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-*   9ea2b1e (refs/stash) WIP on refactor: b8b3950 feat(ai): drop LED blinking on token-generation
-|\  
+* 953681b (HEAD -> refactor) perf(thin): balance AC/BAT max CPU perf and power limits
+| * 9ea2b1e (refs/stash) WIP on refactor: b8b3950 feat(ai): drop LED blinking on token-generation
+|/| 
 | * 9a1d8ae index on refactor: b8b3950 feat(ai): drop LED blinking on token-generation
 |/  
-* b8b3950 (HEAD -> refactor, origin/refactor) feat(ai): drop LED blinking on token-generation
+* b8b3950 (origin/refactor) feat(ai): drop LED blinking on token-generation
 * a53e624 feat(waybar,ai): add SVG snowflake with token-generation pulse animation
 * eda88a5 style(waybar): replace snowflake glyph with vector SVG and pulse animation
 * 84ed8d5 fix(thinkpad): prevent pkill self-match and run led-resume after wake
@@ -1707,7 +1708,7 @@ fi
   services.tlp.settings = {
     CPU_SCALING_GOVERNOR_ON_AC = "powersave";
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
-    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_power";
     CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
     CPU_BOOST_ON_AC = 1;
     CPU_BOOST_ON_BAT = 0;
