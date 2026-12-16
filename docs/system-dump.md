@@ -98,11 +98,12 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 8aaf09d (HEAD -> refactor) refactor(thinkpad): split thinkfan curves per host (thin vs fat)
+* 4e1ad22 (HEAD -> refactor, origin/refactor) fix(starship): escape dollar sign in git_status.stashed
+* 8aaf09d refactor(thinkpad): split thinkfan curves per host (thin vs fat)
 * 1381fb0 perf(thin): allow full boost under load while keeping balance_power EPP
 * 8cd1c1e perf(thin): use balance_power EPP on AC for faster frequency drop
 * 953681b perf(thin): balance AC/BAT max CPU perf and power limits
-* b8b3950 (origin/refactor) feat(ai): drop LED blinking on token-generation
+* b8b3950 feat(ai): drop LED blinking on token-generation
 * a53e624 feat(waybar,ai): add SVG snowflake with token-generation pulse animation
 * eda88a5 style(waybar): replace snowflake glyph with vector SVG and pulse animation
 * 84ed8d5 fix(thinkpad): prevent pkill self-match and run led-resume after wake
