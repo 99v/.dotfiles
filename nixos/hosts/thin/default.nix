@@ -35,6 +35,8 @@
     gpuOffset = -50;
     uncoreOffset = -80;
     analogioOffset = -50;
+    p1 = { limit = 15; window = 28; };
+    p2 = { limit = 25; window = 2.0; };
   };
 
   services.tlp.settings = {
@@ -44,6 +46,8 @@
     CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
     CPU_BOOST_ON_AC = 1;
     CPU_BOOST_ON_BAT = 0;
+    CPU_MAX_PERF_ON_AC = 85;
+    CPU_MAX_PERF_ON_BAT = 65;
     PLATFORM_PROFILE_ON_AC = "balanced";
     PLATFORM_PROFILE_ON_BAT = "low-power";
     PCIE_ASPM_ON_AC = "default";

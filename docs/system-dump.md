@@ -98,7 +98,11 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 5bbc3ac (HEAD -> refactor, origin/refactor) feat(ai): drop LED blinking on token-generation
+*   9ea2b1e (refs/stash) WIP on refactor: b8b3950 feat(ai): drop LED blinking on token-generation
+|\  
+| * 9a1d8ae index on refactor: b8b3950 feat(ai): drop LED blinking on token-generation
+|/  
+* b8b3950 (HEAD -> refactor, origin/refactor) feat(ai): drop LED blinking on token-generation
 * a53e624 feat(waybar,ai): add SVG snowflake with token-generation pulse animation
 * eda88a5 style(waybar): replace snowflake glyph with vector SVG and pulse animation
 * 84ed8d5 fix(thinkpad): prevent pkill self-match and run led-resume after wake
@@ -1696,6 +1700,8 @@ fi
     gpuOffset = -50;
     uncoreOffset = -80;
     analogioOffset = -50;
+    p1 = { limit = 15; window = 28; };
+    p2 = { limit = 25; window = 2.0; };
   };
 
   services.tlp.settings = {
@@ -1705,6 +1711,8 @@ fi
     CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
     CPU_BOOST_ON_AC = 1;
     CPU_BOOST_ON_BAT = 0;
+    CPU_MAX_PERF_ON_AC = 85;
+    CPU_MAX_PERF_ON_BAT = 65;
     PLATFORM_PROFILE_ON_AC = "balanced";
     PLATFORM_PROFILE_ON_BAT = "low-power";
     PCIE_ASPM_ON_AC = "default";
