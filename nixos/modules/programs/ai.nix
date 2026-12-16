@@ -3,6 +3,7 @@
 let
   cfg = config.mySystem.ai;
   baseUrl = "http://localhost:${toString cfg.port}";
+  envFile = "/home/user/.config/llama-models.env";
 in
 {
   options.mySystem.ai = {
@@ -38,7 +39,9 @@ in
     systemd.user.services.llama-server = {
       description = "Local llama.cpp server";
       serviceConfig = {
-        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m ${cfg.modelPath} --host 127.0.0.1 --port ${toString cfg.port} -c ${toString cfg.contextSize} -t ${toString cfg.threads}";
+        Environment = [ "LLAMA_MODEL=${cfg.modelPath}" ];
+        EnvironmentFile = [ "-${envFile}" ];
+        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m \${LLAMA_MODEL} --host 127.0.0.1 --port ${toString cfg.port} -c ${toString cfg.contextSize} -t ${toString cfg.threads}";
         Restart = "on-failure";
         RestartSec = 5;
       };
@@ -156,6 +159,36 @@ in
       }
       alias ai-on='systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
       alias ai-off='systemctl --user stop llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
+
+      ai-model() {
+        local models_dir="$HOME/.local/share/llama-models"
+        local env_file="${envFile}"
+        local picked=""
+
+        if [ -n "$1" ]; then
+          if [ -f "$1" ]; then
+            picked=$(realpath "$1")
+          elif [ -f "$models_dir/$1" ]; then
+            picked="$models_dir/$1"
+          else
+            picked=$(find "$models_dir" -maxdepth 1 -name "*$1*.gguf" 2>/dev/null | head -n 1)
+          fi
+        else
+          local cur="none"
+          [ -f "$env_file" ] && cur=$(basename "$(cut -d= -f2- "$env_file")")
+          picked=$(find "$models_dir" -maxdepth 1 -name "*.gguf" -printf "%f\n" 2>/dev/null | sort |
+            fzf --height=30% --reverse --prompt="Model (current: $cur) > ")
+          [ -n "$picked" ] && picked="$models_dir/$picked"
+        fi
+
+        [ -z "$picked" ] || [ ! -f "$picked" ] && echo "Model not found" >&2 && return 1
+        printf "LLAMA_MODEL=%s\n" "$picked" > "$env_file"
+        echo "Active model -> $(basename "$picked")"
+        if systemctl --user is-active -q llama-server; then
+          systemctl --user restart llama-server
+          pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true
+        fi
+      }
 
       _ai_cmd_widget() {
         [ -z "$BUFFER" ] && return

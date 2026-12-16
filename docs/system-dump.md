@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* cd46ef9 (HEAD -> refactor) feat(ai): integrate aichat REPL/TUI with local llama-server
+* 02803c0 (HEAD -> refactor) feat(waybar): detect llama-server active slots for snowflake pulse
+* cd46ef9 feat(ai): integrate aichat REPL/TUI with local llama-server
 * 9734778 chore(nix): trust wheel users and configure mirror substituters
 * a566b20 (origin/refactor) fix(sway): debounce waybar audio signal on volume key hold
 * 4e1ad22 fix(starship): escape dollar sign in git_status.stashed
@@ -1144,6 +1145,8 @@ Summarize the provided text, logs, or command output using clear technical bulle
 ```gitignore
 raw.links
 /result
+
+config/aichat/messages.md
 
 ```
 
