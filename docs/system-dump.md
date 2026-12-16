@@ -13,6 +13,7 @@ cheats/nixos.cheat
 cheats/ssh-crypto.cheat
 cheats/system.cheat
 cheats/virt.cheat
+config/aichat/config.yaml
 config/btop/btop.conf
 config/clipse/config.json
 config/clipse/custom_theme.json
@@ -98,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* a566b20 (HEAD -> refactor, origin/refactor) fix(sway): debounce waybar audio signal on volume key hold
+* 9734778 (HEAD -> refactor) chore(nix): trust wheel users and configure mirror substituters
+* a566b20 (origin/refactor) fix(sway): debounce waybar audio signal on volume key hold
 * 4e1ad22 fix(starship): escape dollar sign in git_status.stashed
 * 8aaf09d refactor(thinkpad): split thinkfan curves per host (thin vs fat)
 * 1381fb0 perf(thin): allow full boost under load while keeping balance_power EPP
@@ -2114,7 +2116,7 @@ fi
         [ -e "$f" ] && link_item "$f" "$CFG/sway/$(basename "$f")"
       done
 
-      for dir in waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
+      for dir in waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0 aichat; do
         [ -d "$DOTFILES/$dir" ] && link_item "$DOTFILES/$dir" "$CFG/$dir"
       done
 
@@ -3720,6 +3722,7 @@ in
     environment.systemPackages = with pkgs; [
       llama-cpp
       jq
+      aichat
     ];
 
     systemd.user.services.llama-server = {
@@ -3837,6 +3840,10 @@ in
       alias aig='ai -g'
       alias aic='ai -c'
       alias aip='ai -p'
+      chat() {
+        _ai_ensure_running
+        command aichat "$@"
+      }
       alias ai-on='systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
       alias ai-off='systemctl --user stop llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
 
@@ -5177,6 +5184,8 @@ in
 │   └── system.cheat
 │   └── virt.cheat
 ├── config/
+│   ├── aichat/
+│   │   └── config.yaml
 │   ├── btop/
 │   │   └── btop.conf
 │   ├── clipse/

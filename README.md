@@ -28,6 +28,8 @@
 │   └── system.cheat
 │   └── virt.cheat
 ├── config/
+│   ├── aichat/
+│   │   └── config.yaml
 │   ├── btop/
 │   │   └── btop.conf
 │   ├── clipse/

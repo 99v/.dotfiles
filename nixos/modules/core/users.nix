@@ -76,7 +76,7 @@
         [ -e "$f" ] && link_item "$f" "$CFG/sway/$(basename "$f")"
       done
 
-      for dir in waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
+      for dir in waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0 aichat; do
         [ -d "$DOTFILES/$dir" ] && link_item "$DOTFILES/$dir" "$CFG/$dir"
       done
 

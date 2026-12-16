@@ -4,6 +4,7 @@
 
 ## Config Tree
 ```text
+config/aichat/config.yaml
 config/btop/btop.conf
 config/clipse/config.json
 config/clipse/custom_theme.json
@@ -29,6 +30,27 @@ config/waybar/style.css
 config/yazi/keymap.toml
 config/yazi/theme.toml
 config/yazi/yazi.toml
+```
+
+## `config/aichat/config.yaml`
+```yaml
+model: local:default
+temperature: 0.4
+save: true
+save_session: true
+highlight: true
+wrap: auto
+keybindings: emacs
+
+clients:
+  - type: openai-compatible
+    name: local
+    api_base: http://127.0.0.1:8080/v1
+    api_key: sk-local
+    models:
+      - name: default
+        max_input_tokens: 4096
+
 ```
 
 ## `config/btop/btop.conf`

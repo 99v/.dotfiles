@@ -32,6 +32,7 @@ in
     environment.systemPackages = with pkgs; [
       llama-cpp
       jq
+      aichat
     ];
 
     systemd.user.services.llama-server = {
@@ -149,6 +150,10 @@ in
       alias aig='ai -g'
       alias aic='ai -c'
       alias aip='ai -p'
+      chat() {
+        _ai_ensure_running
+        command aichat "$@"
+      }
       alias ai-on='systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
       alias ai-off='systemctl --user stop llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
 
