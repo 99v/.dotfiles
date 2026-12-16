@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* d96b2cf (HEAD -> refactor) feat(ai): bump thin context to 8192 and default Qwen3 to /no_think
+* 67d598a (HEAD -> refactor) refactor(users): symlink aichat config.yaml per-file to keep sessions out of repo
+* d96b2cf feat(ai): bump thin context to 8192 and default Qwen3 to /no_think
 * 05836bf feat(ai): switch models at runtime via llama-models.env and ai-model
 * 02803c0 feat(waybar): detect llama-server active slots for snowflake pulse
 * cd46ef9 feat(ai): integrate aichat REPL/TUI with local llama-server
@@ -3895,7 +3896,17 @@ in
           local cur="none"
           [ -f "$env_file" ] && cur=$(basename "$(cut -d= -f2- "$env_file")")
           picked=$(find "$models_dir" -maxdepth 1 -name "*.gguf" -printf "%f\n" 2>/dev/null | sort |
-            fzf --height=30% --reverse --prompt="Model (current: $cur) > ")
+            fzf --height=35% --reverse --prompt="Model (current: $cur) > " \
+              --preview-window="down:3:wrap" \
+              --preview 'case "{}" in
+                *gemma-3-4b*)        echo "Gemma 3 4B (~2.5G) — живой слог, письма, объяснения, общие темы" ;;
+                *Phi-4-mini*)        echo "Phi-4 Mini (~2.5G) — строгие краткие ответы без воды, логика" ;;
+                *coder-3b*)          echo "Qwen2.5 Coder 3B (~1.9G) — мгновенный отклик, лёгкие CLI-задачи" ;;
+                *coder-7b*)          echo "Qwen2.5 Coder 7B (~4.7G) — NixOS, Bash, Go, Python, код-ревью (ain/aic)" ;;
+                *Qwen3-4B*)          echo "Qwen3 4B (~2.6G) — быстрая универсальная модель, экономит RAM" ;;
+                *Qwen3-8B*)          echo "Qwen3 8B (~5.0G) — глубокая логика и сложные темы (есть /think)" ;;
+                *)                   ls -lh "$HOME/.local/share/llama-models/{}" | awk "{print \$5, \$9}" ;;
+              esac')
           [ -n "$picked" ] && picked="$models_dir/$picked"
         fi
 

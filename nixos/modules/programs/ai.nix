@@ -177,7 +177,17 @@ in
           local cur="none"
           [ -f "$env_file" ] && cur=$(basename "$(cut -d= -f2- "$env_file")")
           picked=$(find "$models_dir" -maxdepth 1 -name "*.gguf" -printf "%f\n" 2>/dev/null | sort |
-            fzf --height=30% --reverse --prompt="Model (current: $cur) > ")
+            fzf --height=35% --reverse --prompt="Model (current: $cur) > " \
+              --preview-window="down:3:wrap" \
+              --preview 'case "{}" in
+                *gemma-3-4b*)        echo "Gemma 3 4B (~2.5G) — живой слог, письма, объяснения, общие темы" ;;
+                *Phi-4-mini*)        echo "Phi-4 Mini (~2.5G) — строгие краткие ответы без воды, логика" ;;
+                *coder-3b*)          echo "Qwen2.5 Coder 3B (~1.9G) — мгновенный отклик, лёгкие CLI-задачи" ;;
+                *coder-7b*)          echo "Qwen2.5 Coder 7B (~4.7G) — NixOS, Bash, Go, Python, код-ревью (ain/aic)" ;;
+                *Qwen3-4B*)          echo "Qwen3 4B (~2.6G) — быстрая универсальная модель, экономит RAM" ;;
+                *Qwen3-8B*)          echo "Qwen3 8B (~5.0G) — глубокая логика и сложные темы (есть /think)" ;;
+                *)                   ls -lh "$HOME/.local/share/llama-models/{}" | awk "{print \$5, \$9}" ;;
+              esac')
           [ -n "$picked" ] && picked="$models_dir/$picked"
         fi
 
