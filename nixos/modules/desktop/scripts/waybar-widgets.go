@@ -1149,6 +1149,30 @@ func main() {
 		runMem()
 	case "bat":
 		runBat()
+	case "bat-watch":
+		runBat()
+		go func() {
+			for range time.Tick(15 * time.Second) {
+				runBat()
+			}
+		}()
+		cmd := exec.Command("udevadm", "monitor", "--kernel", "--subsystem-match=power_supply")
+		if stdout, err := cmd.StdoutPipe(); err == nil && cmd.Start() == nil {
+			buf := make([]byte, 4096)
+			var timer *time.Timer
+			for {
+				n, err := stdout.Read(buf)
+				if n > 0 {
+					if timer != nil {
+						timer.Stop()
+					}
+					timer = time.AfterFunc(200*time.Millisecond, runBat)
+				}
+				if err != nil {
+					break
+				}
+			}
+		}
 	case "net":
 		runNet()
 	case "net-watch":

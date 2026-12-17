@@ -90,9 +90,8 @@
         "on-click": "kitty --app-id=\"btop_full\" -e sudo -E btop"
     },
     "custom/battery": {
-        "exec": "waybar-widgets bat",
+        "exec": "waybar-widgets bat-watch",
         "return-type": "json",
-        "interval": 10,
         "on-click": "kitty --app-id=floating_clip -e watts"
     },
     "custom/audio": {

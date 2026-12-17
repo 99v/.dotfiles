@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* dd6bd53 (HEAD -> refactor, origin/refactor) fix(starship): increase scan_timeout to 30ms to prevent home dir warnings
+* 35af792 (HEAD -> refactor, origin/refactor) perf(waybar): switch network module to event-driven ip monitor
+* dd6bd53 fix(starship): increase scan_timeout to 30ms to prevent home dir warnings
 * 652d261 fix(sway): increase waybar audio debounce window and reorder lock release
 * f42e874 fix(sway): ignore key repeat on audio and mic mute toggles
 * f3442a0 fix(waybar): restore reliable signal-driven custom/audio module
@@ -3666,6 +3667,30 @@ func main() {
 		runMem()
 	case "bat":
 		runBat()
+	case "bat-watch":
+		runBat()
+		go func() {
+			for range time.Tick(15 * time.Second) {
+				runBat()
+			}
+		}()
+		cmd := exec.Command("udevadm", "monitor", "--kernel", "--subsystem-match=power_supply")
+		if stdout, err := cmd.StdoutPipe(); err == nil && cmd.Start() == nil {
+			buf := make([]byte, 4096)
+			var timer *time.Timer
+			for {
+				n, err := stdout.Read(buf)
+				if n > 0 {
+					if timer != nil {
+						timer.Stop()
+					}
+					timer = time.AfterFunc(200*time.Millisecond, runBat)
+				}
+				if err != nil {
+					break
+				}
+			}
+		}
 	case "net":
 		runNet()
 	case "net-watch":
