@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 25b33a4 (HEAD -> refactor) fix(waybar): restore nix-snowflake.svg file URL and explicit format in custom-sys
+* 622ded9 (HEAD -> refactor) revert(waybar): restore original custom/sys polling and clean up sys-watch
+* 25b33a4 fix(waybar): restore nix-snowflake.svg file URL and explicit format in custom-sys
 * 0db4300 fix(waybar): assemble SVG namespace dynamically in style.css
 * 3d73552 fix(waybar): embed snowflake SVG as data URI in style.css
 * 10f1a00 perf(desktop,thinkpad): replace python LED daemon with Go, fix snowflake SVG path, and stream sys status
