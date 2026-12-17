@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* f42e874 (HEAD -> refactor) fix(sway): ignore key repeat on audio and mic mute toggles
+* 652d261 (HEAD -> refactor, origin/refactor) fix(sway): increase waybar audio debounce window and reorder lock release
+* f42e874 fix(sway): ignore key repeat on audio and mic mute toggles
 * f3442a0 fix(waybar): restore reliable signal-driven custom/audio module
 * 622ded9 revert(waybar): restore original custom/sys polling and clean up sys-watch
 * 25b33a4 fix(waybar): restore nix-snowflake.svg file URL and explicit format in custom-sys
@@ -117,7 +118,7 @@ scripts/sync-docs.py
 * ab3ad3d docs(todo): remove duplicate sys-panel block and fix section numbering
 * 0ac536f docs(todo): merge TODO.md into todo.md and remove duplicate file
 * 400985c docs(todo): add AI context tooling and NixOS introspection ideas
-* 3e37079 (origin/refactor) docs(todo): add fat Radeon 780M Vulkan/ROCm and Qwen3-30B-A3B checklist
+* 3e37079 docs(todo): add fat Radeon 780M Vulkan/ROCm and Qwen3-30B-A3B checklist
 * ec5219a fix(aichat): disable soft-wrap to prevent cyrillic line duplication during streaming
 * b07db84 perf(ai): enable single-slot context, flash attention, and q8_0 KV cache
 * 253cc0b feat(ai): add model purpose cheat preview in ai-model picker
@@ -4843,7 +4844,7 @@ in
     settings = {
       format = " \${env_var.STARSHIP_ERR_CODE}\${env_var.STARSHIP_WARN_CODE}\${env_var.STARSHIP_INT_CODE}\${env_var.STARSHIP_TIME}\${env_var.STARSHIP_FAST_ERR}\${env_var.STARSHIP_FAST_WARN}\${env_var.STARSHIP_FAST_INT}$line_break $username$hostname$directory$git_branch$git_status$nix_shell$direnv$container$python$golang$rust$terraform$kubernetes$jobs$line_break\${env_var.SHLVL_PREFIX}$character";
       add_newline = false;
-      scan_timeout = 10;
+      scan_timeout = 30;
 
       directory = {
       style = "bold cyan";
