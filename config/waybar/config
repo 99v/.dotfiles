@@ -117,6 +117,7 @@
         "on-click": "kitty --app-id=floating_clip -e ncdu /"
     },
     "custom/sys": {
+        "format": "{}",
         "exec": "waybar-widgets sys-watch",
         "return-type": "json",
         "signal": 12,
