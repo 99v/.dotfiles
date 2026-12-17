@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 3d615c5 (HEAD -> refactor) fix(sway): toggle border strictly between none and pixel 2 via swaymsg
+* 2435edd (HEAD -> refactor) refactor(nixos): parameterize mySystem.user and allow AMD RAPL in sudo
+* 3d615c5 fix(sway): toggle border strictly between none and pixel 2 via swaymsg
 * 0de3394 fix(sway): remove invalid trailing pkill args from window binds
 * 30c4631 fix(sway,waybar): toggle waybar visibility via SIGUSR1 on Mod+z
 * 50ff563 fix(fat): point mySystem.kanata.configFile to host-specific kanata.kbd
