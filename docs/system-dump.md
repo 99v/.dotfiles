@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* f3442a0 (HEAD -> refactor) fix(waybar): restore reliable signal-driven custom/audio module
+* f42e874 (HEAD -> refactor) fix(sway): ignore key repeat on audio and mic mute toggles
+* f3442a0 fix(waybar): restore reliable signal-driven custom/audio module
 * 622ded9 revert(waybar): restore original custom/sys polling and clean up sys-watch
 * 25b33a4 fix(waybar): restore nix-snowflake.svg file URL and explicit format in custom-sys
 * 0db4300 fix(waybar): assemble SVG namespace dynamically in style.css

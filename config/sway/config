@@ -172,8 +172,8 @@ bindsym --to-code $mod+Shift+0 move container to workspace number 10
 
 # Hardware Keys (Audio, Brightness, Display)
 bindsym --locked --no-repeat XF86AudioMute exec sh -c 'wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -q MUTED && echo 1 || echo 0) > /sys/class/leds/platform::mute/brightness 2>/dev/null; pkill -RTMIN+10 -x .waybar-wrapped'
-bindsym --locked XF86AudioLowerVolume exec sh -c 'wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; ( [ ! -f /tmp/wb_vol_lock ] && touch /tmp/wb_vol_lock && sleep 0.08 && rm -f /tmp/wb_vol_lock && pkill -RTMIN+10 -x .waybar-wrapped ) &'
-bindsym --locked XF86AudioRaiseVolume exec sh -c 'wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+; ( [ ! -f /tmp/wb_vol_lock ] && touch /tmp/wb_vol_lock && sleep 0.08 && rm -f /tmp/wb_vol_lock && pkill -RTMIN+10 -x .waybar-wrapped ) &'
+bindsym --locked XF86AudioLowerVolume exec sh -c 'wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; [ -f /tmp/wb_vol_lock ] || ( touch /tmp/wb_vol_lock; sleep 0.15; pkill -RTMIN+10 -x .waybar-wrapped; rm -f /tmp/wb_vol_lock ) &'
+bindsym --locked XF86AudioRaiseVolume exec sh -c 'wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+; [ -f /tmp/wb_vol_lock ] || ( touch /tmp/wb_vol_lock; sleep 0.15; pkill -RTMIN+10 -x .waybar-wrapped; rm -f /tmp/wb_vol_lock ) &'
 bindsym --locked --no-repeat XF86AudioMicMute exec sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo 1 || echo 0) > /sys/class/leds/platform::micmute/brightness 2>/dev/null; pkill -RTMIN+10 -x .waybar-wrapped'
 
 bindsym --locked --to-code XF86MonBrightnessDown exec brightnessctl set 5%-
