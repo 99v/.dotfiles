@@ -4811,9 +4811,8 @@ bindswitch --reload --locked lid:off output eDP-1 power on
         "signal": 10
     },
     "custom/network": {
-        "exec": "waybar-widgets net",
-        "return-type": "json",
-        "interval": 10
+        "exec": "waybar-widgets net-watch",
+        "return-type": "json"
     },
     "custom/disk": {
         "exec": "waybar-widgets disk",

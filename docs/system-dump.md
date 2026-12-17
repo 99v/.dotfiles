@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 652d261 (HEAD -> refactor, origin/refactor) fix(sway): increase waybar audio debounce window and reorder lock release
+* dd6bd53 (HEAD -> refactor, origin/refactor) fix(starship): increase scan_timeout to 30ms to prevent home dir warnings
+* 652d261 fix(sway): increase waybar audio debounce window and reorder lock release
 * f42e874 fix(sway): ignore key repeat on audio and mic mute toggles
 * f3442a0 fix(waybar): restore reliable signal-driven custom/audio module
 * 622ded9 revert(waybar): restore original custom/sys polling and clean up sys-watch
@@ -3667,6 +3668,25 @@ func main() {
 		runBat()
 	case "net":
 		runNet()
+	case "net-watch":
+		runNet()
+		cmd := exec.Command("ip", "monitor", "link", "address", "route")
+		if stdout, err := cmd.StdoutPipe(); err == nil && cmd.Start() == nil {
+			buf := make([]byte, 4096)
+			var timer *time.Timer
+			for {
+				n, err := stdout.Read(buf)
+				if n > 0 {
+					if timer != nil {
+						timer.Stop()
+					}
+					timer = time.AfterFunc(300*time.Millisecond, runNet)
+				}
+				if err != nil {
+					break
+				}
+			}
+		}
 	case "audio":
 		runAudio()
 	case "disk":
