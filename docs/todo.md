@@ -63,10 +63,10 @@
   - Добавить лимит громкости `-l 1.5` на скролл `custom/audio` в `config/waybar/config`.
 - [ ] **Сверить `docs/tools.md` с актуальными биндами:** актуализировать описание хоткеев `sway`, `niri`, `imv` и `yazi`.
 
-## Обучение и практика
+## 9. Обучение и практика
 - [ ] **Сетевой трек:** программа и прогресс вынесены в [`docs/learn-net.md`](learn-net.md).
 
-## 6. Усиление AI-контекста и документации репозитория
+## 10. Усиление AI-контекста и документации репозитория
 - [ ] **Единый стандарт `AGENTS.md`:** перенести/синхронизировать `docs/context.md` в корневой `AGENTS.md` (плюс симлинк `CLAUDE.md -> AGENTS.md`) для автоматического подхвата CLI-агентами (`opencode`, `aider`, `CodeCompanion`).
 - [ ] **Расширить правила в `AGENTS.md`:**
   - Карта двух хостов (`thin` = X390 Intel, `fat` = P14s Gen 5 AMD) и правило выноса общих настроек в `nixos/hosts/common-laptop.nix`.
@@ -75,7 +75,7 @@
 - [ ] **Паспорт железа `docs/hardware-map.md`:** зафиксировать пути устройств `thin` и `fat` (`kanata` `/dev/input/by-path/*`, `/sys/class/powercap/*`, имена TrackPoint и матриц экрана).
 - [ ] **Промпт `docs/prompts/refactor-nix.md`:** шаблон для `ain`/`aic` с проверкой отсутствия дублирования между `thin` и `fat` и соблюдения правила No Home Manager.
 
-## 7. Архитектурные практики NixOS (No Home Manager)
+## 11. Архитектурные практики NixOS (No Home Manager)
 - [ ] **Единый пульт управления `nixos/settings.nix` (Nix as a variable injector):**
   - Вынести числовые параметры и пороги (таймауты `swayidle`/`swaylock`, пороги зарядки TLP, параметры `llama-server` для `thin` и `fat`) в `nixos/settings.nix` и прокинуть через `specialArgs`.
   - Генерировать `/etc/sway/vars.conf` (и переменные для Waybar) и подключать через `include /etc/sway/vars.conf` в `config/sway/config`.
@@ -92,20 +92,15 @@
   - **Изолированные микро-утилиты (`pkgs.writers`):** перевести кастомные скрипты на `writePython3Bin` / `writeDashBin` с автоматической проверкой синтаксиса при сборке и изолированными зависимостями.
   - **Cgroups-песочницы для прожорливого софта (`systemd-run --user --scope`):** запускать тяжёлые сборки, браузеры или LLM с жёсткими лимитами `MemoryMax` и `CPUWeight` для защиты Wayland-сессии от фризов.
   - **Авто-отчёт об изменениях после `nrs` (`nvd`):** выводить компактный дифф обновлённых пакетов в уведомление `notify-send` или в тело коммита после `flake update`.
-- [ ] **Декларативный TUI-пульт управления (`sys-panel` на Go + Bubble Tea по `Mod+i`):**
-  - **Zero-overhead архитектура:** интерактивный TUI в плавающем окне `foot` (0% CPU и 0 МБ RAM в простое) с Vim-навигацией (`hjkl`, стрелки, `Space`, `q`/`Esc`).
-  - **Виджеты управления:** чекбоксы (`Turbo Boost`, `Max Fan`, `llama-server`, `gns3`/`libvirtd`, матрица `eDP-1`), радио-переключатели (`Platform Profile`, пороги АКБ `72–82%` ↔ `95–100%`) и слайдеры (`Brightness`, `Volume`, `CPU Max Perf %`).
-  - **Пресеты и телеметрия:** быстрые сценарии в 1 нажатие (`[1] Silent`, `[2] Work`, `[3] Build`), кнопка `R` для сброса в дефолт TLP и живая строка в шапке с текущими ваттами (RAPL/BAT), температурой CPU, частотой и RPM кулера.
-  - **Единый источник правды (`nixos/settings.nix`):** генерация `/etc/sys-panel.json` с учётом различий железа (`thin` Intel vs `fat` AMD), палитры Tokyo Night, автогенерация `security.sudo.extraRules` (`NOPASSWD`) и отправка сигналов `RTMIN` в Waybar после изменений.
 - [ ] **На вырост (`agenix` / `sops-nix`):** шифрование секретов (VPN-конфиги, токены) прямо в репозитории с расшифровкой ключом хоста.
 
-## 8. Тюнинг раскладки Kanata (`nixos/modules/programs/kanata/kanata.kbd`)
+## 12. Тюнинг раскладки Kanata (`nixos/modules/programs/kanata/kanata.kbd`)
 - [ ] **Проверить устройство ввода на `fat` (P14s Gen 5 AMD):** убедиться, что `/dev/input/by-path/platform-i8042-serio-0-event-kbd` совпадает с встроенной клавиатурой (при необходимости вынести путь `linux-dev` в опцию хоста `thin` / `fat`).
 - [ ] **Добавить `caps-word`:** аккорд `(lsft rsft)` -> `(caps-word 2000)` для быстрого набора констант в `UPPER_SNAKE_CASE` без зажатия Shift.
 - [ ] **Защита `Space -> Super` при быстрой печати:** протестировать `require-prior-idle` / `tap-hold-release-timeout`, чтобы исключить случайные срабатывания `lmet` при быстром наборе текста.
 - [ ] **Скролл в навигационном слое `extra`:** добавить `mwheel-up` / `mwheel-down` для прокрутки без переноса руки на TrackPoint, а также проверить бинд физической клавиши `prtsc` между `ralt` и `rctl` на ThinkPad.
 
-## 9. Оптимизация AI-контекста и точности генерации (на рассмотрение)
+## 13. Оптимизация AI-контекста и точности генерации (на рассмотрение)
 - [ ] **Авто-экстракт хоткеев в `sync-docs.py`:** парсить актуальные `bindsym` / `binds` из `config/sway/config` и `config/niri/config.kdl` в компактную сводку для `AGENTS.md`, чтобы проверять конфликты клавиш без чтения полных конфигов.
 - [ ] **Скрипт точечного контекста (`ctx-slice`):** утилита для быстрой сборки в буфер обмена только `AGENTS.md` + 2–3 нужных модулей (вместо полного дампа) для снижения шума.
 - [ ] **Замкнутый цикл исправления ошибок (`aif` в `ai.nix`):** автоматический захват `stderr` при неудачном `nh os build` + `git diff` и отправка в `ain` с точным трейсом Lix/Nix.
@@ -113,5 +108,5 @@
 - [ ] **Валидатор опций `nixpkgs` (Anti-Hallucination):** проверка актуальности ключевых опций NixOS (`hardware.graphics`, `services.displayManager.ly`, `services.libinput`) против текущего `flake.lock`.
 - [ ] **Жёсткие `assert`-гарды в `docs/prompts/nix.md`:** требовать от модели проверять наличие целевого блока через `assert` в однострочниках `python3` перед перезаписью файлов и запрещать лишние рефакторинги вне задачи.
 
-## 10. Переход на тематические ветки от `main`
+## 14. Переход на тематические ветки от `main`
 - [ ] **Отвязать конфиг и доки от ветки `refactor` после слияния в `main`:** обновить ссылки на дампы в `docs/handoff.md` и `docs/handoff-config.md` (`refs/heads/main`) и заменить жёсткий `refactor` в лидер-меню (`nixos/modules/programs/shell/leader.nix`, клавиша `m`) на fast-forward мердж текущей ветки в `main`.
