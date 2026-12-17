@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 0de3394 (HEAD -> refactor) fix(sway): remove invalid trailing pkill args from window binds
+* 3d615c5 (HEAD -> refactor) fix(sway): toggle border strictly between none and pixel 2 via swaymsg
+* 0de3394 fix(sway): remove invalid trailing pkill args from window binds
 * 30c4631 fix(sway,waybar): toggle waybar visibility via SIGUSR1 on Mod+z
 * 50ff563 fix(fat): point mySystem.kanata.configFile to host-specific kanata.kbd
 * ab3ad3d docs(todo): remove duplicate sys-panel block and fix section numbering
@@ -871,6 +872,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - `mySystem.ai` (`nixos/modules/programs/ai.nix`)
 - `mySystem.kanata` (`nixos/modules/programs/kanata/default.nix`)
 - `mySystem.netLab.enable` (`nixos/modules/programs/net-lab.nix`)
+- `mySystem.user` (`nixos/modules/core/users.nix`)
 - `mySystem.virtualization.enable` (`nixos/modules/programs/virtualization.nix`)
 <!-- /AUTO:OPTIONS -->
 
@@ -1373,7 +1375,7 @@ config/aichat/messages.md
 
 ## `nixos/hosts/fat/default.nix`
 ```nix
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   imports = [
@@ -1426,7 +1428,7 @@ config/aichat/messages.md
   ];
 
   mySystem.ai = {
-    modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
+    modelPath = "${config.users.users.${config.mySystem.user}.home}/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
     threads = 8;
     contextSize = 16384;
   };
@@ -1686,7 +1688,7 @@ fi
 
 ## `nixos/hosts/thin/default.nix`
 ```nix
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   imports = [
@@ -1751,7 +1753,7 @@ fi
   ];
 
   mySystem.ai = {
-    modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
+    modelPath = "${config.users.users.${config.mySystem.user}.home}/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
     threads = 4;
     contextSize = 8192;
   };
@@ -2056,9 +2058,20 @@ fi
 
 ## `nixos/modules/core/users.nix`
 ```nix
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
+let
+  cfg = config.mySystem;
+  homeDir = config.users.users.${cfg.user}.home;
+in
 {
+  options.mySystem.user = lib.mkOption {
+    type = lib.types.str;
+    default = "user";
+    description = "Primary system user name";
+  };
+
+  config = {
   programs.git = {
     enable = true;
     config = {
@@ -2074,15 +2087,15 @@ fi
         line-numbers = true;
       };
       merge.conflictstyle = "zdiff3";
-      safe.directory = "/home/user/.dotfiles";
+      safe.directory = "${homeDir}/.dotfiles";
       init.defaultBranch = "main";
       pull.rebase = true;
     };
   };
 
-  users.users.user = {
+  users.users.${cfg.user} = {
     isNormalUser = true;
-    description = "user";
+    description = cfg.user;
     extraGroups = [
       "audio"
       "video"
@@ -2095,8 +2108,12 @@ fi
 
   security.sudo.extraRules = [
     {
-      users = [ "user" ];
+      users = [ cfg.user ];
       commands = [
+        {
+          command = "/run/current-system/sw/bin/cat /sys/class/powercap/intel-rapl\\:0/energy_uj";
+          options = [ "NOPASSWD" ];
+        }
         {
           command = "/run/current-system/sw/bin/cat /sys/class/powercap/intel-rapl\\:1/energy_uj";
           options = [ "NOPASSWD" ];
@@ -2114,8 +2131,8 @@ fi
 
   system.userActivationScripts.linkDotfiles = {
     text = ''
-      DOTFILES="/home/user/.dotfiles/config"
-      CFG="/home/user/.config"
+      DOTFILES="${homeDir}/.dotfiles/config"
+      CFG="${homeDir}/.config"
       mkdir -p "$CFG"
 
       link_item() {
@@ -2165,6 +2182,7 @@ fi
       fi
     '';
   };
+  };
 }
 
 ```
@@ -2198,7 +2216,7 @@ fi
 
 ## `nixos/modules/desktop/audio.nix`
 ```nix
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   services.pulseaudio.enable = false;
@@ -2226,9 +2244,9 @@ fi
 
   services.mpd = {
     enable = true;
-    user = "user";
+    user = config.mySystem.user;
     settings = {
-      music_directory = "/home/user/Audio";
+      music_directory = "${config.users.users.${config.mySystem.user}.home}/Audio";
       audio_output = [
         {
           type = "alsa";
@@ -3732,15 +3750,16 @@ func main() {
 
 let
   cfg = config.mySystem.ai;
+  homeDir = config.users.users.${config.mySystem.user}.home;
   baseUrl = "http://localhost:${toString cfg.port}";
-  envFile = "/home/user/.config/llama-models.env";
+  envFile = "${homeDir}/.config/llama-models.env";
 in
 {
   options.mySystem.ai = {
     enable = lib.mkEnableOption "Local LLM stack (llama-server, Zsh helpers, CodeCompanion)";
     modelPath = lib.mkOption {
       type = lib.types.str;
-      default = "/home/user/.local/share/llama-models/qwen2.5-coder-3b-instruct-q4_k_m.gguf";
+      default = "${homeDir}/.local/share/llama-models/qwen2.5-coder-3b-instruct-q4_k_m.gguf";
       description = "Path to GGUF model file";
     };
     port = lib.mkOption {
@@ -4193,7 +4212,7 @@ in
       package = pkgs.wireshark;
     };
 
-    users.users.user.extraGroups = [
+    users.users.${config.mySystem.user}.extraGroups = [
       "gns3"
       "ubridge"
       "wireshark"
@@ -4864,7 +4883,7 @@ in
 
 ## `nixos/modules/programs/shell/zsh.nix`
 ```nix
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
   programs.zsh = {
     enable = true;
@@ -5011,7 +5030,7 @@ in
                   setopt localoptions noglobsubst noposixbuiltins pipefail no_aliases 2>/dev/null
 
                                   local atuin_cmd=(atuin)
-        [ "$EUID" -eq 0 ] && atuin_cmd=(sudo -H -u user env -u XDG_DATA_HOME -u ATUIN_CONFIG_DIR -u ATUIN_DB_PATH ATUIN_SESSION="''${ATUIN_SESSION:-00000000000000000000000000000000}" atuin)
+        [ "$EUID" -eq 0 ] && atuin_cmd=(sudo -H -u ${config.mySystem.user} env -u XDG_DATA_HOME -u ATUIN_CONFIG_DIR -u ATUIN_DB_PATH ATUIN_SESSION="''${ATUIN_SESSION:-00000000000000000000000000000000}" atuin)
         selected=$("''${atuin_cmd[@]}" search --reverse --format $'{time}\t{command}' |
                     awk -F'\t' '{
                       if ($1 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}/) next
@@ -5176,7 +5195,7 @@ in
   };
 
   systemd.tmpfiles.rules = [
-    "f /home/user/.zshrc 0644 user users - # Managed declaratively via /etc/zshrc"
+    "f ${config.users.users.${config.mySystem.user}.home}/.zshrc 0644 ${config.mySystem.user} users - # Managed declaratively via /etc/zshrc"
   ];
 }
 
@@ -5218,7 +5237,7 @@ in
       events_logger = "file"
     '';
 
-    users.users.user.extraGroups = [
+    users.users.${config.mySystem.user}.extraGroups = [
       "libvirtd"
       "kvm"
       "qemu-libvirtd"

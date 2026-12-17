@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
   programs.zsh = {
     enable = true;
@@ -145,7 +145,7 @@
                   setopt localoptions noglobsubst noposixbuiltins pipefail no_aliases 2>/dev/null
 
                                   local atuin_cmd=(atuin)
-        [ "$EUID" -eq 0 ] && atuin_cmd=(sudo -H -u user env -u XDG_DATA_HOME -u ATUIN_CONFIG_DIR -u ATUIN_DB_PATH ATUIN_SESSION="''${ATUIN_SESSION:-00000000000000000000000000000000}" atuin)
+        [ "$EUID" -eq 0 ] && atuin_cmd=(sudo -H -u ${config.mySystem.user} env -u XDG_DATA_HOME -u ATUIN_CONFIG_DIR -u ATUIN_DB_PATH ATUIN_SESSION="''${ATUIN_SESSION:-00000000000000000000000000000000}" atuin)
         selected=$("''${atuin_cmd[@]}" search --reverse --format $'{time}\t{command}' |
                     awk -F'\t' '{
                       if ($1 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}/) next
@@ -310,6 +310,6 @@
   };
 
   systemd.tmpfiles.rules = [
-    "f /home/user/.zshrc 0644 user users - # Managed declaratively via /etc/zshrc"
+    "f ${config.users.users.${config.mySystem.user}.home}/.zshrc 0644 ${config.mySystem.user} users - # Managed declaratively via /etc/zshrc"
   ];
 }

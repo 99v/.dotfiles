@@ -2,15 +2,16 @@
 
 let
   cfg = config.mySystem.ai;
+  homeDir = config.users.users.${config.mySystem.user}.home;
   baseUrl = "http://localhost:${toString cfg.port}";
-  envFile = "/home/user/.config/llama-models.env";
+  envFile = "${homeDir}/.config/llama-models.env";
 in
 {
   options.mySystem.ai = {
     enable = lib.mkEnableOption "Local LLM stack (llama-server, Zsh helpers, CodeCompanion)";
     modelPath = lib.mkOption {
       type = lib.types.str;
-      default = "/home/user/.local/share/llama-models/qwen2.5-coder-3b-instruct-q4_k_m.gguf";
+      default = "${homeDir}/.local/share/llama-models/qwen2.5-coder-3b-instruct-q4_k_m.gguf";
       description = "Path to GGUF model file";
     };
     port = lib.mkOption {

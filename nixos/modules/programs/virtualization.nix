@@ -32,7 +32,7 @@ in
       events_logger = "file"
     '';
 
-    users.users.user.extraGroups = [
+    users.users.${config.mySystem.user}.extraGroups = [
       "libvirtd"
       "kvm"
       "qemu-libvirtd"

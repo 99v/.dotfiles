@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   imports = [
@@ -51,7 +51,7 @@
   ];
 
   mySystem.ai = {
-    modelPath = "/home/user/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
+    modelPath = "${config.users.users.${config.mySystem.user}.home}/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
     threads = 8;
     contextSize = 16384;
   };

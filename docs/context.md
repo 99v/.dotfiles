@@ -51,6 +51,7 @@
 - `mySystem.ai` (`nixos/modules/programs/ai.nix`)
 - `mySystem.kanata` (`nixos/modules/programs/kanata/default.nix`)
 - `mySystem.netLab.enable` (`nixos/modules/programs/net-lab.nix`)
+- `mySystem.user` (`nixos/modules/core/users.nix`)
 - `mySystem.virtualization.enable` (`nixos/modules/programs/virtualization.nix`)
 <!-- /AUTO:OPTIONS -->
 

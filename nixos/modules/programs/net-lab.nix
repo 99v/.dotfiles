@@ -41,7 +41,7 @@ in
       package = pkgs.wireshark;
     };
 
-    users.users.user.extraGroups = [
+    users.users.${config.mySystem.user}.extraGroups = [
       "gns3"
       "ubridge"
       "wireshark"

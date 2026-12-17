@@ -1,6 +1,17 @@
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
+let
+  cfg = config.mySystem;
+  homeDir = config.users.users.${cfg.user}.home;
+in
 {
+  options.mySystem.user = lib.mkOption {
+    type = lib.types.str;
+    default = "user";
+    description = "Primary system user name";
+  };
+
+  config = {
   programs.git = {
     enable = true;
     config = {
@@ -16,15 +27,15 @@
         line-numbers = true;
       };
       merge.conflictstyle = "zdiff3";
-      safe.directory = "/home/user/.dotfiles";
+      safe.directory = "${homeDir}/.dotfiles";
       init.defaultBranch = "main";
       pull.rebase = true;
     };
   };
 
-  users.users.user = {
+  users.users.${cfg.user} = {
     isNormalUser = true;
-    description = "user";
+    description = cfg.user;
     extraGroups = [
       "audio"
       "video"
@@ -37,8 +48,12 @@
 
   security.sudo.extraRules = [
     {
-      users = [ "user" ];
+      users = [ cfg.user ];
       commands = [
+        {
+          command = "/run/current-system/sw/bin/cat /sys/class/powercap/intel-rapl\\:0/energy_uj";
+          options = [ "NOPASSWD" ];
+        }
         {
           command = "/run/current-system/sw/bin/cat /sys/class/powercap/intel-rapl\\:1/energy_uj";
           options = [ "NOPASSWD" ];
@@ -56,8 +71,8 @@
 
   system.userActivationScripts.linkDotfiles = {
     text = ''
-      DOTFILES="/home/user/.dotfiles/config"
-      CFG="/home/user/.config"
+      DOTFILES="${homeDir}/.dotfiles/config"
+      CFG="${homeDir}/.config"
       mkdir -p "$CFG"
 
       link_item() {
@@ -106,5 +121,6 @@
         done
       fi
     '';
+  };
   };
 }

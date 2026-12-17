@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   services.pulseaudio.enable = false;
@@ -26,9 +26,9 @@
 
   services.mpd = {
     enable = true;
-    user = "user";
+    user = config.mySystem.user;
     settings = {
-      music_directory = "/home/user/Audio";
+      music_directory = "${config.users.users.${config.mySystem.user}.home}/Audio";
       audio_output = [
         {
           type = "alsa";
