@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 50ff563 (HEAD -> refactor) fix(fat): point mySystem.kanata.configFile to host-specific kanata.kbd
+* 30c4631 (HEAD -> refactor) fix(sway,waybar): toggle waybar visibility via SIGUSR1 on Mod+z
+* 50ff563 fix(fat): point mySystem.kanata.configFile to host-specific kanata.kbd
 * ab3ad3d docs(todo): remove duplicate sys-panel block and fix section numbering
 * 0ac536f docs(todo): merge TODO.md into todo.md and remove duplicate file
 * 400985c docs(todo): add AI context tooling and NixOS introspection ideas
