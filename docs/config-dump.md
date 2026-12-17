@@ -4611,7 +4611,7 @@ bindsym --to-code $mod+Shift+q kill
 bindsym --to-code $mod+Shift+c reload
 bindsym --to-code $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
 
-bindsym --to-code $mod+Shift+b border toggle
+bindsym --to-code $mod+Shift+b exec sh -c '[ "$(swaymsg -t get_tree | jq -r ".. | select(.focused? == true) | .border")" = "none" ] && swaymsg border pixel 2 || swaymsg border none'
 bindsym --to-code $mod+x sticky toggle
 bar {
     swaybar_command waybar
