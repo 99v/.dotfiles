@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 2435edd (HEAD -> refactor) refactor(nixos): parameterize mySystem.user and allow AMD RAPL in sudo
+* d6c2999 (HEAD -> refactor) fix(sway): kill existing waybar instance before spawning on reload
+* 2435edd refactor(nixos): parameterize mySystem.user and allow AMD RAPL in sudo
 * 3d615c5 fix(sway): toggle border strictly between none and pixel 2 via swaymsg
 * 0de3394 fix(sway): remove invalid trailing pkill args from window binds
 * 30c4631 fix(sway,waybar): toggle waybar visibility via SIGUSR1 on Mod+z

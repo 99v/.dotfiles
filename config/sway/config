@@ -109,9 +109,7 @@ bindsym --to-code $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit 
 
 bindsym --to-code $mod+Shift+b exec sh -c '[ "$(swaymsg -t get_tree | jq -r ".. | select(.focused? == true) | .border")" = "none" ] && swaymsg border pixel 2 || swaymsg border none'
 bindsym --to-code $mod+x sticky toggle
-bar {
-    swaybar_command sh -c 'pkill -x .waybar-wrapped; exec waybar'
-}
+exec_always sh -c 'pkill -x .waybar-wrapped; while pgrep -x .waybar-wrapped >/dev/null; do sleep 0.05; done; exec waybar'
 bindsym --to-code $mod+z exec pkill -SIGUSR1 -x .waybar-wrapped
 
 # Focus & Movement
