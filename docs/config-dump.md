@@ -5040,7 +5040,7 @@ window#waybar #custom-sys {
     margin: 2px 0px 2px 4px;
     border-radius: 4px;
     background-color: transparent;
-    background-image: url("nix-snowflake.svg");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org viewBox='0 0 24 24' fill='none' stroke='%237aa2f7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 1.5v21M1.5 12h21M4.6 4.6l14.8 14.8M19.4 4.6L4.6 19.4'/%3E%3Cpath d='M9 4l3 3 3-3M9 20l3-3 3 3M4 9l3 3-3 3M20 9l-3 3 3 3'/%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%231a1b26' stroke='%237dcfff' stroke-width='2'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: center;
     background-size: 21px 21px;
