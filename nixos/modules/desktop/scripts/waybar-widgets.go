@@ -1138,35 +1138,6 @@ func runAudioWatch() {
 }
 
 
-func runSysWatch() {
-	runSys()
-	fd, err := syscall.InotifyInit1(syscall.IN_NONBLOCK | syscall.IN_CLOEXEC)
-	if err != nil {
-		for range time.Tick(time.Second) {
-			runSys()
-		}
-		return
-	}
-	defer syscall.Close(fd)
-	_, _ = syscall.InotifyAddWatch(fd, "/tmp", syscall.IN_CREATE|syscall.IN_DELETE|syscall.IN_MOVED_TO|syscall.IN_MOVED_FROM)
-	buf := make([]byte, 4096)
-	last := time.Now()
-	for {
-		n, _ := syscall.Read(fd, buf)
-		if n > 0 {
-			if strings.Contains(string(buf[:n]), "llama_generating") {
-				runSys()
-				last = time.Now()
-			}
-		}
-		if time.Since(last) >= 2*time.Second {
-			runSys()
-			last = time.Now()
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-}
-
 func main() {
 	if len(os.Args) < 2 {
 		os.Exit(1)
@@ -1188,8 +1159,6 @@ func main() {
 		scanDirsBg()
 	case "sys":
 		runSys()
-	case "sys-watch":
-		runSysWatch()
 	case "lang":
 		runLang()
 	case "lang-watch":

@@ -138,7 +138,7 @@ window#waybar #custom-language.ru:hover {
 
 window#waybar #custom-sys {
     color: transparent;
-    font-size: 14px;
+    font-size: 0px;
     min-width: 22px;
     min-height: 22px;
     padding: 0px;
@@ -148,8 +148,8 @@ window#waybar #custom-sys {
     background-image: url("/home/user/.config/waybar/nix-snowflake.svg");
     background-repeat: no-repeat;
     background-position: center;
-    background-size: 20px 20px;
-    opacity: 0.85;
+    background-size: 21px 21px;
+    opacity: 0.65;
     transition: all 0.2s ease;
 }
 

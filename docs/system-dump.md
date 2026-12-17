@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 0db4300 (HEAD -> refactor) fix(waybar): assemble SVG namespace dynamically in style.css
+* 25b33a4 (HEAD -> refactor) fix(waybar): restore nix-snowflake.svg file URL and explicit format in custom-sys
+* 0db4300 fix(waybar): assemble SVG namespace dynamically in style.css
 * 3d73552 fix(waybar): embed snowflake SVG as data URI in style.css
 * 10f1a00 perf(desktop,thinkpad): replace python LED daemon with Go, fix snowflake SVG path, and stream sys status
 * 85d9cfa perf(waybar): stream language via Sway/Niri IPC and audio via pactl subscribe
@@ -3649,35 +3650,6 @@ func runAudioWatch() {
 }
 
 
-func runSysWatch() {
-	runSys()
-	fd, err := syscall.InotifyInit1(syscall.IN_NONBLOCK | syscall.IN_CLOEXEC)
-	if err != nil {
-		for range time.Tick(time.Second) {
-			runSys()
-		}
-		return
-	}
-	defer syscall.Close(fd)
-	_, _ = syscall.InotifyAddWatch(fd, "/tmp", syscall.IN_CREATE|syscall.IN_DELETE|syscall.IN_MOVED_TO|syscall.IN_MOVED_FROM)
-	buf := make([]byte, 4096)
-	last := time.Now()
-	for {
-		n, _ := syscall.Read(fd, buf)
-		if n > 0 {
-			if strings.Contains(string(buf[:n]), "llama_generating") {
-				runSys()
-				last = time.Now()
-			}
-		}
-		if time.Since(last) >= 2*time.Second {
-			runSys()
-			last = time.Now()
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-}
-
 func main() {
 	if len(os.Args) < 2 {
 		os.Exit(1)
@@ -3699,8 +3671,6 @@ func main() {
 		scanDirsBg()
 	case "sys":
 		runSys()
-	case "sys-watch":
-		runSysWatch()
 	case "lang":
 		runLang()
 	case "lang-watch":
