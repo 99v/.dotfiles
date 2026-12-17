@@ -4616,7 +4616,7 @@ bindsym --to-code $mod+x sticky toggle && pkill -RTMIN+10 -f waybar
 bar {
     swaybar_command waybar
 }
-bindsym --to-code $mod+z bar mode toggle && pkill -RTMIN+10 -f waybar
+bindsym --to-code $mod+z exec pkill -SIGUSR1 -x .waybar-wrapped
 
 # Focus & Movement
 bindsym --to-code $mod+$left focus left
@@ -4710,6 +4710,7 @@ bindswitch --reload --locked lid:off output eDP-1 power on
 ```text
 {
     "layer": "top",
+    "mode": "dock",
     "position": "top",
     "height": 22,
     "spacing": 4,

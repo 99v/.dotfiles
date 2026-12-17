@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* ab3ad3d (HEAD -> refactor) docs(todo): remove duplicate sys-panel block and fix section numbering
+* 50ff563 (HEAD -> refactor) fix(fat): point mySystem.kanata.configFile to host-specific kanata.kbd
+* ab3ad3d docs(todo): remove duplicate sys-panel block and fix section numbering
 * 0ac536f docs(todo): merge TODO.md into todo.md and remove duplicate file
 * 400985c docs(todo): add AI context tooling and NixOS introspection ideas
 * 3e37079 (origin/refactor) docs(todo): add fat Radeon 780M Vulkan/ROCm and Qwen3-30B-A3B checklist
