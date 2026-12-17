@@ -634,7 +634,8 @@ func runNet() {
 	)
 	if len(vpns) > 0 {
 		rows = append(rows, fmt.Sprintf(`<span color="#a9b1d6">VPN</span> <span color="#9ece6a">%s</span>`, html.EscapeString(strings.Join(vpns, ", "))))
-		icon = `<span color="#9ece6a">` + "\uf132" + `</span> ` + icon
+		icon = `<span color="#9ece6a"></span> ` + icon
+		cls += " vpn"
 	}
 	emit(icon, "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }

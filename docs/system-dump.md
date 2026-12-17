@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 1d501a8 (HEAD -> refactor) perf(waybar): use event-driven monitors for network and battery modules
+* 9cec2fe (HEAD -> refactor) perf(waybar): switch network and battery modules to event-driven monitors
+* 1d501a8 perf(waybar): use event-driven monitors for network and battery modules
 * f670ee2 perf(waybar): switch battery module to event-driven udevadm monitor
 * 35af792 (origin/refactor) perf(waybar): switch network module to event-driven ip monitor
 * dd6bd53 fix(starship): increase scan_timeout to 30ms to prevent home dir warnings
@@ -3154,7 +3155,8 @@ func runNet() {
 	)
 	if len(vpns) > 0 {
 		rows = append(rows, fmt.Sprintf(`<span color="#a9b1d6">VPN</span> <span color="#9ece6a">%s</span>`, html.EscapeString(strings.Join(vpns, ", "))))
-		icon = `<span color="#9ece6a">` + "\uf132" + `</span> ` + icon
+		icon = `<span color="#9ece6a"></span> ` + icon
+		cls += " vpn"
 	}
 	emit(icon, "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
