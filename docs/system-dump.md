@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 10f1a00 (HEAD -> refactor) perf(desktop,thinkpad): replace python LED daemon with Go, fix snowflake SVG path, and stream sys status
+* 3d73552 (HEAD -> refactor) fix(waybar): embed snowflake SVG as data URI in style.css
+* 10f1a00 perf(desktop,thinkpad): replace python LED daemon with Go, fix snowflake SVG path, and stream sys status
 * 85d9cfa perf(waybar): stream language via Sway/Niri IPC and audio via pactl subscribe
 * 39ade9a fix(sway): restart waybar cleanly on reload via exec_always
 * d6c2999 fix(sway): kill existing waybar instance before spawning on reload
