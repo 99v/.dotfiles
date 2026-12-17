@@ -78,7 +78,6 @@
 │   │   └── theme.toml
 │   │   └── yazi.toml
 ├── docs/
-│   └── TODO.md
 │   ├── arch/
 │   │   └── desktop.md
 │   │   └── shell.md

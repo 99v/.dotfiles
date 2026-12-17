@@ -54,7 +54,6 @@ docs/prompts/nix.md
 docs/prompts/sum.md
 docs/system-dump.md
 docs/todo.md
-docs/TODO.md
 docs/tools.md
 .gitignore
 nixos/flake.lock
@@ -100,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 3e37079 (HEAD -> refactor, origin/refactor) docs(todo): add fat Radeon 780M Vulkan/ROCm and Qwen3-30B-A3B checklist
+* 400985c (HEAD -> refactor) docs(todo): add AI context tooling and NixOS introspection ideas
+* 3e37079 (origin/refactor) docs(todo): add fat Radeon 780M Vulkan/ROCm and Qwen3-30B-A3B checklist
 * ec5219a fix(aichat): disable soft-wrap to prevent cyrillic line duplication during streaming
 * b07db84 perf(ai): enable single-slot context, flash attention, and q8_0 KV cache
 * 253cc0b feat(ai): add model purpose cheat preview in ai-model picker
@@ -1024,6 +1024,10 @@ Summarize the provided text, logs, or command output using clear technical bulle
   - Поднять `PLATFORM_PROFILE_ON_AC = "performance"` в `nixos/hosts/p14s/default.nix` для максимальных частот iGPU и контроллера памяти LPDDR5X на зарядке.
   - Протестировать локальный агентный воркфлоу (`CodeCompanion` с инструментами / `opencode` / `aider`) поверх `llama-server`.
 
+- [ ] **Проверить `gpuAccel = true` на `fat` (Radeon 780M):** при проблемах с ROCm переключить оверлей на `pkgs.llama-cpp.override { vulkanSupport = true; }` (работает без `HSA_OVERRIDE_GFX_VERSION` и динамически использует GTT-память при 512 МБ UMA в BIOS).
+- [ ] **Подгрузить тяжёлые модели для `fat` (`~/.local/share/llama-models/`):** `Qwen3-30B-A3B-Q4_K_M.gguf` (~18.5 ГБ) и `Gemma-3-27B-It-Q4_K_M.gguf` (~17 ГБ).
+- [ ] **Синхронизировать `max_input_tokens` в `aichat`:** поднять лимит до `16384` в `config/aichat/config.yaml` (или сделать хост-зависимый профиль) под контекст `fat`.
+
 ## 6. Декларативность пользовательских конфигов и ревизия пакетов
 - [x] **Версионирование Git-хуков:** вынести `pre-commit` хук генерации `docs/system-dump.md` в `scripts/pre-commit` и настроить `core.hooksPath` для работы из коробки на новых хостах.
 - [x] **Перенос конфигов `~/.config` в `.dotfiles`:** затрекать конфигурации `sway`, `waybar` и основного терминала в репозиторий (подготовка к `Impermanence` и мультихосту).
@@ -1096,25 +1100,6 @@ Summarize the provided text, logs, or command output using clear technical bulle
 
 ## 10. Переход на тематические ветки от `main`
 - [ ] **Отвязать конфиг и доки от ветки `refactor` после слияния в `main`:** обновить ссылки на дампы в `docs/handoff.md` и `docs/handoff-config.md` (`refs/heads/main`) и заменить жёсткий `refactor` в лидер-меню (`nixos/modules/programs/shell/leader.nix`, клавиша `m`) на fast-forward мердж текущей ветки в `main`.
-
-```
-
-## `docs/TODO.md`
-```md
-# TODO
-
-## AI (`fat` — P14s Gen 5 AMD / Radeon 780M)
-- [ ] Проверить работу `llama-server` с `gpuAccel = true` на `fat` (`nixos/modules/programs/ai.nix`): при проблемах с ROCm на Radeon 780M переключить оверлей на `pkgs.llama-cpp.override { vulkanSupport = true; }` (работает без `HSA_OVERRIDE_GFX_VERSION` и динамически использует GTT-память при 512 МБ UMA в BIOS).
-- [ ] Подгрузить на `fat` в `~/.local/share/llama-models/` модель `Qwen3-30B-A3B-Q4_K_M.gguf` (~18.5 ГБ) и `Gemma-3-27B-It-Q4_K_M.gguf` (~17 ГБ).
-- [ ] Обновить `max_input_tokens: 16384` в `config/aichat/config.yaml` (или сделать хост-зависимый профиль `aichat`) при переходе на `fat`.
-
-## AI Context & NixOS Tooling
-- [ ] Сделать генератор компактной карты модулей и опций `docs/options-map.md` (парсинг `mkOption` / `mkEnableOption` из `nixos/` в `scripts/build-dump.sh`), чтобы отдавать модели архитектуру репозитория за ~800 токенов.
-- [ ] Добавить команду/скрипт `sys-snap` (сбор `uname`, `nixos-version`, упавших `systemd`-юнитов, портов `ss`, PCI/USB, памяти и последних ошибок `dmesg`) для пайпа `sys-snap | ain "..."` или копирования в буфер.
-- [ ] Завести краткий файл архитектурных правил `docs/quirks.md` (без Home Manager, линковки через `linkDotfiles`, кастомный `waybar-widgets` с `CGO_ENABLED=0`, особенности `thin` и `fat`) и подклеивать его в `docs/prompts/nixos.md` и `aichat`.
-- [ ] Добавить хелпер `git-ctx` для быстрого сбора `git diff` + связанных файлов (`rg -l`) под рефакторинг и отладку в `ain` / `chat`.
-- [ ] Настроить быструю выгрузку актуальных схем опций из локального `nixpkgs` (`man configuration.nix` / `nixos-option`) в пайп `ain` перед настройкой новых сервисов.
-- [ ] Проиндексировать `nixos/` и `docs/` во встроенный локальный RAG внутри `aichat` (`.rag dotfiles`) для семантического поиска релевантных модулей в рамках лимита контекста.
 
 ```
 
@@ -5330,7 +5315,6 @@ in
 │   │   └── theme.toml
 │   │   └── yazi.toml
 ├── docs/
-│   └── TODO.md
 │   ├── arch/
 │   │   └── desktop.md
 │   │   └── shell.md
