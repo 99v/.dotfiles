@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 0ac536f (HEAD -> refactor) docs(todo): merge TODO.md into todo.md and remove duplicate file
+* ab3ad3d (HEAD -> refactor) docs(todo): remove duplicate sys-panel block and fix section numbering
+* 0ac536f docs(todo): merge TODO.md into todo.md and remove duplicate file
 * 400985c docs(todo): add AI context tooling and NixOS introspection ideas
 * 3e37079 (origin/refactor) docs(todo): add fat Radeon 780M Vulkan/ROCm and Qwen3-30B-A3B checklist
 * ec5219a fix(aichat): disable soft-wrap to prevent cyrillic line duplication during streaming
@@ -1434,6 +1435,8 @@ config/aichat/messages.md
     localNetworkGameTransfers.openFirewall = true;
   };
   programs.gamemode.enable = true;
+
+  mySystem.kanata.configFile = ./kanata.kbd;
 
   system.stateVersion = "25.11";
 }
