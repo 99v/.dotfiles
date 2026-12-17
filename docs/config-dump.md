@@ -4821,9 +4821,8 @@ bindswitch --reload --locked lid:off output eDP-1 power on
         "on-click": "kitty --app-id=floating_clip -e ncdu /"
     },
     "custom/sys": {
-        "exec": "waybar-widgets sys",
+        "exec": "waybar-widgets sys-watch",
         "return-type": "json",
-        "interval": 1,
         "signal": 12,
         "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server; pkill -RTMIN+12 -x .waybar-wrapped'",
         "on-click-right": "kitty --app-id=floating_clip -e sh -c 'systemctl --failed; systemctl --user --failed; read -n 1'"
@@ -5041,7 +5040,7 @@ window#waybar #custom-sys {
     margin: 2px 0px 2px 4px;
     border-radius: 4px;
     background-color: transparent;
-    background-image: url("/home/user/.config/waybar/nix-snowflake.svg");
+    background-image: url("nix-snowflake.svg");
     background-repeat: no-repeat;
     background-position: center;
     background-size: 21px 21px;

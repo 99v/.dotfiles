@@ -117,7 +117,7 @@
       ExecStart = pkgs.writeShellScript "thinkpad-led-resume" ''
         chgrp users /proc/acpi/ibm/led 2>/dev/null || true
         chmod 0664 /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
-        ${pkgs.procps}/bin/pkill -USR1 -f "[t]hinkpad-led-daemon.py" || true
+        ${pkgs.procps}/bin/pkill -USR1 -x thinkpad-led-daemon || true
       '';
     };
   };
@@ -128,7 +128,10 @@
     serviceConfig = {
       Restart = "always";
       RestartSec = 2;
-      ExecStart = "${pkgs.python3.withPackages (ps: [ ps.i3ipc ])}/bin/python3 ${./scripts/thinkpad-led-daemon.py}";
+      ExecStart = "${pkgs.runCommand "thinkpad-led-daemon" { nativeBuildInputs = [ pkgs.go ]; } ''
+        mkdir -p $out/bin
+        CGO_ENABLED=0 GOCACHE=/tmp go build -o $out/bin/thinkpad-led-daemon ${./scripts/thinkpad-led-daemon.go}
+      ''}/bin/thinkpad-led-daemon";
     };
   };
 

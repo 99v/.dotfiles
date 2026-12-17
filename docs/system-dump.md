@@ -62,7 +62,7 @@ nixos/hosts/common-laptop.nix
 nixos/hosts/fat/default.nix
 nixos/hosts/fat/hardware.nix
 nixos/hosts/fat/kanata.kbd
-nixos/hosts/scripts/thinkpad-led-daemon.py
+nixos/hosts/scripts/thinkpad-led-daemon.go
 nixos/hosts/scripts/watts-step.sh
 nixos/hosts/thin/default.nix
 nixos/hosts/thin/hardware.nix
@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 39ade9a (HEAD -> refactor) fix(sway): restart waybar cleanly on reload via exec_always
+* 85d9cfa (HEAD -> refactor) perf(waybar): stream language via Sway/Niri IPC and audio via pactl subscribe
+* 39ade9a fix(sway): restart waybar cleanly on reload via exec_always
 * d6c2999 fix(sway): kill existing waybar instance before spawning on reload
 * 2435edd refactor(nixos): parameterize mySystem.user and allow AMD RAPL in sudo
 * 3d615c5 fix(sway): toggle border strictly between none and pixel 2 via swaymsg
@@ -1329,7 +1330,7 @@ config/aichat/messages.md
       ExecStart = pkgs.writeShellScript "thinkpad-led-resume" ''
         chgrp users /proc/acpi/ibm/led 2>/dev/null || true
         chmod 0664 /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
-        ${pkgs.procps}/bin/pkill -USR1 -f "[t]hinkpad-led-daemon.py" || true
+        ${pkgs.procps}/bin/pkill -USR1 -x thinkpad-led-daemon || true
       '';
     };
   };
@@ -1340,7 +1341,10 @@ config/aichat/messages.md
     serviceConfig = {
       Restart = "always";
       RestartSec = 2;
-      ExecStart = "${pkgs.python3.withPackages (ps: [ ps.i3ipc ])}/bin/python3 ${./scripts/thinkpad-led-daemon.py}";
+      ExecStart = "${pkgs.runCommand "thinkpad-led-daemon" { nativeBuildInputs = [ pkgs.go ]; } ''
+        mkdir -p $out/bin
+        CGO_ENABLED=0 GOCACHE=/tmp go build -o $out/bin/thinkpad-led-daemon ${./scripts/thinkpad-led-daemon.go}
+      ''}/bin/thinkpad-led-daemon";
     };
   };
 
@@ -1558,96 +1562,235 @@ config/aichat/messages.md
 
 ```
 
-## `nixos/hosts/scripts/thinkpad-led-daemon.py`
-```py
-import glob
-import os
-import signal
-import threading
-import time
-import i3ipc
+## `nixos/hosts/scripts/thinkpad-led-daemon.go`
+```go
+package main
 
-LED_PATH = "/proc/acpi/ibm/led"
-last_state = None
-lock = threading.Lock()
+import (
+	"bufio"
+	"encoding/binary"
+	"encoding/json"
+	"net"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+)
 
-def find_sway_socket() -> str:
-    uid = os.getuid()
-    while True:
-        socks = sorted(glob.glob(f"/run/user/{uid}/sway-ipc.*.sock"), key=os.path.getmtime, reverse=True)
-        for s in socks:
-            if os.path.exists(s):
-                return s
-        time.sleep(1)
+const ledPath = "/proc/acpi/ibm/led"
 
-def set_led(state: str, force: bool = False) -> None:
-    global last_state
-    with lock:
-        if not force and state == last_state:
-            return
-        try:
-            with open(LED_PATH, "w") as f:
-                f.write(state + "\n")
-            last_state = state
-        except OSError:
-            pass
+var (
+	lastState string
+	mu        sync.Mutex
+)
 
-def sync_layout(i3: i3ipc.Connection, force: bool = False) -> None:
-    try:
-        inputs = i3.get_inputs()
-    except Exception:
-        return
-    is_ru = any(
-        inp.ipc_data.get("type") == "keyboard"
-        and "hda intel" not in inp.ipc_data.get("name", "").lower()
-        and "russian" in inp.ipc_data.get("xkb_active_layout_name", "").lower()
-        for inp in inputs
-    )
-    set_led("0 on" if is_ru else "0 off", force=force)
+func findSwaySocket() string {
+	uid := os.Getuid()
+	pattern := filepath.Join("/run/user", strconv.Itoa(uid), "sway-ipc.*.sock")
+	for {
+		matches, _ := filepath.Glob(pattern)
+		sort.Slice(matches, func(i, j int) bool {
+			fi, ei := os.Stat(matches[i])
+			fj, ej := os.Stat(matches[j])
+			if ei != nil || ej != nil {
+				return false
+			}
+			return fi.ModTime().After(fj.ModTime())
+		})
+		for _, s := range matches {
+			if _, err := os.Stat(s); err == nil {
+				return s
+			}
+		}
+		time.Sleep(time.Second)
+	}
+}
 
-def battery_loop(i3: i3ipc.Connection) -> None:
-    while True:
-        time.sleep(15)
-        low_bat = False
-        for bat in glob.glob("/sys/class/power_supply/BAT*"):
-            try:
-                with open(os.path.join(bat, "capacity")) as f:
-                    cap = int(f.read().strip())
-                with open(os.path.join(bat, "status")) as f:
-                    stat = f.read().strip()
-                if stat == "Discharging" and cap < 15:
-                    low_bat = True
-            except OSError:
-                continue
+func setLed(state string, force bool) {
+	mu.Lock()
+	defer mu.Unlock()
+	if !force && state == lastState {
+		return
+	}
+	if err := os.WriteFile(ledPath, []byte(state+"\n"), 0664); err == nil {
+		lastState = state
+	}
+}
 
-        if low_bat:
-            set_led("0 blink", force=True)
-            time.sleep(1.5)
-            sync_layout(i3, force=True)
+func swayRequest(conn net.Conn, msgType uint32, payload []byte) ([]byte, error) {
+	hdr := make([]byte, 14)
+	copy(hdr[:6], "i3-ipc")
+	binary.LittleEndian.PutUint32(hdr[6:10], uint32(len(payload)))
+	binary.LittleEndian.PutUint32(hdr[10:14], msgType)
+	if _, err := conn.Write(append(hdr, payload...)); err != nil {
+		return nil, err
+	}
+	respHdr := make([]byte, 14)
+	if _, err := conn.Read(respHdr); err != nil {
+		return nil, err
+	}
+	sz := binary.LittleEndian.Uint32(respHdr[6:10])
+	body := make([]byte, sz)
+	var readTot uint32
+	for readTot < sz {
+		n, err := conn.Read(body[readTot:])
+		if err != nil {
+			return nil, err
+		}
+		readTot += uint32(n)
+	}
+	return body, nil
+}
 
-def main() -> None:
-    while True:
-        try:
-            sock = find_sway_socket()
-            i3 = i3ipc.Connection(socket_path=sock)
-            break
-        except Exception:
-            time.sleep(1)
+func syncLayout(sock string, force bool) {
+	conn, err := net.DialTimeout("unix", sock, time.Second)
+	if err != nil {
+		return
+	}
+	defer conn.Close()
+	body, err := swayRequest(conn, 100, nil) // GET_INPUTS
+	if err != nil {
+		return
+	}
+	var inputs []struct {
+		Type   string `json:"type"`
+		Name   string `json:"name"`
+		Layout string `json:"xkb_active_layout_name"`
+	}
+	if json.Unmarshal(body, &inputs) != nil {
+		return
+	}
+	isRu := false
+	for _, in := range inputs {
+		if in.Type == "keyboard" && !strings.Contains(strings.ToLower(in.Name), "hda intel") {
+			if strings.Contains(strings.ToLower(in.Layout), "russian") {
+				isRu = true
+				break
+			}
+		}
+	}
+	if isRu {
+		setLed("0 on", force)
+	} else {
+		setLed("0 off", force)
+	}
+}
 
-    signal.signal(signal.SIGUSR1, lambda *_: sync_layout(i3, force=True))
-    sync_layout(i3, force=True)
+func syncAudioLeds() {
+	check := func(target, sysfs string) {
+		out, err := exec.Command("wpctl", "get-volume", target).Output()
+		if err != nil {
+			return
+		}
+		val := "0"
+		if strings.Contains(string(out), "[MUTED]") {
+			val = "1"
+		}
+		_ = os.WriteFile(sysfs, []byte(val), 0664)
+	}
+	check("@DEFAULT_AUDIO_SINK@", "/sys/class/leds/platform::mute/brightness")
+	check("@DEFAULT_AUDIO_SOURCE@", "/sys/class/leds/platform::micmute/brightness")
+}
 
-    threading.Thread(target=battery_loop, args=(i3,), daemon=True).start()
+func audioLedLoop() {
+	syncAudioLeds()
+	for {
+		cmd := exec.Command("pactl", "subscribe")
+		stdout, err := cmd.StdoutPipe()
+		if err != nil || cmd.Start() != nil {
+			time.Sleep(2 * time.Second)
+			continue
+		}
+		sc := bufio.NewScanner(stdout)
+		for sc.Scan() {
+			line := sc.Text()
+			if strings.Contains(line, "on sink") || strings.Contains(line, "on source") || strings.Contains(line, "on server") {
+				syncAudioLeds()
+			}
+		}
+		_ = cmd.Wait()
+		time.Sleep(time.Second)
+	}
+}
 
-    def on_input(conn: i3ipc.Connection, event: i3ipc.InputEvent) -> None:
-        if event.change == "xkb_layout":
-            sync_layout(conn, force=False)
+func batteryLoop(sock string) {
+	for {
+		time.Sleep(15 * time.Second)
+		bats, _ := filepath.Glob("/sys/class/power_supply/BAT*")
+		lowBat := false
+		for _, b := range bats {
+			capB, err1 := os.ReadFile(filepath.Join(b, "capacity"))
+			stB, err2 := os.ReadFile(filepath.Join(b, "status"))
+			if err1 != nil || err2 != nil {
+				continue
+			}
+			capVal, _ := strconv.Atoi(strings.TrimSpace(string(capB)))
+			if strings.TrimSpace(string(stB)) == "Discharging" && capVal < 15 {
+				lowBat = true
+			}
+		}
+		if lowBat {
+			setLed("0 blink", true)
+			time.Sleep(1500 * time.Millisecond)
+			syncLayout(sock, true)
+		}
+	}
+}
 
-    i3.on(i3ipc.Event.INPUT, on_input)
-    i3.main()
+func main() {
+	sock := findSwaySocket()
+	syncLayout(sock, true)
 
-if __name__ == "__main__":
-    main()
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGUSR1)
+	go func() {
+		for range sigCh {
+			syncLayout(sock, true)
+			syncAudioLeds()
+		}
+	}()
+
+	go batteryLoop(sock)
+	go audioLedLoop()
+
+	for {
+		conn, err := net.Dial("unix", sock)
+		if err != nil {
+			time.Sleep(time.Second)
+			sock = findSwaySocket()
+			continue
+		}
+		_, _ = swayRequest(conn, 2, []byte(`["input"]`))
+		for {
+			hdr := make([]byte, 14)
+			if _, err := conn.Read(hdr); err != nil {
+				break
+			}
+			sz := binary.LittleEndian.Uint32(hdr[6:10])
+			evType := binary.LittleEndian.Uint32(hdr[10:14])
+			body := make([]byte, sz)
+			var readTot uint32
+			for readTot < sz {
+				n, err := conn.Read(body[readTot:])
+				if err != nil {
+					break
+				}
+				readTot += uint32(n)
+			}
+			if evType == 0x80000015 && strings.Contains(string(body), "xkb_layout") {
+				syncLayout(sock, false)
+			}
+		}
+		conn.Close()
+		time.Sleep(500 * time.Millisecond)
+	}
+}
 
 ```
 
@@ -2279,6 +2422,7 @@ in
     mpc
     pulsemixer
     wireplumber
+    pulseaudio
     pipewire.jack
     easyeffects
     blanket
@@ -3501,6 +3645,36 @@ func runAudioWatch() {
 	}
 }
 
+
+func runSysWatch() {
+	runSys()
+	fd, err := syscall.InotifyInit1(syscall.IN_NONBLOCK | syscall.IN_CLOEXEC)
+	if err != nil {
+		for range time.Tick(time.Second) {
+			runSys()
+		}
+		return
+	}
+	defer syscall.Close(fd)
+	_, _ = syscall.InotifyAddWatch(fd, "/tmp", syscall.IN_CREATE|syscall.IN_DELETE|syscall.IN_MOVED_TO|syscall.IN_MOVED_FROM)
+	buf := make([]byte, 4096)
+	last := time.Now()
+	for {
+		n, _ := syscall.Read(fd, buf)
+		if n > 0 {
+			if strings.Contains(string(buf[:n]), "llama_generating") {
+				runSys()
+				last = time.Now()
+			}
+		}
+		if time.Since(last) >= 2*time.Second {
+			runSys()
+			last = time.Now()
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
 func main() {
 	if len(os.Args) < 2 {
 		os.Exit(1)
@@ -3522,6 +3696,8 @@ func main() {
 		scanDirsBg()
 	case "sys":
 		runSys()
+	case "sys-watch":
+		runSysWatch()
 	case "lang":
 		runLang()
 	case "lang-watch":
@@ -5456,7 +5632,7 @@ in
 │   │   │   └── hardware.nix
 │   │   │   └── kanata.kbd
 │   │   ├── scripts/
-│   │   │   └── thinkpad-led-daemon.py
+│   │   │   └── thinkpad-led-daemon.go
 │   │   │   └── watts-step.sh
 │   │   ├── thin/
 │   │   │   └── default.nix

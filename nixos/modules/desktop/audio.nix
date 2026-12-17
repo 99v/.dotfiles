@@ -58,6 +58,7 @@
     mpc
     pulsemixer
     wireplumber
+    pulseaudio
     pipewire.jack
     easyeffects
     blanket

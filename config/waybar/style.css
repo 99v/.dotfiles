@@ -145,7 +145,7 @@ window#waybar #custom-sys {
     margin: 2px 0px 2px 4px;
     border-radius: 4px;
     background-color: transparent;
-    background-image: url("/home/user/.config/waybar/nix-snowflake.svg");
+    background-image: url("nix-snowflake.svg");
     background-repeat: no-repeat;
     background-position: center;
     background-size: 21px 21px;
