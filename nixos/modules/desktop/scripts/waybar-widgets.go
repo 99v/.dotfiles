@@ -1157,6 +1157,7 @@ func main() {
 			}
 		}()
 		cmd := exec.Command("udevadm", "monitor", "--kernel", "--subsystem-match=power_supply")
+		cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 		if stdout, err := cmd.StdoutPipe(); err == nil && cmd.Start() == nil {
 			buf := make([]byte, 4096)
 			var timer *time.Timer
@@ -1183,6 +1184,7 @@ func main() {
 			}
 		}()
 		cmd := exec.Command("ip", "monitor", "link", "address", "route")
+		cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 		if stdout, err := cmd.StdoutPipe(); err == nil && cmd.Start() == nil {
 			buf := make([]byte, 4096)
 			var timer *time.Timer

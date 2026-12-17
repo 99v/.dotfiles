@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* f670ee2 (HEAD -> refactor) perf(waybar): switch battery module to event-driven udevadm monitor
+* 1d501a8 (HEAD -> refactor) perf(waybar): use event-driven monitors for network and battery modules
+* f670ee2 perf(waybar): switch battery module to event-driven udevadm monitor
 * 35af792 (origin/refactor) perf(waybar): switch network module to event-driven ip monitor
 * dd6bd53 fix(starship): increase scan_timeout to 30ms to prevent home dir warnings
 * 652d261 fix(sway): increase waybar audio debounce window and reorder lock release
@@ -3676,6 +3677,7 @@ func main() {
 			}
 		}()
 		cmd := exec.Command("udevadm", "monitor", "--kernel", "--subsystem-match=power_supply")
+		cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 		if stdout, err := cmd.StdoutPipe(); err == nil && cmd.Start() == nil {
 			buf := make([]byte, 4096)
 			var timer *time.Timer
@@ -3702,6 +3704,7 @@ func main() {
 			}
 		}()
 		cmd := exec.Command("ip", "monitor", "link", "address", "route")
+		cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 		if stdout, err := cmd.StdoutPipe(); err == nil && cmd.Start() == nil {
 			buf := make([]byte, 4096)
 			var timer *time.Timer
