@@ -55,6 +55,13 @@ docs/prompts/sum.md
 docs/system-dump.md
 docs/todo.md
 docs/tools.md
+docs/wallpaper/art_cmb.go
+docs/wallpaper/art_gw150914.go
+docs/wallpaper/art_m87.go
+docs/wallpaper/art_magnetar.go
+docs/wallpaper/art_pulsar_hud.go
+docs/wallpaper/art_voyager.go
+docs/wallpaper/PROMPT.md
 .gitignore
 nixos/flake.lock
 nixos/flake.nix
@@ -74,6 +81,7 @@ nixos/modules/core/users.nix
 nixos/modules/default.nix
 nixos/modules/desktop/audio.nix
 nixos/modules/desktop/fonts.nix
+nixos/modules/desktop/scripts/pulsar_wallpaper.go
 nixos/modules/desktop/scripts/waybar-widgets.go
 nixos/modules/desktop/wayland.nix
 nixos/modules/packages/cli.nix
@@ -99,10 +107,11 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 9cec2fe (HEAD -> refactor) perf(waybar): switch network and battery modules to event-driven monitors
+* edd3b11 (HEAD -> refactor, origin/refactor) style(waybar): use lock glyph for active VPN indicator and add vpn class
+* 9cec2fe perf(waybar): switch network and battery modules to event-driven monitors
 * 1d501a8 perf(waybar): use event-driven monitors for network and battery modules
 * f670ee2 perf(waybar): switch battery module to event-driven udevadm monitor
-* 35af792 (origin/refactor) perf(waybar): switch network module to event-driven ip monitor
+* 35af792 perf(waybar): switch network module to event-driven ip monitor
 * dd6bd53 fix(starship): increase scan_timeout to 30ms to prevent home dir warnings
 * 652d261 fix(sway): increase waybar audio debounce window and reorder lock release
 * f42e874 fix(sway): ignore key repeat on audio and mic mute toggles
@@ -1169,6 +1178,1872 @@ Summarize the provided text, logs, or command output using clear technical bulle
 
 ## 4. Media & Viewers (`mpv`, `swayimg`, `zathura`)
 - **`mpv`:** `h/l` (±10с), `j/k` (-4/+1с), `[/]` (скорость ±0.05), `{/}` (0.5x / 2.0x), `x/X` (поворот видео), `|` (отзеркалить), `'` (A-B петля), `L` (зациклить файл), `Alt+hjkl` (сдвиг кадра), `Alt+=/-` (зум), `F` (OSD).
+
+```
+
+## `docs/wallpaper/art_cmb.go`
+```go
+package main
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+	"image/png"
+	"math"
+	"os"
+	"runtime"
+	"sync"
+)
+
+func easeOutCubic(t float64) float64 { return 1 - math.Pow(1-t, 3) }
+
+// cmbField вычисляет псевдо-сферические гармоники реликтового излучения с пиком на l ~ 220 (~1 deg)
+func cmbField(lon, lat float64) float64 {
+	// Преобразуем сферические координаты (lon: -pi..pi, lat: -pi/2..pi/2) в 3D единичный вектор
+	cosLat := math.Cos(lat)
+	x := cosLat * math.Cos(lon)
+	y := cosLat * math.Sin(lon)
+	z := math.Sin(lat)
+
+	// Суперпозиция пространственных волн разного мультипольного масштаба (l = 2..180)
+	v := 0.0
+	// Низкие мультиполи (квадруполь / октуполь)
+	v += 0.35 * math.Sin(2.1*x+1.3*y) * math.Cos(1.9*z-0.7)
+	v += 0.30 * math.Cos(3.4*y-2.2*z) * math.Sin(2.8*x+0.5)
+
+	// Средние мультиполи
+	v += 0.45 * math.Sin(7.5*x+5.2*z+0.8) * math.Cos(6.8*y-4.1*x)
+	v += 0.42 * math.Cos(9.2*y+6.4*z-1.1) * math.Sin(8.1*x-5.9*z)
+
+	// Первый акустический пик (~1 градус — мелкая зернистая структура)
+	v += 0.55 * math.Sin(18.5*x-14.2*y+9.3*z) * math.Cos(16.1*y+13.7*z-0.4)
+	v += 0.48 * math.Cos(24.0*x+19.5*z-11.2*y) * math.Sin(21.3*y-17.8*x+1.2)
+	v += 0.32 * math.Sin(33.0*x+27.0*y-22.0*z)
+
+	return math.Tanh(v * 1.15) // -1 .. +1 (соответствует -200 .. +200 uK)
+}
+
+// mollweideInverse переводит координаты внутри эллипса (u: -1..1, v: -1..1) в (lon, lat)
+func mollweideInverse(u, v float64) (float64, float64, bool) {
+	if u*u+v*v > 1.0 {
+		return 0, 0, false
+	}
+	theta := math.Asin(v)
+	lat := math.Asin((2.0*theta + math.Sin(2.0*theta)) / math.Pi)
+	cosT := math.Cos(theta)
+	if cosT < 1e-6 {
+		return 0, lat, true
+	}
+	lon := math.Pi * u / cosT
+	if math.Abs(lon) > math.Pi {
+		return 0, 0, false
+	}
+	return lon, lat, true
+}
+
+func renderCMBMap(filename string, scanProgress float64) {
+	mapW, mapH := 640, 320
+	img := image.NewRGBA(image.Rect(0, 0, mapW, mapH))
+
+	scanU := -1.0 + 2.05*scanProgress
+
+	for py := 0; py < mapH; py++ {
+		v := 1.0 - 2.0*(float64(py)+0.5)/float64(mapH) // +1 сверху, -1 снизу
+		for px := 0; px < mapW; px++ {
+			u := 2.0*(float64(px)+0.5)/float64(mapW) - 1.0 // -1 слева, +1 справа
+			lon, lat, ok := mollweideInverse(u, v)
+			if !ok {
+				continue
+			}
+
+			// Тонкая координатная сетка Мольвейде (каждые 30° по долготе и широте)
+			degLon := math.Abs(lon * 180.0 / math.Pi)
+			degLat := math.Abs(lat * 180.0 / math.Pi)
+			isGrid := math.Mod(degLon, 30.0) < 0.85 || math.Mod(degLat, 30.0) < 0.85
+
+			if u > scanU {
+				// Неотсканированная область: видна только тёмная координатная сетка
+				if isGrid {
+					img.SetRGBA(px, py, color.RGBA{41, 46, 66, 255})
+				}
+				continue
+			}
+
+			val := cmbField(lon, lat) // -1 (холодные пятна) .. +1 (тёплые пятна)
+			var r, g, b float64
+			if val < 0 {
+				// Холодные флуктуации: тёмно-синий -> циановый (#7dcfff)
+				k := -val
+				r = 18 + 107*k
+				g = 28 + 179*k
+				b = 62 + 193*k
+			} else {
+				// Тёплые флуктуации: лавандовый (#bb9af7) -> янтарный (#e0af68)
+				k := val
+				r = 45 + 179*k
+				g = 32 + 143*k
+				b = 85 + 35*k
+			}
+
+			// Яркий фронт сканирующего луча Planck
+			if scanProgress < 0.99 {
+				distToScan := scanU - u
+				if distToScan >= 0 && distToScan < 0.035 {
+					boost := (1.0 - distToScan/0.035) * 140.0
+					r = math.Min(255, r+boost)
+					g = math.Min(255, g+boost)
+					b = math.Min(255, b+boost)
+				}
+			}
+
+			if isGrid {
+				r = r*0.75 + 25
+				g = g*0.75 + 30
+				b = b*0.75 + 48
+			}
+
+			// Внешняя кайма эллипса
+			if u*u+v*v > 0.985 {
+				r, g, b = 122, 162, 247
+			}
+
+			img.SetRGBA(px, py, color.RGBA{uint8(r), uint8(g), uint8(b), 255})
+		}
+	}
+
+	f, _ := os.Create(filename)
+	png.Encode(f, img)
+	f.Close()
+}
+
+func renderSVG(svgFile, mapPngFile string, p float64) {
+	w, h := 1920.0, 1080.0
+	cx, cy := w/2, h/2+15
+	boxW, boxH := 660.0, 660.0
+	startX, startY := (w-boxW)/2, (h-boxH)/2+28
+	endX := startX + boxW
+	e := easeOutCubic(p)
+
+	f, _ := os.Create(svgFile)
+	defer f.Close()
+
+	ns := "http" + "://www." + "w3.org/" + "2000/svg"
+	fmt.Fprintf(f, `<svg xmlns="%s" width="%.0f" height="%.0f" viewBox="0 0 %.0f %.0f">
+  <rect width="100%%" height="100%%" fill="#000000"/>
+  <g font-family="'IntoneMono Nerd Font', 'Iosevka Nerd Font', monospace">
+`, ns, w, h, w, h)
+
+	bx0, by0 := startX-20, startY-48
+	bx1, by1 := endX+20, startY+boxH+18
+	fmt.Fprintf(f, `    <path d="M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f" fill="none" stroke="#414868" stroke-width="1.4"/>`+"\n",
+		bx0, by0+16, bx0, by0, bx0+16, by0,
+		bx1-16, by0, bx1, by0, bx1, by0+16,
+		bx0, by1-16, bx0, by1, bx0+16, by1,
+		bx1-16, by1, bx1, by1, bx1, by1-16)
+
+	for i := 0; i <= 12; i++ {
+		tx := startX + (boxW/12.0)*float64(i)
+		tickH := 5.0
+		if i%3 == 0 {
+			tickH = 9.0
+		}
+		fmt.Fprintf(f, `    <line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#565f89" stroke-width="1"/>`+"\n", tx, by1+10, tx, by1+10+tickH)
+	}
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="11" letter-spacing="2">l = +180° (ANTICENTER)</text>`+"\n", startX, by1+34)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7aa2f7" font-size="11" text-anchor="middle" letter-spacing="2">GALACTIC CENTER [l = 0°, b = 0°]</text>`+"\n", w/2, by1+34)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="11" text-anchor="end" letter-spacing="2">l = -180°</text>`+"\n", endX, by1+34)
+
+	mapX, mapY := cx-320, cy-185
+	fmt.Fprintf(f, `    <image x="%.0f" y="%.0f" width="640" height="320" href="%s"/>`+"\n", mapX, mapY, mapPngFile)
+	fmt.Fprintf(f, `    <ellipse cx="%.0f" cy="%.0f" rx="320" ry="160" fill="none" stroke="#7aa2f7" stroke-width="1.3" stroke-opacity="0.8"/>`+"\n", cx, mapY+160)
+
+	barY := mapY + 355
+	fmt.Fprintf(f, `    <defs><linearGradient id="cmbScale" x1="0%%" y1="0%%" x2="100%%" y2="0%%">
+      <stop offset="0%%" stop-color="#7dcfff"/>
+      <stop offset="50%%" stop-color="#1a1b26"/>
+      <stop offset="100%%" stop-color="#e0af68"/>
+    </linearGradient></defs>`+"\n")
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="360" height="8" rx="2" fill="url(#cmbScale)" stroke="#292e42" stroke-width="1"/>`+"\n", cx-180, barY)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7dcfff" font-size="11" text-anchor="end">-200 μK (COLD)</text>`+"\n", cx-192, barY+8)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="11" text-anchor="middle">T₀ = 2.7255 K</text>`+"\n", cx, barY+24)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#e0af68" font-size="11">+200 μK (HOT)</text>`+"\n", cx+192, barY+8)
+
+	lx, lw, ly := 115.0, 400.0, startY-15
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7dcfff" font-size="11" letter-spacing="3">ESA PLANCK MISSION // ΛCDM MODEL</text>`+"\n", lx, ly)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#c0caf5" font-size="25" font-weight="bold" letter-spacing="1.5">RELIC RADIATION</text>`+"\n", lx, ly+32)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="13" letter-spacing="1.5">LAST SCATTERING SURFACE // z = 1090</text>`+"\n", lx, ly+54)
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", lx, ly+70, lx+lw, ly+70)
+
+	leftMetrics := [][2]string{
+		{"UNIVERSE AGE (t₀)", "13.787 ± 0.020 Gyr"},
+		{"RECOMBINATION EPOCH", "379,000 YR AFTER BIG BANG"},
+		{"HUBBLE CONSTANT (H₀)", "67.36 ± 0.54 km/s/Mpc"},
+		{"DARK ENERGY (Ω_Λ)", "68.47 %  (ACCELERATION)"},
+		{"COLD DARK MATTER (Ω_c)", "26.45 %  (HALO STRUCTURE)"},
+		{"BARYONIC MATTER (Ω_b)", "4.93 %   (ORDINARY ATOMS)"},
+		{"CURVATURE (Ω_k)", "0.0007 ± 0.0019 (FLAT)"},
+		{"SPECTRAL INDEX (n_s)", "0.9649 ± 0.0042"},
+	}
+	curY := ly + 102
+	for _, m := range leftMetrics {
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="12" letter-spacing="1">%s</text>`+"\n", lx, curY, m[0])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#a9b1d6" font-size="12" text-anchor="end" letter-spacing="0.8">%s</text>`+"\n", lx+lw, curY, m[1])
+		curY += 30
+	}
+
+	profY := curY + 28
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", lx, profY-16, lx+lw, profY-16)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7aa2f7" font-size="11" letter-spacing="2">ANGULAR POWER SPECTRUM D_ℓ (μK²)</text>`+"\n", lx, profY+6)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="110" fill="#090a0f" stroke="#292e42" stroke-width="1"/>`+"\n", lx, profY+18, lw)
+
+	var specPath string
+	for i := 0; i <= 160; i++ {
+		k := float64(i) / 160.0
+		px := lx + k*lw
+		sw := 16.0 * math.Exp(-k*4.0)
+		p1 := 86.0 * math.Exp(-math.Pow((k-0.26)/0.08, 2))
+		p2 := 42.0 * math.Exp(-math.Pow((k-0.52)/0.07, 2))
+		p3 := 34.0 * math.Exp(-math.Pow((k-0.76)/0.07, 2))
+		py := (profY + 120) - (sw + p1 + p2 + p3)
+		if i == 0 {
+			specPath = fmt.Sprintf("M %.1f %.1f", px, py)
+		} else {
+			specPath += fmt.Sprintf(" L %.1f %.1f", px, py)
+		}
+	}
+	fmt.Fprintf(f, `    <path d="%s" fill="none" stroke="#7dcfff" stroke-width="1.6"/>`+"\n", specPath)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="10" letter-spacing="1.5">1ST ACOUSTIC PEAK: ℓ ≈ 220 (θ ≈ 0.82°)</text>`+"\n", lx, profY+146)
+	fmt.Fprintf(f, `    <polyline points="%.0f,%.0f %.0f,%.0f %.0f,%.0f" fill="none" stroke="#414868" stroke-width="1" stroke-dasharray="3,3"/>`+"\n", lx+lw+12, ly+32, bx0-20, ly+32, bx0, ly+60)
+	fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="2.5" fill="#7dcfff"/>`+"\n", bx0, ly+60)
+
+	rx, rw, ry := endX+115.0, 400.0, startY-15
+	statusText := fmt.Sprintf("SKY SURVEY SCAN: %03.0f%%", e*100)
+	statusCol := "#e0af68"
+	if p >= 0.99 {
+		statusText = "ALL-SKY MAP: CALIBRATED // L2"
+		statusCol = "#9ece6a"
+	}
+
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="11" letter-spacing="3">PLANCK SPACE OBSERVATORY // L2</text>`+"\n", rx, ry)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#c0caf5" font-size="25" font-weight="bold" letter-spacing="1.5">T₀ = 2.7255 K</text>`+"\n", rx, ry+32)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="%s" font-size="13" letter-spacing="1.5">%s</text>`+"\n", rx, ry+54, statusCol, statusText)
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", rx, ry+70, rx+rw, ry+70)
+
+	rightMetrics := [][2]string{
+		{"ORBITAL STATION", "SUN-EARTH L2 (1.5M km)"},
+		{"BOLOMETER TEMP", "0.10 K (100 mK CRYOSTAT)"},
+		{"FREQUENCY BANDS", "30 GHz – 857 GHz (9 CH)"},
+		{"PEAK WAVELENGTH", "1.063 mm (160.23 GHz)"},
+		{"PHOTON DENSITY", "411 PHOTONS / cm³"},
+		{"CMB DIPOLE VELOCITY", "369.82 ± 0.11 km/s"},
+		{"RMS ANISOTROPY", "ΔT / T ≈ 1.8 × 10⁻⁵"},
+		{"ANGULAR RESOLUTION", "5.0 ARCMIN @ 217 GHz"},
+	}
+	curY = ry + 102
+	for _, m := range rightMetrics {
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="12" letter-spacing="1">%s</text>`+"\n", rx, curY, m[0])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#a9b1d6" font-size="12" text-anchor="end" letter-spacing="0.8">%s</text>`+"\n", rx+rw, curY, m[1])
+		curY += 30
+	}
+
+	specY := curY + 28
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", rx, specY-16, rx+rw, specY-16)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="11" letter-spacing="2">BLACKBODY SPECTRUM (COBE / FIRAS)</text>`+"\n", rx, specY+6)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="110" fill="#090a0f" stroke="#292e42" stroke-width="1"/>`+"\n", rx, specY+18, rw)
+
+	bars := 36
+	barW := (rw - 24) / float64(bars)
+	for b := 0; b < bars; b++ {
+		k := float64(b) / float64(bars-1)
+		x := 0.4 + k*9.5
+		planck := (x * x * x) / (math.Exp(x) - 1.0)
+		bh := (planck / 1.42) * 86.0
+		bx := rx + 12 + float64(b)*barW
+		by := (specY + 120) - bh
+		col := "#292e42"
+		op := 0.30
+		if k <= e {
+			op = 0.88
+			if bh > 72 {
+				col = "#e0af68"
+			} else if bh > 45 {
+				col = "#7dcfff"
+			} else {
+				col = "#7aa2f7"
+			}
+		}
+		fmt.Fprintf(f, `    <rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" fill-opacity="%.2f"/>`+"\n",
+			bx, by, barW*0.68, bh, col, op)
+	}
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="10" letter-spacing="1.5">DEVIATION FROM BLACKBODY: &lt; 50 ppm</text>`+"\n", rx, specY+146)
+	fmt.Fprintf(f, `    <polyline points="%.0f,%.0f %.0f,%.0f %.0f,%.0f" fill="none" stroke="#414868" stroke-width="1" stroke-dasharray="3,3"/>`+"\n", rx-12, ry+32, bx1+20, ry+32, bx1, ry+60)
+	fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="2.5" fill="#bb9af7"/>`+"\n", bx1, ry+60)
+	fmt.Fprintln(f, "  </g>\n</svg>")
+}
+
+func main() {
+	if len(os.Args) > 1 && os.Args[1] == "anim" {
+		os.RemoveAll("/tmp/cmb_frames")
+		os.MkdirAll("/tmp/cmb_frames", 0755)
+		animFrames := 75
+		var wg sync.WaitGroup
+		sem := make(chan struct{}, runtime.NumCPU())
+		for i := 0; i < animFrames; i++ {
+			wg.Add(1)
+			sem <- struct{}{}
+			go func(idx int) {
+				defer wg.Done()
+				defer func() { <-sem }()
+				p := float64(idx) / float64(animFrames-1)
+				mapFile := fmt.Sprintf("/tmp/cmb_frames/map_%03d.png", idx)
+				svgFile := fmt.Sprintf("/tmp/cmb_frames/f_%03d.svg", idx)
+				renderCMBMap(mapFile, easeOutCubic(p))
+				renderSVG(svgFile, mapFile, p)
+			}(i)
+		}
+		wg.Wait()
+		return
+	}
+	renderCMBMap("/tmp/cmb_map_final.png", 1.0)
+	renderSVG("/tmp/cmb_final.svg", "/tmp/cmb_map_final.png", 1.0)
+}
+
+```
+
+## `docs/wallpaper/art_gw150914.go`
+```go
+package main
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"runtime"
+	"sync"
+)
+
+func easeInOutQuad(t float64) float64 {
+	if t < 0.5 {
+		return 2 * t * t
+	}
+	return 1 - math.Pow(-2*t+2, 2)/2
+}
+
+func renderFrame(filename string, p float64) {
+	w, h := 1920.0, 1080.0
+	cx, cy := w/2, h/2+15
+	boxW, boxH := 580.0, 660.0
+	startX, startY := (w-boxW)/2, (h-boxH)/2+28
+	endX := startX + boxW
+
+	// Физические фазы события: 0..0.72 inspiral, 0.72 merger, 0.72..1.0 ringdown
+	mergerT := 0.72
+	inspiralFrac := math.Min(1.0, p/mergerT)
+	merged := p >= mergerT
+
+	// Текущая частота GW (35 Hz -> 250 Hz) и орбитальная скорость (0.25c -> 0.60c)
+	curFreq := 35.0 + 215.0*math.Pow(inspiralFrac, 2.2)
+	curVel := 0.25 + 0.35*math.Pow(inspiralFrac, 1.8)
+	curSep := 360.0 * math.Pow(1.0-inspiralFrac, 0.65)
+	if merged {
+		curFreq = 250.0
+		curVel = 0.60
+		curSep = 0.0
+	}
+
+	waveRadius := 440.0 * (0.15 + 0.85*p)
+	ampScale := 0.35 + 0.65*math.Sin(math.Min(1.0, p/0.85)*math.Pi*0.5)
+
+	f, _ := os.Create(filename)
+	defer f.Close()
+
+	ns := "http" + "://www." + "w3.org/" + "2000/svg"
+	fmt.Fprintf(f, `<svg xmlns="%s" width="%.0f" height="%.0f" viewBox="0 0 %.0f %.0f">
+  <defs>
+    <linearGradient id="gwGrad" x1="0%%" y1="0%%" x2="100%%" y2="0%%">
+      <stop offset="0%%" stop-color="#bb9af7"/>
+      <stop offset="50%%" stop-color="#7aa2f7"/>
+      <stop offset="100%%" stop-color="#7dcfff"/>
+    </linearGradient>
+    <radialGradient id="wellGlow" cx="50%%" cy="50%%" r="50%%">
+      <stop offset="0%%" stop-color="#7dcfff" stop-opacity="0.35"/>
+      <stop offset="60%%" stop-color="#7aa2f7" stop-opacity="0.10"/>
+      <stop offset="100%%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="100%%" height="100%%" fill="#000000"/>
+  <g font-family="'JetBrainsMono Nerd Font', monospace">
+`, ns, w, h, w, h)
+
+	// Угловые скобки и шкала времени вокруг центрального блока
+	bx0, by0 := startX-24, startY-48
+	bx1, by1 := endX+24, startY+boxH+18
+	fmt.Fprintf(f, `    <path d="M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f" fill="none" stroke="#414868" stroke-width="1.4"/>`+"\n",
+		bx0, by0+16, bx0, by0, bx0+16, by0,
+		bx1-16, by0, bx1, by0, bx1, by0+16,
+		bx0, by1-16, bx0, by1, bx0+16, by1,
+		bx1-16, by1, bx1, by1, bx1, by1-16)
+
+	for i := 0; i <= 10; i++ {
+		tx := startX + (boxW/10.0)*float64(i)
+		tickH := 5.0
+		if i%5 == 0 {
+			tickH = 9.0
+		}
+		fmt.Fprintf(f, `    <line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#565f89" stroke-width="1"/>`+"\n", tx, by1+10, tx, by1+10+tickH)
+	}
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="11" letter-spacing="2">t - 0.15 s (INSPIRAL)</text>`+"\n", startX, by1+34)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7aa2f7" font-size="11" text-anchor="middle" letter-spacing="2">ISCO MERGER [t = 0.00 s]</text>`+"\n", w/2, by1+34)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="11" text-anchor="end" letter-spacing="2">t + 0.05 s (RINGDOWN)</text>`+"\n", endX, by1+34)
+
+	// ЛЕВАЯ ПАНЕЛЬ: АСТРОФИЗИЧЕСКИЙ ПАСПОРТ И ДИНАМИКА СБЛИЖЕНИЯ
+	lx, lw, ly := 145.0, 410.0, startY-15
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7dcfff" font-size="11" letter-spacing="3">LIGO SCIENTIFIC COLLABORATION</text>`+"\n", lx, ly)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#c0caf5" font-size="26" font-weight="bold" letter-spacing="2">GW150914</text>`+"\n", lx, ly+32)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="13" letter-spacing="1.5">BINARY BLACK HOLE MERGER // BBH</text>`+"\n", lx, ly+54)
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", lx, ly+70, lx+lw, ly+70)
+
+	leftMetrics := [][2]string{
+		{"EVENT UTC", "14 SEP 2015 // 09:50:45"},
+		{"COMPONENT MASSES", "35.6 M☉ + 30.6 M☉"},
+		{"FINAL KERR BH", "62.2 M☉  (SPIN χ = 0.67)"},
+		{"RADIATED ENERGY", "3.0 M☉c² (5.4 × 10⁴⁷ J)"},
+		{"LUMINOSITY DIST.", "410 Mpc (~1.34 BLY | z=0.09)"},
+		{"ORBITAL SEPARATION", fmt.Sprintf("%.0f km (%.1f R_s)", curSep, curSep/185.0)},
+		{"TANGENTIAL VELOCITY", fmt.Sprintf("%.2f c (%.0f km/s)", curVel, curVel*299792)},
+		{"GW FREQUENCY", fmt.Sprintf("%.1f Hz  |  QUADRUPOLE", curFreq)},
+	}
+	curY := ly + 102
+	for idx, m := range leftMetrics {
+		valCol := "#a9b1d6"
+		if idx >= 5 {
+			valCol = "#7dcfff" // живые параметры выделены цианом
+		}
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="12" letter-spacing="1.2">%s</text>`+"\n", lx, curY, m[0])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="%s" font-size="12" text-anchor="end" letter-spacing="1">%s</text>`+"\n", lx+lw, curY, valCol, m[1])
+		curY += 30
+	}
+
+	// Осциллограмма чирп-сигнала h(t) с живым курсором времени слева снизу
+	profY := curY + 28
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", lx, profY-16, lx+lw, profY-16)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7aa2f7" font-size="11" letter-spacing="2">NUMERICAL RELATIVITY STRAIN h(t)</text>`+"\n", lx, profY+6)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="110" fill="#090a0f" stroke="#292e42" stroke-width="1"/>`+"\n", lx, profY+18, lw)
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#1f2335" stroke-width="1" stroke-dasharray="2,2"/>`+"\n", lx, profY+73, lx+lw, profY+73)
+
+	var chirpPath string
+	var cursorY float64
+	for i := 0; i <= 200; i++ {
+		k := float64(i) / 200.0
+		px := lx + k*lw
+		var strain float64
+		if k < mergerT {
+			tau := (mergerT + 0.03) - k
+			amp := 0.11 / math.Pow(tau, 0.45)
+			phase := 17.5 / math.Pow(tau, 0.55)
+			strain = amp * math.Sin(phase)
+		} else {
+			dt := k - mergerT
+			strain = 0.88 * math.Exp(-dt*17.0) * math.Cos(dt*135.0)
+		}
+		py := (profY + 73) - strain*41.0
+		if math.Abs(k-p) <= 0.006 {
+			cursorY = py
+		}
+		if i == 0 {
+			chirpPath = fmt.Sprintf("M %.1f %.1f", px, py)
+		} else {
+			chirpPath += fmt.Sprintf(" L %.1f %.1f", px, py)
+		}
+	}
+	fmt.Fprintf(f, `    <path d="%s" fill="none" stroke="#7dcfff" stroke-width="1.5"/>`+"\n", chirpPath)
+
+	// Живой маркер текущей фазы на осциллограмме
+	cursorX := lx + p*lw
+	fmt.Fprintf(f, `    <line x1="%.1f" y1="%.0f" x2="%.1f" y2="%.0f" stroke="#bb9af7" stroke-width="1" stroke-opacity="0.7"/>`+"\n", cursorX, profY+18, cursorX, profY+128)
+	fmt.Fprintf(f, `    <circle cx="%.1f" cy="%.1f" r="3.2" fill="#bb9af7"/>`+"\n", cursorX, cursorY)
+
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="10" letter-spacing="1.5">PEAK POWER: 3.6 × 10⁵⁶ erg/s (&gt; ALL STARS)</text>`+"\n", lx, profY+146)
+	fmt.Fprintf(f, `    <polyline points="%.0f,%.0f %.0f,%.0f %.0f,%.0f" fill="none" stroke="#414868" stroke-width="1" stroke-dasharray="3,3"/>`+"\n", lx+lw+12, ly+32, bx0-24, ly+32, bx0, ly+60)
+	fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="2.5" fill="#7dcfff"/>`+"\n", bx0, ly+60)
+
+	// ПРАВАЯ ПАНЕЛЬ: ТЕЛЕМЕТРИЯ ИНТЕРФЕРОМЕТРОВ LIGO
+	rx, rw, ry := endX+115.0, 410.0, startY-15
+	phaseLabel := "PHASE: INSPIRAL // ORBITAL DECAY"
+	statusCol := "#e0af68"
+	if p >= 0.99 {
+		phaseLabel = "DETECTION: CONFIRMED // > 5.1 σ"
+		statusCol = "#9ece6a"
+	} else if merged {
+		phaseLabel = "PHASE: KERR RINGDOWN // QUASINORMAL"
+		statusCol = "#bb9af7"
+	}
+
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="11" letter-spacing="3">LASER INTERFEROMETER // aLIGO</text>`+"\n", rx, ry)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#c0caf5" font-size="26" font-weight="bold" letter-spacing="2">h = 1.0 × 10⁻²¹</text>`+"\n", rx, ry+32)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="%s" font-size="13" letter-spacing="1.5">%s</text>`+"\n", rx, ry+54, statusCol, phaseLabel)
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", rx, ry+70, rx+rw, ry+70)
+
+	rightMetrics := [][2]string{
+		{"DETECTORS ONLINE", "H1 (HANFORD) &amp; L1 (LIVINGSTON)"},
+		{"BASELINE SEPARATION", "3,002 km (10.0 ms LIGHT)"},
+		{"ARRIVAL TIME LAG", "Δt = 6.9 (+0.5 / -0.4) ms"},
+		{"ARM CAVITY LENGTH", "4.00 km FABRY-PÉROT"},
+		{"LASER WAVELENGTH", "1064 nm (Nd:YAG 200 W)"},
+		{"MIRROR DISPLACEMENT", "ΔL ≈ 4 × 10⁻¹⁸ m (1/1000 p⁺)"},
+		{"COMBINED SNR (ρ)", "24.0 (H1: 19.7 | L1: 13.3)"},
+		{"FALSE ALARM RATE", "&lt; 1 PER 203,000 YEARS"},
+	}
+	curY = ry + 102
+	for _, m := range rightMetrics {
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="12" letter-spacing="1.2">%s</text>`+"\n", rx, curY, m[0])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#a9b1d6" font-size="12" text-anchor="end" letter-spacing="1">%s</text>`+"\n", rx+rw, curY, m[1])
+		curY += 30
+	}
+
+	// Спектрограмма чирпа (Time-Frequency Sweep) справа снизу
+	specY := curY + 28
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", rx, specY-16, rx+rw, specY-16)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="11" letter-spacing="2">CHIRP FREQUENCY SWEEP (35..250 Hz)</text>`+"\n", rx, specY+6)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="110" fill="#090a0f" stroke="#292e42" stroke-width="1"/>`+"\n", rx, specY+18, rw)
+
+	bars := 36
+	barW := (rw - 24) / float64(bars)
+	var sweepCurve string
+	for b := 0; b < bars; b++ {
+		k := float64(b) / float64(bars-1)
+		var freqH float64
+		if k < mergerT {
+			freqH = 12.0 + 78.0*math.Pow(k/mergerT, 2.3)
+		} else {
+			freqH = 90.0 * math.Exp(-(k-mergerT)*10.0)
+		}
+		bx := rx + 12 + float64(b)*barW
+		by := (specY + 120) - freqH
+		if b == 0 {
+			sweepCurve = fmt.Sprintf("M %.1f %.1f", bx+barW*0.34, by)
+		} else {
+			sweepCurve += fmt.Sprintf(" L %.1f %.1f", bx+barW*0.34, by)
+		}
+		col := "#292e42"
+		op := 0.30
+		if k <= p {
+			op = 0.88
+			if freqH > 68 {
+				col = "#7dcfff"
+			} else if freqH > 35 {
+				col = "#7aa2f7"
+			} else {
+				col = "#bb9af7"
+			}
+		}
+		fmt.Fprintf(f, `    <rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" fill-opacity="%.2f"/>`+"\n",
+			bx, by, barW*0.68, freqH, col, op)
+	}
+	fmt.Fprintf(f, `    <path d="%s" fill="none" stroke="#c0caf5" stroke-width="1" stroke-opacity="0.45"/>`+"\n", sweepCurve)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="10" letter-spacing="1.5">SIGNIFICANCE: 5.1 σ  |  MATCHED FILTER</text>`+"\n", rx, specY+146)
+	fmt.Fprintf(f, `    <polyline points="%.0f,%.0f %.0f,%.0f %.0f,%.0f" fill="none" stroke="#414868" stroke-width="1" stroke-dasharray="3,3"/>`+"\n", rx-12, ry+32, bx1+24, ry+32, bx1, ry+60)
+	fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="2.5" fill="#bb9af7"/>`+"\n", bx1, ry+60)
+	fmt.Fprintln(f, `  </g>`)
+
+	// ЦЕНТРАЛЬНАЯ 3D-СЕТКА ПРОСТРАНСТВА-ВРЕМЕНИ С КВАДРУПОЛЬНОЙ ГРАВИТАЦИОННОЙ ВОЛНОЙ
+	rows := 52
+	cols := 88
+	gridW, gridD := 540.0, 520.0
+	tilt := 0.56
+	phaseSpin := p * math.Pi * 8.0
+
+	for r := 0; r < rows; r++ {
+		v := float64(r)/float64(rows-1) - 0.5
+		zWorld := v * gridD
+		var d string
+		for c := 0; c <= cols; c++ {
+			u := float64(c)/float64(cols) - 0.5
+			xWorld := u * gridW
+			dist := math.Hypot(xWorld, zWorld)
+			ang := math.Atan2(zWorld, xWorld)
+
+			// Гравитационная воронка в центре
+			well := -72.0 * math.Exp(-(dist*dist)/(2*50.0*50.0)) * ampScale
+			var ripple float64
+			if dist > 20.0 && dist < waveRadius+45.0 {
+				frontEnv := 1.0 - math.Max(0, math.Min(1, (dist-waveRadius)/45.0))
+				spiral := math.Cos(2.0*ang - dist*0.072 + phaseSpin)
+				decay := math.Exp(-dist * 0.0040)
+				ripple = 25.0 * spiral * decay * frontEnv * ampScale
+			}
+
+			yWorld := well + ripple
+			sx := cx + xWorld*(1.0-v*0.18)
+			sy := cy + zWorld*tilt - yWorld
+			if c == 0 {
+				d = fmt.Sprintf("M %.1f %.1f", sx, sy)
+			} else {
+				d += fmt.Sprintf(" L %.1f %.1f", sx, sy)
+			}
+		}
+		xLeft := cx - (gridW/2)*(1.0-v*0.18)
+		xRight := cx + (gridW/2)*(1.0-v*0.18)
+		yBase := cy + zWorld*tilt + 100
+		fillPath := fmt.Sprintf("%s L %.1f %.1f L %.1f %.1f Z", d, xRight, yBase, xLeft, yBase)
+		op := 0.30 + 0.70*(float64(r)/float64(rows))
+		fmt.Fprintf(f, `  <path d="%s" fill="#000000" stroke="none"/>`+"\n", fillPath)
+		fmt.Fprintf(f, `  <path d="%s" fill="none" stroke="url(#gwGrad)" stroke-width="1.4" stroke-opacity="%.2f"/>`+"\n", d, op)
+	}
+
+	// Кольцо ISCO (последняя устойчивая орбита) на дне гравитационной воронки
+	wellCenterY := cy + 44*ampScale
+	fmt.Fprintf(f, `  <ellipse cx="%.1f" cy="%.1f" rx="46" ry="%.1f" fill="url(#wellGlow)" stroke="#7aa2f7" stroke-width="0.9" stroke-opacity="0.45" stroke-dasharray="3,3"/>`+"\n",
+		cx, wellCenterY, 46*tilt)
+
+	// Спиральные траектории сближения двух чёрных дыр и сами горизонты событий
+	if !merged {
+		sepPx := 38.0 * math.Pow(1.0-inspiralFrac, 0.65)
+		bhAng := phaseSpin * 0.5
+		for _, sign := range []float64{-1, 1} {
+			// Короткий орбитальный шлейф за каждой чёрной дырой
+			var trail string
+			for step := 0; step <= 14; step++ {
+				back := float64(step) * 0.09
+				aTrail := bhAng - back
+				rTrail := sepPx + float64(step)*1.2
+				tx := cx + sign*rTrail*math.Cos(aTrail)
+				ty := wellCenterY + sign*rTrail*math.Sin(aTrail)*tilt
+				if step == 0 {
+					trail = fmt.Sprintf("M %.1f %.1f", tx, ty)
+				} else {
+					trail += fmt.Sprintf(" L %.1f %.1f", tx, ty)
+				}
+			}
+			fmt.Fprintf(f, `  <path d="%s" fill="none" stroke="#7dcfff" stroke-width="1.2" stroke-opacity="0.45"/>`+"\n", trail)
+
+			bx := cx + sign*sepPx*math.Cos(bhAng)
+			by := wellCenterY + sign*sepPx*math.Sin(bhAng)*tilt
+			fmt.Fprintf(f, `  <circle cx="%.1f" cy="%.1f" r="6.2" fill="#000000" stroke="#7dcfff" stroke-width="1.8"/>`+"\n", bx, by)
+		}
+	} else {
+		// Единая результирующая чёрная дыра Керра (62.2 M☉) с фотонным кольцом после слияния
+		ringPulse := 1.0 + 0.15*math.Exp(-(p-mergerT)*18.0)*math.Cos((p-mergerT)*90.0)
+		fmt.Fprintf(f, `  <circle cx="%.1f" cy="%.1f" r="%.1f" fill="none" stroke="#bb9af7" stroke-width="1.2" stroke-opacity="0.65"/>`+"\n", cx, wellCenterY, 13.5*ringPulse)
+		fmt.Fprintf(f, `  <circle cx="%.1f" cy="%.1f" r="9.2" fill="#000000" stroke="#7dcfff" stroke-width="2.2"/>`+"\n", cx, wellCenterY)
+	}
+
+	fmt.Fprintln(f, `</svg>`)
+}
+
+func main() {
+	if len(os.Args) > 1 && os.Args[1] == "anim" {
+		os.RemoveAll("/tmp/gw_frames")
+		os.MkdirAll("/tmp/gw_frames", 0755)
+		animFrames := 75 // 2.5 сек динамики слияния + 5 сек удержания финала
+		var wg sync.WaitGroup
+		sem := make(chan struct{}, runtime.NumCPU())
+		for i := 0; i < animFrames; i++ {
+			wg.Add(1)
+			sem <- struct{}{}
+			go func(idx int) {
+				defer wg.Done()
+				defer func() { <-sem }()
+				p := float64(idx) / float64(animFrames-1)
+				renderFrame(fmt.Sprintf("/tmp/gw_frames/f_%03d.svg", idx), p)
+			}(i)
+		}
+		wg.Wait()
+		return
+	}
+	renderFrame("/tmp/gw_final.svg", 1.0)
+}
+
+```
+
+## `docs/wallpaper/art_m87.go`
+```go
+package main
+
+import (
+	"fmt"
+	"math"
+	"math/rand"
+	"os"
+	"runtime"
+	"sync"
+)
+
+func easeOutCubic(t float64) float64 { return 1 - math.Pow(1-t, 3) }
+
+type PlasmaParticle struct {
+	R, BaseAng, Speed, Size, Temp float64
+}
+
+func generateDisk(n int) []PlasmaParticle {
+	rng := rand.New(rand.NewSource(2019))
+	pts := make([]PlasmaParticle, n)
+	for i := 0; i < n; i++ {
+		// Орбиты от фотонного кольца (r=118) до внешнего края диска (r=275)
+		u := math.Pow(rng.Float64(), 1.35)
+		r := 118.0 + u*157.0
+		// Кеплеровская угловая скорость ~ r^(-1.5)
+		speed := 2.4 * math.Pow(130.0/r, 1.3)
+		pts[i] = PlasmaParticle{
+			R:       r,
+			BaseAng: rng.Float64() * 2 * math.Pi,
+			Speed:   speed,
+			Size:    1.1 + rng.Float64()*1.8,
+			Temp:    1.0 - u,
+		}
+	}
+	return pts
+}
+
+func renderFrame(filename string, disk []PlasmaParticle, p float64) {
+	w, h := 1920.0, 1080.0
+	cx, cy := w/2, h/2+15
+	boxW, boxH := 580.0, 660.0
+	startX, startY := (w-boxW)/2, (h-boxH)/2+28
+	endX := startX + boxW
+
+	e := easeOutCubic(p)
+	spinPhase := p * math.Pi * 1.65
+	jetGrow := math.Min(1.0, p/0.85)
+
+	f, _ := os.Create(filename)
+	defer f.Close()
+
+	ns := "http" + "://www." + "w3.org/" + "2000/svg"
+	fmt.Fprintf(f, `<svg xmlns="%s" width="%.0f" height="%.0f" viewBox="0 0 %.0f %.0f">
+  <defs>
+    <radialGradient id="photonRing" cx="50%%" cy="50%%" r="50%%">
+      <stop offset="58%%" stop-color="#000000" stop-opacity="1"/>
+      <stop offset="72%%" stop-color="#7dcfff" stop-opacity="0.95"/>
+      <stop offset="82%%" stop-color="#7aa2f7" stop-opacity="0.45"/>
+      <stop offset="100%%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="jetTop" x1="0%%" y1="100%%" x2="0%%" y2="0%%">
+      <stop offset="0%%" stop-color="#7dcfff" stop-opacity="0.65"/>
+      <stop offset="60%%" stop-color="#bb9af7" stop-opacity="0.22"/>
+      <stop offset="100%%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="jetBot" x1="0%%" y1="0%%" x2="0%%" y2="100%%">
+      <stop offset="0%%" stop-color="#7dcfff" stop-opacity="0.45"/>
+      <stop offset="60%%" stop-color="#7aa2f7" stop-opacity="0.15"/>
+      <stop offset="100%%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="softGlow" x="-20%%" y="-20%%" width="140%%" height="140%%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="100%%" height="100%%" fill="#000000"/>
+  <g font-family="'IntoneMono Nerd Font', 'Iosevka Nerd Font', monospace">
+`, ns, w, h, w, h)
+
+	// Угловые скобки и шкала углового масштаба (microarcseconds)
+	bx0, by0 := startX-24, startY-48
+	bx1, by1 := endX+24, startY+boxH+18
+	fmt.Fprintf(f, `    <path d="M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f" fill="none" stroke="#414868" stroke-width="1.4"/>`+"\n",
+		bx0, by0+16, bx0, by0, bx0+16, by0,
+		bx1-16, by0, bx1, by0, bx1, by0+16,
+		bx0, by1-16, bx0, by1, bx0+16, by1,
+		bx1-16, by1, bx1, by1, bx1, by1-16)
+
+	for i := 0; i <= 10; i++ {
+		tx := startX + (boxW/10.0)*float64(i)
+		tickH := 5.0
+		if i%5 == 0 {
+			tickH = 9.0
+		}
+		fmt.Fprintf(f, `    <line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#565f89" stroke-width="1"/>`+"\n", tx, by1+10, tx, by1+10+tickH)
+	}
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="11" letter-spacing="2">-80 μas (WEST)</text>`+"\n", startX, by1+34)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7aa2f7" font-size="11" text-anchor="middle" letter-spacing="2">SHADOW DIAMETER: 42 ± 3 μas</text>`+"\n", w/2, by1+34)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="11" text-anchor="end" letter-spacing="2">+80 μas (EAST)</text>`+"\n", endX, by1+34)
+
+	// ЛЕВАЯ ПАНЕЛЬ: ПАСПОРТ СВЕРХМАССИВНОЙ ЧЁРНОЙ ДЫРЫ M87*
+	lx, lw, ly := 145.0, 410.0, startY-15
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7dcfff" font-size="11" letter-spacing="3">EVENT HORIZON TELESCOPE // EHT</text>`+"\n", lx, ly)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#c0caf5" font-size="26" font-weight="bold" letter-spacing="2">M87* (POWEHI)</text>`+"\n", lx, ly+32)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="13" letter-spacing="1.5">SUPERMASSIVE KERR BLACK HOLE</text>`+"\n", lx, ly+54)
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", lx, ly+70, lx+lw, ly+70)
+
+	leftMetrics := [][2]string{
+		{"HOST GALAXY", "MESSIER 87 (NGC 4486)"},
+		{"CONSTELLATION", "VIRGO CLUSTER (RA 12h 30m)"},
+		{"EQUATORIAL DEC", "+12° 23' 28.04\" (J2000)"},
+		{"DISTANCE", "53.5 MILLION LY (16.4 Mpc)"},
+		{"BLACK HOLE MASS", "(6.5 ± 0.7) × 10⁹ M☉"},
+		{"SCHWARZSCHILD R_s", "1.92 × 10¹⁰ km (128.4 AU)"},
+		{"PHOTON RING", "b_c = √27 GM/c² (42 μas)"},
+		{"SPIN PARAMETER", "a* = 0.90 ± 0.05 (PROGRADE)"},
+	}
+	curY := ly + 102
+	for _, m := range leftMetrics {
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="12" letter-spacing="1.2">%s</text>`+"\n", lx, curY, m[0])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#a9b1d6" font-size="12" text-anchor="end" letter-spacing="1">%s</text>`+"\n", lx+lw, curY, m[1])
+		curY += 30
+	}
+
+	// Профиль яркости поперечного сечения тени (Brightness Cross-Section) слева снизу
+	profY := curY + 28
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", lx, profY-16, lx+lw, profY-16)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7aa2f7" font-size="11" letter-spacing="2">BRIGHTNESS TEMPERATURE PROFILE</text>`+"\n", lx, profY+6)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="110" fill="#090a0f" stroke="#292e42" stroke-width="1"/>`+"\n", lx, profY+18, lw)
+
+	var profPath string
+	for i := 0; i <= 140; i++ {
+		k := float64(i) / 140.0
+		px := lx + k*lw
+		// Два пика фотонного кольца (левый усилен эффектом Доплера) и глубокий провал тени в центре
+		leftPeak := 84.0 * math.Exp(-math.Pow((k-0.31)/0.065, 2))
+		rightPeak := 56.0 * math.Exp(-math.Pow((k-0.69)/0.065, 2))
+		py := (profY + 118) - (leftPeak + rightPeak)
+		if i == 0 {
+			profPath = fmt.Sprintf("M %.1f %.1f", px, py)
+		} else {
+			profPath += fmt.Sprintf(" L %.1f %.1f", px, py)
+		}
+	}
+	fmt.Fprintf(f, `    <path d="%s" fill="none" stroke="#7dcfff" stroke-width="1.6"/>`+"\n", profPath)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="10" letter-spacing="1.5">T_b ≈ 6 × 10⁹ K  |  DOPPLER BEAMING: 3.4x</text>`+"\n", lx, profY+146)
+	fmt.Fprintf(f, `    <polyline points="%.0f,%.0f %.0f,%.0f %.0f,%.0f" fill="none" stroke="#414868" stroke-width="1" stroke-dasharray="3,3"/>`+"\n", lx+lw+12, ly+32, bx0-24, ly+32, bx0, ly+60)
+	fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="2.5" fill="#7dcfff"/>`+"\n", bx0, ly+60)
+
+	// ПРАВАЯ ПАНЕЛЬ: ТЕЛЕМЕТРИЯ ГЛОБАЛЬНОГО ИНТЕРФЕРОМЕТРА EHT
+	rx, rw, ry := endX+115.0, 410.0, startY-15
+	statusText := fmt.Sprintf("VLBI CORRELATION: %03.0f%%", e*100)
+	statusCol := "#e0af68"
+	if p >= 0.99 {
+		statusText = "IMAGE RECONSTRUCTED // 1.3 mm"
+		statusCol = "#9ece6a"
+	}
+
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="11" letter-spacing="3">EARTH-SIZED VLBI ARRAY // 8 STATIONS</text>`+"\n", rx, ry)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#c0caf5" font-size="26" font-weight="bold" letter-spacing="2">λ = 1.30 mm</text>`+"\n", rx, ry+32)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="%s" font-size="13" letter-spacing="1.5">%s</text>`+"\n", rx, ry+54, statusCol, statusText)
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", rx, ry+70, rx+rw, ry+70)
+
+	rightMetrics := [][2]string{
+		{"OBSERVING FREQ", "230.0 GHz (MILLIMETER)"},
+		{"VIRTUAL APERTURE", "10,700 km (EARTH DIAMETER)"},
+		{"ANGULAR RESOLUTION", "20.0 μas (DIFFRACTION)"},
+		{"ATOMIC CLOCK SYNC", "HYDROGEN MASER (10⁻¹⁵)"},
+		{"RAW DATA CAPTURED", "5.0 PETABYTES (HELIUM HDD)"},
+		{"COMPACT FLUX", "0.66 ± 0.16 Jy @ 230 GHz"},
+		{"JET INCLINATION", "17° TO LINE OF SIGHT"},
+		{"RELATIVISTIC JET", "5,000 LY  |  γ ≈ 6.0 (0.98c)"},
+	}
+	curY = ry + 102
+	for _, m := range rightMetrics {
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="12" letter-spacing="1.2">%s</text>`+"\n", rx, curY, m[0])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#a9b1d6" font-size="12" text-anchor="end" letter-spacing="1">%s</text>`+"\n", rx+rw, curY, m[1])
+		curY += 30
+	}
+
+	// Спектр синхротронного излучения справа снизу
+	specY := curY + 28
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", rx, specY-16, rx+rw, specY-16)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="11" letter-spacing="2">SYNCHROTRON FLUX SPECTRUM (GHz)</text>`+"\n", rx, specY+6)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="110" fill="#090a0f" stroke="#292e42" stroke-width="1"/>`+"\n", rx, specY+18, rw)
+
+	bars := 36
+	barW := (rw - 24) / float64(bars)
+	for b := 0; b < bars; b++ {
+		k := float64(b) / float64(bars-1)
+		// Синхротронный пик в миллиметровом диапазоне (около 230 ГГц)
+		fluxH := 18.0 + 74.0*math.Exp(-math.Pow((k-0.55)/0.28, 2))
+		bx := rx + 12 + float64(b)*barW
+		by := (specY + 120) - fluxH
+		col := "#292e42"
+		op := 0.30
+		if k <= e {
+			op = 0.88
+			if math.Abs(k-0.55) < 0.12 {
+				col = "#7dcfff"
+			} else if fluxH > 45 {
+				col = "#7aa2f7"
+			} else {
+				col = "#bb9af7"
+			}
+		}
+		fmt.Fprintf(f, `    <rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" fill-opacity="%.2f"/>`+"\n",
+			bx, by, barW*0.68, fluxH, col, op)
+	}
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="10" letter-spacing="1.5">PEAK BAND: 230 GHz  |  POLARIZATION: 15%%</text>`+"\n", rx, specY+146)
+	fmt.Fprintf(f, `    <polyline points="%.0f,%.0f %.0f,%.0f %.0f,%.0f" fill="none" stroke="#414868" stroke-width="1" stroke-dasharray="3,3"/>`+"\n", rx-12, ry+32, bx1+24, ry+32, bx1, ry+60)
+	fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="2.5" fill="#bb9af7"/>`+"\n", bx1, ry+60)
+	fmt.Fprintln(f, `  </g>`)
+
+	// ЦЕНТРАЛЬНАЯ ВИЗУАЛИЗАЦИЯ M87*: РЕЛЯТИВИСТСКИЙ ДЖЕТ, ЛИНЗИРОВАННЫЙ ДИСК И ТЕНЬ ДЫРЫ
+	jetH := 295.0 * jetGrow
+	// Релятивистский джет (вдоль оси, наклонённой на -17°)
+	fmt.Fprintf(f, `  <g transform="translate(%.1f, %.1f) rotate(-17)">`+"\n", cx, cy)
+	fmt.Fprintf(f, `    <polygon points="-5,0 5,0 24,%.1f -24,%.1f" fill="url(#jetTop)"/>`+"\n", -jetH, -jetH)
+	fmt.Fprintf(f, `    <polygon points="-4,0 4,0 16,%.1f -16,%.1f" fill="url(#jetBot)"/>`+"\n", jetH*0.75, jetH*0.75)
+
+	// 1. Задняя полусфера диска, искривлённая гравитационной линзой над и под тенью дыры (эффект Гаргантюа)
+	for _, pt := range disk {
+		ang := pt.BaseAng + spinPhase*pt.Speed
+		// Отрисовываем дальнюю дугу (sin(ang) < 0) как верхнюю и нижнюю линзированные арки
+		if math.Sin(ang) < 0 {
+			x := pt.R * math.Cos(ang)
+			// Гравитационное отклонение лучей огибает радиус тени R_shadow = 108
+			bend := math.Sqrt(math.Max(0, 1.0-(x*x)/(pt.R*pt.R)))
+			yTop := -(104.0 + (pt.R-115.0)*0.42) * bend
+			yBot := (104.0 + (pt.R-115.0)*0.34) * bend
+
+			// Доплеровское усиление: левая сторона (x < 0) движется к нам и светит ярче
+			doppler := 0.55 + 0.45*(-x/pt.R)
+			col := "#7aa2f7"
+			if doppler > 0.72 {
+				col = "#7dcfff"
+			} else if doppler < 0.42 {
+				col = "#bb9af7"
+			}
+			fmt.Fprintf(f, `    <circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s" fill-opacity="%.2f"/>`+"\n",
+				x, yTop, pt.Size*0.95, col, doppler*0.75*e)
+			fmt.Fprintf(f, `    <circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s" fill-opacity="%.2f"/>`+"\n",
+				x, yBot, pt.Size*0.85, col, doppler*0.55*e)
+		}
+	}
+
+	// 2. Тень чёрной дыры и светящееся фотонное кольцо (Photon Ring)
+	fmt.Fprintf(f, `    <circle cx="0" cy="0" r="134" fill="url(#photonRing)" opacity="%.2f"/>`+"\n", e)
+	fmt.Fprintf(f, `    <circle cx="0" cy="0" r="98" fill="#000000" stroke="#7dcfff" stroke-width="1.6" stroke-opacity="%.2f" filter="url(#softGlow)"/>`+"\n", 0.85*e)
+
+	// 3. Передняя экваториальная плоскость аккреционного диска (перекрывает нижнюю часть тени)
+	tilt := 0.28
+	for _, pt := range disk {
+		ang := pt.BaseAng + spinPhase*pt.Speed
+		if math.Sin(ang) >= 0 {
+			x := pt.R * math.Cos(ang)
+			y := pt.R * math.Sin(ang) * tilt
+			doppler := 0.55 + 0.45*(-x/pt.R)
+			col := "#7aa2f7"
+			if doppler > 0.72 {
+				col = "#7dcfff"
+			} else if doppler < 0.42 {
+				col = "#bb9af7"
+			}
+			// Вытянутые дуги-треки плазмы вдоль орбиты
+			ang2 := ang + 0.08*pt.Speed
+			x2 := pt.R * math.Cos(ang2)
+			y2 := pt.R * math.Sin(ang2) * tilt
+			fmt.Fprintf(f, `    <line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="%.1f" stroke-opacity="%.2f" stroke-linecap="round"/>`+"\n",
+				x, y, x2, y2, col, pt.Size*1.15, doppler*0.88*e)
+		}
+	}
+
+	fmt.Fprintln(f, `  </g>
+</svg>`)
+}
+
+func main() {
+	disk := generateDisk(680)
+	if len(os.Args) > 1 && os.Args[1] == "anim" {
+		os.RemoveAll("/tmp/m87_frames")
+		os.MkdirAll("/tmp/m87_frames", 0755)
+		animFrames := 75
+		var wg sync.WaitGroup
+		sem := make(chan struct{}, runtime.NumCPU())
+		for i := 0; i < animFrames; i++ {
+			wg.Add(1)
+			sem <- struct{}{}
+			go func(idx int) {
+				defer wg.Done()
+				defer func() { <-sem }()
+				p := float64(idx) / float64(animFrames-1)
+				renderFrame(fmt.Sprintf("/tmp/m87_frames/f_%03d.svg", idx), disk, p)
+			}(i)
+		}
+		wg.Wait()
+		return
+	}
+	renderFrame("/tmp/m87_final.svg", disk, 1.0)
+}
+
+```
+
+## `docs/wallpaper/art_magnetar.go`
+```go
+package main
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"runtime"
+	"sync"
+)
+
+func easeOutCubic(t float64) float64 { return 1 - math.Pow(1-t, 3) }
+
+func renderFrame(filename string, p float64) {
+	w, h := 1920.0, 1080.0
+	cx, cy := 620.0, 415.0 // Центр магнетара смещён влево-вверх для асимметричной компоновки
+
+	e := easeOutCubic(p)
+	spin := p * math.Pi * 2.0
+
+	f, _ := os.Create(filename)
+	defer f.Close()
+
+	ns := "http" + "://www." + "w3.org/" + "2000/svg"
+	fmt.Fprintf(f, `<svg xmlns="%s" width="%.0f" height="%.0f" viewBox="0 0 %.0f %.0f">
+  <defs>
+    <radialGradient id="coreGlow" cx="50%%" cy="50%%" r="50%%">
+      <stop offset="0%%" stop-color="#ffffff"/>
+      <stop offset="22%%" stop-color="#7dcfff"/>
+      <stop offset="55%%" stop-color="#bb9af7" stop-opacity="0.35"/>
+      <stop offset="100%%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beamGrad" x1="0%%" y1="0%%" x2="100%%" y2="0%%">
+      <stop offset="0%%" stop-color="#7dcfff" stop-opacity="0.65"/>
+      <stop offset="100%%" stop-color="#7dcfff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="flareGrad" x1="0%%" y1="0%%" x2="100%%" y2="0%%">
+      <stop offset="0%%" stop-color="#7aa2f7"/>
+      <stop offset="18%%" stop-color="#f7768e"/>
+      <stop offset="45%%" stop-color="#bb9af7"/>
+      <stop offset="100%%" stop-color="#7dcfff"/>
+    </linearGradient>
+  </defs>
+  <rect width="100%%" height="100%%" fill="#000000"/>
+  <g font-family="'IntoneMono Nerd Font', 'Iosevka Nerd Font', monospace">
+`, ns, w, h, w, h)
+
+	// ВЕРХНИЙ ТЕХНИЧЕСКИЙ КОЛОНТИТУЛ ВО ВСЮ ШИРИНУ
+	fmt.Fprintf(f, `    <text x="110" y="78" fill="#f7768e" font-size="11" letter-spacing="3">SOFT GAMMA REPEATER // EXTREME QED REGIME</text>
+    <text x="110" y="110" fill="#c0caf5" font-size="28" font-weight="bold" letter-spacing="2">SGR 1806-20</text>
+    <text x="360" y="110" fill="#bb9af7" font-size="14" letter-spacing="1.5">B_surface = 2.0 × 10¹⁵ G  |  SAGITTARIUS (50,000 LY)</text>
+    <text x="1810" y="110" fill="#9ece6a" font-size="13" text-anchor="end" letter-spacing="1.5">CRUST FRACTURE EVENT: 27 DEC 2004</text>
+    <line x1="110" y1="126" x2="1810" y2="126" stroke="#292e42" stroke-width="1.2"/>
+`)
+
+	// 1. ЛЕВАЯ/ЦЕНТРАЛЬНАЯ ЗОНА: СКРУЧЕННАЯ 3D-МАГНИТОСФЕРА МАГНЕТАРА
+	// Поворот магнитной оси (наклон 28° + прецессия)
+	tiltAng := -0.48 + 0.08*math.Sin(spin)
+	fmt.Fprintf(f, `    <g transform="translate(%.1f, %.1f) rotate(%.2f)">`+"\n", cx, cy, tiltAng*180/math.Pi)
+
+	// Полярные конусы рентгеновского/гамма-излучения вдоль магнитной оси
+	beamLen := 320.0 * (0.4 + 0.6*e)
+	fmt.Fprintf(f, `      <polygon points="0,0 %.1f,-42 %.1f,42" fill="url(#beamGrad)"/>`+"\n", beamLen, beamLen)
+	fmt.Fprintf(f, `      <polygon points="0,0 %.1f,-42 %.1f,42" fill="url(#beamGrad)" transform="rotate(180)"/>`+"\n", beamLen, beamLen)
+
+	// Магнитные дипольные петли r = R_max * sin^2(theta) с тороидальным скручиванием (twist)
+	shells := []float64{95, 145, 200, 260, 325}
+	for sIdx, rMax := range shells {
+		// Рисуем 4 азимутальных плоскости для 3D-объёма
+		for plane := 0; plane < 4; plane++ {
+			phi := float64(plane)*(math.Pi/2.0) + spin*0.35
+			projScale := math.Cos(phi)
+			if math.Abs(projScale) < 0.15 {
+				continue
+			}
+			var pathD string
+			steps := 90
+			for i := 0; i <= steps; i++ {
+				theta := 0.14 + (float64(i)/float64(steps))*(math.Pi-0.28)
+				r := rMax * math.Pow(math.Sin(theta), 2)
+				// Скручивание силовых линий у полюсов (характерно для магнетаров)
+				twist := 0.35 * math.Sin(2*theta) * math.Sin(phi)
+				x := r * math.Cos(theta)
+				y := r * math.Sin(theta) * (projScale + twist*0.3)
+				if i == 0 {
+					pathD = fmt.Sprintf("M %.1f %.1f", x, y)
+				} else {
+					pathD += fmt.Sprintf(" L %.1f %.1f", x, y)
+				}
+			}
+			col := "#7aa2f7"
+			if sIdx == 0 || sIdx == 1 {
+				col = "#7dcfff"
+			} else if sIdx >= 3 {
+				col = "#bb9af7"
+			}
+			op := (0.25 + 0.45*math.Abs(projScale)) * (0.35 + 0.65*e)
+			fmt.Fprintf(f, `      <path d="%s" fill="none" stroke="%s" stroke-width="1.25" stroke-opacity="%.2f"/>`+"\n", pathD, col, op)
+
+			// Бегущие релятивистские плазмоиды вдоль силовых линий
+			if plane%2 == 0 {
+				thetaP := 0.25 + math.Mod(p*1.6+float64(sIdx)*0.22, 1.0)*(math.Pi-0.5)
+				rp := rMax * math.Pow(math.Sin(thetaP), 2)
+				px := rp * math.Cos(thetaP)
+				py := rp * math.Sin(thetaP) * projScale
+				fmt.Fprintf(f, `      <circle cx="%.1f" cy="%.1f" r="2.6" fill="#7dcfff" fill-opacity="0.9"/>`+"\n", px, py)
+			}
+		}
+	}
+
+	// Ядро нейтронной звезды (R = 10 км, плотность 10^15 г/см3)
+	fmt.Fprintf(f, `      <circle cx="0" cy="0" r="34" fill="url(#coreGlow)"/>`+"\n")
+	fmt.Fprintf(f, `      <circle cx="0" cy="0" r="11" fill="#ffffff" stroke="#7dcfff" stroke-width="2"/>`+"\n")
+	fmt.Fprintf(f, `    </g>`+"\n")
+
+	// Выноски к ядру и магнитным петлям
+	fmt.Fprintf(f, `    <polyline points="%.0f,%.0f %.0f,%.0f 150,%.0f" fill="none" stroke="#414868" stroke-width="1" stroke-dasharray="3,3"/>`+"\n", cx-14, cy-10, cx-160, cy-195, cy-195)
+	fmt.Fprintf(f, `    <text x="150" y="%.0f" fill="#7dcfff" font-size="11" letter-spacing="1.5">NEUTRON CORE: R ≈ 10 km | M = 1.4 M☉</text>`+"\n", cy-203)
+	fmt.Fprintf(f, `    <text x="150" y="%.0f" fill="#565f89" font-size="11">NUCLEAR PASTA CRUST: ρ ≈ 4 × 10¹⁴ g/cm³</text>`+"\n", cy-180)
+
+	// 2. ПРАВАЯ ВЕРХНЯЯ ЗОНА: ПОЛЯРНАЯ ДИАГРАММА ИМПУЛЬСОВ (ROTATIONAL PHASE RADAR)
+	rx, ry := 1230.0, 315.0
+	radR := 115.0
+	fmt.Fprintf(f, `    <text x="%.0f" y="162" fill="#bb9af7" font-size="11" letter-spacing="2.5">ROTATIONAL PULSE PROFILE (P = 7.5477 s)</text>`+"\n", rx-120)
+
+	// Концентрические кольца и сектора полярного радара
+	for _, rRing := range []float64{38, 76, 115} {
+		fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="%.0f" fill="none" stroke="#292e42" stroke-width="1"/>`+"\n", rx, ry, rRing)
+	}
+	for s := 0; s < 12; s++ {
+		ang := float64(s) * math.Pi / 6.0
+		fmt.Fprintf(f, `    <line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#1f2335" stroke-width="1"/>`+"\n",
+			rx, ry, rx+radR*math.Cos(ang), ry+radR*math.Sin(ang))
+	}
+
+	// Полярный лепесток интенсивности рентгеновского пучка
+	var polarPath string
+	for i := 0; i <= 180; i++ {
+		ang := float64(i) * 2 * math.Pi / 180.0
+		// Главный полюс и интерпульс с затухающими гармониками коры
+		mainBeam := 82.0 * math.Exp(-math.Pow(math.Sin((ang-0.3)/2.0)/0.22, 2))
+		subBeam := 48.0 * math.Exp(-math.Pow(math.Sin((ang-3.4)/2.0)/0.28, 2))
+		ripple := 8.0 * math.Sin(ang*7.0)
+		rr := 22.0 + (mainBeam+subBeam+ripple)*e
+		px := rx + rr*math.Cos(ang)
+		py := ry + rr*math.Sin(ang)
+		if i == 0 {
+			polarPath = fmt.Sprintf("M %.1f %.1f", px, py)
+		} else {
+			polarPath += fmt.Sprintf(" L %.1f %.1f", px, py)
+		}
+	}
+	fmt.Fprintf(f, `    <path d="%s Z" fill="#7aa2f7" fill-opacity="0.16" stroke="#7dcfff" stroke-width="1.6"/>`+"\n", polarPath)
+
+	// Вращающийся луч фазы на радаре
+	scanAng := spin - math.Pi/2
+	fmt.Fprintf(f, `    <line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#f7768e" stroke-width="1.4"/>`+"\n",
+		rx, ry, rx+radR*math.Cos(scanAng), ry+radR*math.Sin(scanAng))
+	fmt.Fprintf(f, `    <circle cx="%.1f" cy="%.1f" r="3" fill="#f7768e"/>`+"\n", rx, ry)
+
+	// Компактная сводка параметров справа от радара
+	tx := 1390.0
+	stats := [][2]string{
+		{"SPIN PERIOD", "7.547728 s"},
+		{"SPIN-DOWN", "4.9 × 10⁻¹⁰ s/s"},
+		{"AGE (τ_c)", "~240 YEARS"},
+		{"PEAK FLUX", "20 erg/cm²/s"},
+		{"ISOTROPIC E", "2 × 10⁴⁶ erg"},
+		{"VACUUM BIREF.", "QED ACTIVE"},
+	}
+	sy := 215.0
+	for _, st := range stats {
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="11" letter-spacing="1">%s</text>`+"\n", tx, sy, st[0])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#c0caf5" font-size="12" font-weight="bold">%s</text>`+"\n", tx+175, sy, st[1])
+		sy += 34
+	}
+
+	// 3. ЛОГАРИФМИЧЕСКАЯ ШКАЛА МАГНИТНЫХ ПОЛЕЙ (GAUSS LOG-SCALE: 10^0 .. 10^16 G)
+	scaleX, scaleY, scaleW := 1110.0, 505.0, 700.0
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7aa2f7" font-size="11" letter-spacing="2">MAGNETIC FIELD STRENGTH LOG₁₀(B / GAUSS)</text>`+"\n", scaleX, scaleY-14)
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#414868" stroke-width="2"/>`+"\n", scaleX, scaleY, scaleX+scaleW, scaleY)
+
+	markers := []struct {
+		exp   float64
+		label string
+		col   string
+	}{
+		{0, "EARTH (0.5G)", "#565f89"},
+		{4, "MRI (10⁴G)", "#7aa2f7"},
+		{8, "WHITE DWARF", "#7aa2f7"},
+		{12, "PULSAR (10¹²G)", "#9ece6a"},
+		{13.64, "QED SCHWINGER", "#e0af68"},
+		{15.3, "SGR 1806-20", "#f7768e"},
+	}
+	for _, m := range markers {
+		mx := scaleX + (m.exp/16.0)*scaleW
+		fmt.Fprintf(f, `    <line x1="%.1f" y1="%.0f" x2="%.1f" y2="%.0f" stroke="%s" stroke-width="2"/>`+"\n", mx, scaleY-8, mx, scaleY+8, m.col)
+		fmt.Fprintf(f, `    <text x="%.1f" y="%.0f" fill="%s" font-size="10" text-anchor="middle" letter-spacing="0.8">%s</text>`+"\n", mx, scaleY+24, m.col, m.label)
+	}
+
+	// 4. НИЖНЯЯ ШИРОКОФОРМАТНАЯ ПАНЕЛЬ: КРИВАЯ ГИГАНТСКОЙ ГАММА-ВСПЫШКИ (LIGHTCURVE 0..400 s)
+	lcX, lcY, lcW, lcH := 110.0, 660.0, 1700.0, 290.0
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#f7768e" font-size="12" letter-spacing="2.5">GIANT FLARE GAMMA-RAY LIGHTCURVE (20–100 keV) // STARQUAKE CRUST RUPTURE</text>`+"\n", lcX, lcY-14)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="%.0f" fill="#07080c" stroke="#292e42" stroke-width="1.2"/>`+"\n", lcX, lcY, lcW, lcH)
+
+	// Горизонтальная сетка логарифмической интенсивности
+	for g := 1; g <= 4; g++ {
+		gy := lcY + (lcH/5.0)*float64(g)
+		fmt.Fprintf(f, `    <line x1="%.0f" y1="%.1f" x2="%.0f" y2="%.1f" stroke="#161824" stroke-width="1" stroke-dasharray="4,4"/>`+"\n", lcX, gy, lcX+lcW, gy)
+	}
+
+	var flarePath string
+	samples := 420
+	for i := 0; i <= samples; i++ {
+		k := float64(i) / float64(samples)
+		px := lcX + k*lcW
+		var intensity float64
+		if k < 0.08 {
+			// Предвспышка (precursor)
+			intensity = 0.04 + 0.06*math.Exp(-math.Pow((k-0.05)/0.012, 2))
+		} else if k < 0.14 {
+			// Острейший главный импульс разрыва коры (0.2 сек)
+			intensity = 0.96 * math.Exp(-math.Pow((k-0.105)/0.014, 2))
+		} else {
+			// Затухающий хвост с пульсациями вращения магнетара (период 7.55 с)
+			dt := k - 0.14
+			env := 0.56 * math.Exp(-dt*2.4)
+			rotMod := 0.65 + 0.35*math.Sin(dt*115.0) + 0.18*math.Cos(dt*230.0)
+			intensity = 0.03 + env*rotMod
+		}
+		py := (lcY + lcH - 18) - intensity*(lcH-38)
+		if i == 0 {
+			flarePath = fmt.Sprintf("M %.1f %.1f", px, py)
+		} else {
+			flarePath += fmt.Sprintf(" L %.1f %.1f", px, py)
+		}
+	}
+
+	// Заливка под кривой и сама кривая вспышки
+	areaPath := fmt.Sprintf("%s L %.0f %.0f L %.0f %.0f Z", flarePath, lcX+lcW, lcY+lcH, lcX, lcY+lcH)
+	fmt.Fprintf(f, `    <path d="%s" fill="url(#flareGrad)" fill-opacity="0.12"/>`+"\n", areaPath)
+	fmt.Fprintf(f, `    <path d="%s" fill="none" stroke="url(#flareGrad)" stroke-width="1.8"/>`+"\n", flarePath)
+
+	// Аннотация главного пика
+	peakX := lcX + 0.105*lcW
+	fmt.Fprintf(f, `    <line x1="%.1f" y1="%.0f" x2="%.1f" y2="%.0f" stroke="#f7768e" stroke-width="1" stroke-dasharray="2,2"/>`+"\n", peakX, lcY+14, peakX, lcY+lcH)
+	fmt.Fprintf(f, `    <text x="%.1f" y="%.0f" fill="#f7768e" font-size="11" letter-spacing="1.2">◀ MAIN SPIKE (0.2s): 10⁴⁷ erg/s (&gt; 250,000 YR SOLAR OUTPUT)</text>`+"\n", peakX+10, lcY+30)
+
+	// Подписи оси времени снизу
+	timeLabels := [][2]string{
+		{"0.08", "t = 0s (RUPTURE)"},
+		{"0.30", "+80s (PULSATING TAIL)"},
+		{"0.60", "+200s (TRAPPED FIREBALL)"},
+		{"0.92", "+380s (IONOSPHERE RECOVERY)"},
+	}
+	for _, tl := range timeLabels {
+		var pos float64
+		fmt.Sscanf(tl[0], "%f", &pos)
+		fmt.Fprintf(f, `    <text x="%.1f" y="%.0f" fill="#565f89" font-size="11" letter-spacing="1.2">%s</text>`+"\n", lcX+pos*lcW, lcY+lcH+22, tl[1])
+	}
+
+	fmt.Fprintln(f, "  </g>\n</svg>")
+}
+
+func main() {
+	if len(os.Args) > 1 && os.Args[1] == "anim" {
+		os.RemoveAll("/tmp/mag_frames")
+		os.MkdirAll("/tmp/mag_frames", 0755)
+		animFrames := 90 // 3.0 сек плавного цикла вращения магнитосферы
+		var wg sync.WaitGroup
+		sem := make(chan struct{}, runtime.NumCPU())
+		for i := 0; i < animFrames; i++ {
+			wg.Add(1)
+			sem <- struct{}{}
+			go func(idx int) {
+				defer wg.Done()
+				defer func() { <-sem }()
+				p := float64(idx) / float64(animFrames-1)
+				renderFrame(fmt.Sprintf("/tmp/mag_frames/f_%03d.svg", idx), p)
+			}(i)
+		}
+		wg.Wait()
+		return
+	}
+	renderFrame("/tmp/mag_final.svg", 1.0)
+}
+
+```
+
+## `docs/wallpaper/art_pulsar_hud.go`
+```go
+package main
+
+import (
+	"fmt"
+	"math"
+	"math/rand"
+	"os"
+	"runtime"
+	"sync"
+)
+
+func easeOutCubic(t float64) float64 { return 1 - math.Pow(1-t, 3) }
+
+type PulseRow struct {
+	YBase  float64
+	Energy float64
+	Points [][2]float64
+}
+
+func generateRows(w, h float64) []PulseRow {
+	rng := rand.New(rand.NewSource(1967))
+	rows, cols := 76, 150
+	boxW, boxH := 560.0, 680.0
+	startX, startY := (w-boxW)/2, (h-boxH)/2+28
+
+	out := make([]PulseRow, rows)
+	for r := 0; r < rows; r++ {
+		yBase := startY + float64(r)*(boxH/float64(rows))
+		p1, p2, p3 := 0.34+rng.Float64()*0.32, 0.42+rng.Float64()*0.16, 0.30+rng.Float64()*0.40
+		h1, h2, h3 := 26.0+rng.Float64()*52.0, 18.0+rng.Float64()*42.0, 10.0+rng.Float64()*24.0
+
+		pts := make([][2]float64, cols+1)
+		var energySum float64
+		for c := 0; c <= cols; c++ {
+			u := float64(c) / float64(cols)
+			x := startX + u*boxW
+			env := math.Exp(-math.Pow((u-0.5)/0.21, 2))
+			g1 := h1 * math.Exp(-math.Pow((u-p1)/0.042, 2))
+			g2 := h2 * math.Exp(-math.Pow((u-p2)/0.028, 2))
+			g3 := h3 * math.Exp(-math.Pow((u-p3)/0.055, 2))
+			jitter := (rng.Float64() - 0.5) * 4.2
+			amp := env * (g1 + g2 + g3 + jitter)
+			if amp > 0 {
+				energySum += amp
+			}
+			pts[c] = [2]float64{x, yBase - amp}
+		}
+		out[r] = PulseRow{YBase: yBase, Energy: energySum, Points: pts}
+	}
+	return out
+}
+
+func renderFrame(filename string, rows []PulseRow, animProgress float64) {
+	w, h := 1920.0, 1080.0
+	boxW, boxH := 560.0, 680.0
+	startX, startY := (w-boxW)/2, (h-boxH)/2+28
+	endX := startX + boxW
+
+	e := easeOutCubic(animProgress)
+	activeRows := int(math.Round(float64(len(rows)) * e))
+
+	f, _ := os.Create(filename)
+	defer f.Close()
+
+	ns := "http" + "://www." + "w3.org/" + "2000/svg"
+	fmt.Fprintf(f, `<svg xmlns="%s" width="%.0f" height="%.0f" viewBox="0 0 %.0f %.0f">
+  <defs>
+    <linearGradient id="wave" x1="0%%" y1="0%%" x2="100%%" y2="0%%">
+      <stop offset="0%%" stop-color="#bb9af7"/>
+      <stop offset="50%%" stop-color="#7aa2f7"/>
+      <stop offset="100%%" stop-color="#7dcfff"/>
+    </linearGradient>
+  </defs>
+  <rect width="100%%" height="100%%" fill="#000000"/>
+  <g font-family="'JetBrainsMono Nerd Font', monospace">
+`, ns, w, h, w, h)
+
+	// Угловые скобки и шкала фазы (сразу видимы, без фейда)
+	bx0, by0 := startX-24, startY-48
+	bx1, by1 := endX+24, startY+boxH+18
+	fmt.Fprintf(f, `    <path d="M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f" fill="none" stroke="#414868" stroke-width="1.4"/>`+"\n",
+		bx0, by0+16, bx0, by0, bx0+16, by0,
+		bx1-16, by0, bx1, by0, bx1, by0+16,
+		bx0, by1-16, bx0, by1, bx0+16, by1,
+		bx1-16, by1, bx1, by1, bx1, by1-16)
+
+	for i := 0; i <= 10; i++ {
+		tx := startX + (boxW/10.0)*float64(i)
+		tickH := 5.0
+		if i%5 == 0 {
+			tickH = 9.0
+		}
+		fmt.Fprintf(f, `    <line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#565f89" stroke-width="1"/>`+"\n", tx, by1+10, tx, by1+10+tickH)
+	}
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="11" letter-spacing="2">PHASE -0.50 (-668 ms)</text>`+"\n", startX, by1+34)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7aa2f7" font-size="11" text-anchor="middle" letter-spacing="2">MERIDIAN [0.00]</text>`+"\n", w/2, by1+34)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="11" text-anchor="end" letter-spacing="2">PHASE +0.50 (+668 ms)</text>`+"\n", endX, by1+34)
+
+	// ЛЕВАЯ ПАНЕЛЬ: АСТРОФИЗИЧЕСКИЙ ПАСПОРТ ОБЪЕКТА
+	lx, lw, ly := 155.0, 410.0, startY-15
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7dcfff" font-size="11" letter-spacing="3">MULLARD RADIO ASTRONOMY OBS.</text>`+"\n", lx, ly)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#c0caf5" font-size="26" font-weight="bold" letter-spacing="2">PSR B1919+21</text>`+"\n", lx, ly+32)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="13" letter-spacing="1.5">CATALOG: CP 1919 // FIRST PULSAR</text>`+"\n", lx, ly+54)
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", lx, ly+70, lx+lw, ly+70)
+
+	leftMetrics := [][2]string{
+		{"DISCOVERY DATE", "28 NOV 1967 (CAMBRIDGE)"},
+		{"OBSERVERS", "BELL BURNELL &amp; HEWISH"},
+		{"CONSTELLATION", "VULPECULA (RA 19h 21m)"},
+		{"EQUATORIAL DEC", "+21° 53' 02.25\" (J2000)"},
+		{"GALACTIC COORD", "l = 55.78°   b = +3.50°"},
+		{"DISTANCE / PARALLAX", "2,283 LY  (0.70 kpc)"},
+		{"NEUTRON CORE", "1.40 M☉  |  R ≈ 10.4 km"},
+		{"MAGNETIC FIELD", "1.36 × 10¹² GAUSS"},
+	}
+	curY := ly + 102
+	for _, m := range leftMetrics {
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="12" letter-spacing="1.2">%s</text>`+"\n", lx, curY, m[0])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#a9b1d6" font-size="12" text-anchor="end" letter-spacing="1">%s</text>`+"\n", lx+lw, curY, m[1])
+		curY += 30
+	}
+
+	profY := curY + 28
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", lx, profY-16, lx+lw, profY-16)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7aa2f7" font-size="11" letter-spacing="2">FOLDED PULSE WAVEFORM (MEAN)</text>`+"\n", lx, profY+6)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="110" fill="#090a0f" stroke="#292e42" stroke-width="1"/>`+"\n", lx, profY+18, lw)
+
+	var profPath string
+	for i := 0; i <= 120; i++ {
+		k := float64(i) / 120.0
+		px := lx + k*lw
+		py := (profY + 114) - 78*math.Exp(-math.Pow((k-0.48)/0.055, 2)) - 34*math.Exp(-math.Pow((k-0.57)/0.032, 2))
+		if i == 0 {
+			profPath = fmt.Sprintf("M %.1f %.1f", px, py)
+		} else {
+			profPath += fmt.Sprintf(" L %.1f %.1f", px, py)
+		}
+	}
+	fmt.Fprintf(f, `    <path d="%s" fill="none" stroke="#7dcfff" stroke-width="1.6"/>`+"\n", profPath)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="10" letter-spacing="1.5">W50 = 31.4 ms   |   W10 = 42.1 ms</text>`+"\n", lx, profY+146)
+	fmt.Fprintf(f, `    <polyline points="%.0f,%.0f %.0f,%.0f %.0f,%.0f" fill="none" stroke="#414868" stroke-width="1" stroke-dasharray="3,3"/>`+"\n", lx+lw+12, ly+32, bx0-28, ly+32, bx0, ly+60)
+	fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="2.5" fill="#7dcfff"/>`+"\n", bx0, ly+60)
+
+	rx, rw, ry := endX+115.0, 410.0, startY-15
+	statusText := fmt.Sprintf("ACQUIRING STACK: %02d / %02d", activeRows, len(rows))
+	statusCol := "#e0af68"
+	if activeRows >= len(rows) {
+		statusText = "STATUS: PHASE LOCKED // 76 CYCLES"
+		statusCol = "#9ece6a"
+	}
+
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="11" letter-spacing="3">HAROLD CRAFT PLOT // ARECIBO</text>`+"\n", rx, ry)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#c0caf5" font-size="26" font-weight="bold" letter-spacing="2">P₀ = 1.337301 s</text>`+"\n", rx, ry+32)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="%s" font-size="13" letter-spacing="1.5">%s</text>`+"\n", rx, ry+54, statusCol, statusText)
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", rx, ry+70, rx+rw, ry+70)
+
+	rightMetrics := [][2]string{
+		{"ROTATION FREQ (ν)", "0.74777417 Hz"},
+		{"SPIN-DOWN (Ṗ)", "1.34809 × 10⁻¹⁵ s/s"},
+		{"SPIN-DOWN LOSS (Ė)", "2.26 × 10³¹ erg/s"},
+		{"DISPERSION (DM)", "12.4370 pc cm⁻³"},
+		{"RECEIVER FREQ", "408.0 MHz (BAND 4)"},
+		{"FLUX DENSITY S408", "57.0 mJy (MEAN)"},
+		{"STEP CADENCE", "1.33730119 s / LINE"},
+		{"WINDOW DURATION", "101.63 SECONDS"},
+	}
+	curY = ry + 102
+	for _, m := range rightMetrics {
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="12" letter-spacing="1.2">%s</text>`+"\n", rx, curY, m[0])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#a9b1d6" font-size="12" text-anchor="end" letter-spacing="1">%s</text>`+"\n", rx+rw, curY, m[1])
+		curY += 30
+	}
+
+	specY := curY + 28
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", rx, specY-16, rx+rw, specY-16)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="11" letter-spacing="2">SINGLE-PULSE INTENSITY (1..76)</text>`+"\n", rx, specY+6)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="110" fill="#090a0f" stroke="#292e42" stroke-width="1"/>`+"\n", rx, specY+18, rw)
+
+	// Гистограмма реальной энергии по всем 76 строкам (зажигается по мере прорисовки волн)
+	barW := (rw - 20) / float64(len(rows))
+	for b := 0; b < len(rows); b++ {
+		normE := math.Min(1.0, rows[b].Energy/1450.0)
+		bh := 10.0 + normE*82.0
+		bx := rx + 10 + float64(b)*barW
+		by := (specY + 120) - bh
+		col := "#292e42"
+		op := 0.35
+		if b < activeRows {
+			op = 0.9
+			if normE > 0.72 {
+				col = "#7dcfff"
+			} else if normE > 0.45 {
+				col = "#7aa2f7"
+			} else {
+				col = "#bb9af7"
+			}
+		}
+		fmt.Fprintf(f, `    <rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" fill-opacity="%.2f"/>`+"\n",
+			bx, by, math.Max(1.8, barW*0.72), bh, col, op)
+	}
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="10" letter-spacing="1.5">NULLING FRACTION: 4.2%%  |  MODULATION: 1.84</text>`+"\n", rx, specY+146)
+	fmt.Fprintf(f, `    <polyline points="%.0f,%.0f %.0f,%.0f %.0f,%.0f" fill="none" stroke="#414868" stroke-width="1" stroke-dasharray="3,3"/>`+"\n", rx-12, ry+32, bx1+28, ry+32, bx1, ry+60)
+	fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="2.5" fill="#bb9af7"/>`+"\n", bx1, ry+60)
+	fmt.Fprintln(f, `  </g>`)
+
+	// Анимированная прорисовка только центральных волн пульсара
+	for r := 0; r < activeRows; r++ {
+		row := rows[r]
+		var d string
+		for c, pt := range row.Points {
+			if c == 0 {
+				d = fmt.Sprintf("M %.1f %.1f", pt[0], pt[1])
+			} else {
+				d += fmt.Sprintf(" L %.1f %.1f", pt[0], pt[1])
+			}
+		}
+		fillPath := fmt.Sprintf("%s L %.1f %.1f L %.1f %.1f Z", d, endX, row.YBase+45, startX, row.YBase+45)
+		op := 0.42 + 0.58*(float64(r)/float64(len(rows)))
+		fmt.Fprintf(f, `  <path d="%s" fill="#000000" stroke="none"/>`+"\n", fillPath)
+		fmt.Fprintf(f, `  <path d="%s" fill="none" stroke="url(#wave)" stroke-width="1.55" stroke-opacity="%.2f"/>`+"\n", d, op)
+	}
+	fmt.Fprintln(f, `</svg>`)
+}
+
+func main() {
+	rows := generateRows(1920.0, 1080.0)
+	if len(os.Args) > 1 && os.Args[1] == "anim" {
+		os.RemoveAll("/tmp/pulsar_hud_frames")
+		os.MkdirAll("/tmp/pulsar_hud_frames", 0755)
+		animFrames := 70 // 2.33 сек прорисовка волн
+		var wg sync.WaitGroup
+		sem := make(chan struct{}, runtime.NumCPU())
+		for i := 0; i < animFrames; i++ {
+			wg.Add(1)
+			sem <- struct{}{}
+			go func(idx int) {
+				defer wg.Done()
+				defer func() { <-sem }()
+				p := float64(idx) / float64(animFrames-1)
+				renderFrame(fmt.Sprintf("/tmp/pulsar_hud_frames/f_%03d.svg", idx), rows, p)
+			}(i)
+		}
+		wg.Wait()
+		return
+	}
+	renderFrame("/tmp/pulsar_hud_final.svg", rows, 1.0)
+}
+
+```
+
+## `docs/wallpaper/art_voyager.go`
+```go
+package main
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"runtime"
+	"sync"
+)
+
+func easeOutCubic(t float64) float64 { return 1 - math.Pow(1-t, 3) }
+
+func renderFrame(filename string, p float64) {
+	w, h := 1920.0, 1080.0
+	sx, sy := 560.0, 395.0 // Положение Солнца (смещено влево для вытянутой гелиосферы вправо)
+
+	e := easeOutCubic(p)
+	pulsePhase := math.Mod(p*3.0, 1.0) // бегущие радиоимпульсы DSN к Земле
+
+	f, _ := os.Create(filename)
+	defer f.Close()
+
+	ns := "http" + "://www." + "w3.org/" + "2000/svg"
+	fmt.Fprintf(f, `<svg xmlns="%s" width="%.0f" height="%.0f" viewBox="0 0 %.0f %.0f">
+  <defs>
+    <radialGradient id="sunGlow" cx="50%%" cy="50%%" r="50%%">
+      <stop offset="0%%" stop-color="#ffffff"/>
+      <stop offset="25%%" stop-color="#e0af68"/>
+      <stop offset="65%%" stop-color="#e0af68" stop-opacity="0.25"/>
+      <stop offset="100%%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="heliosphere" x1="0%%" y1="0%%" x2="100%%" y2="0%%">
+      <stop offset="0%%" stop-color="#7aa2f7" stop-opacity="0.14"/>
+      <stop offset="70%%" stop-color="#bb9af7" stop-opacity="0.06"/>
+      <stop offset="100%%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="velGrad" x1="0%%" y1="0%%" x2="100%%" y2="0%%">
+      <stop offset="0%%" stop-color="#e0af68"/>
+      <stop offset="35%%" stop-color="#7dcfff"/>
+      <stop offset="100%%" stop-color="#bb9af7"/>
+    </linearGradient>
+  </defs>
+  <rect width="100%%" height="100%%" fill="#000000"/>
+  <g font-family="'IntoneMono Nerd Font', 'Iosevka Nerd Font', monospace">
+`, ns, w, h, w, h)
+
+	// ВЕРХНИЙ ТЕХНИЧЕСКИЙ ЗАГОЛОВОК
+	fmt.Fprintf(f, `    <text x="110" y="74" fill="#7dcfff" font-size="11" letter-spacing="3">NASA / JPL DEEP SPACE NETWORK // INTERSTELLAR MISSION</text>
+    <text x="110" y="106" fill="#c0caf5" font-size="28" font-weight="bold" letter-spacing="2">VOYAGER 1 &amp; 2 // GRAND TOUR</text>
+    <text x="680" y="106" fill="#bb9af7" font-size="14" letter-spacing="1.5">LAUNCH: AUG–SEP 1977  |  JUPITER–SATURN–URANUS–NEPTUNE</text>
+    <text x="1810" y="106" fill="#9ece6a" font-size="13" text-anchor="end" letter-spacing="1.5">STATUS: INTERSTELLAR MEDIUM</text>
+    <line x1="110" y1="122" x2="1810" y2="122" stroke="#292e42" stroke-width="1.2"/>
+`)
+
+	// 1. ГРАНИЦА ГЕЛИОСФЕРЫ И УДАРНАЯ ВОЛНА (TERMINATION SHOCK & HELIOPAUSE)
+	// Параболическая оболочка гелиопаузы (встречный межзвёздный ветер слева, хвост вправо)
+	fmt.Fprintf(f, `    <path d="M 1180,150 Q 210,160 210,395 Q 210,630 1180,640" fill="url(#heliosphere)" stroke="#414868" stroke-width="1.3" stroke-dasharray="5,4"/>`+"\n")
+	fmt.Fprintf(f, `    <path d="M 1150,185 Q 265,195 265,395 Q 265,595 1150,605" fill="none" stroke="#292e42" stroke-width="1" stroke-dasharray="2,3"/>`+"\n")
+	fmt.Fprintf(f, `    <text x="235" y="232" fill="#565f89" font-size="10" letter-spacing="1.5" transform="rotate(-48 235,232)">HELIOPAUSE (~121 AU)</text>`+"\n")
+	fmt.Fprintf(f, `    <text x="292" y="255" fill="#414868" font-size="10" letter-spacing="1.5" transform="rotate(-46 292,255)">TERMINATION SHOCK (~94 AU)</text>`+"\n")
+
+	// 2. ОРБИТЫ ПЛАНЕТ СОЛНЕЧНОЙ СИСТЕМЫ (перспективный наклон 0.55)
+	tilt := 0.55
+	planets := []struct {
+		name string
+		r    float64
+		ang  float64
+		col  string
+		rad  float64
+	}{
+		{"EARTH (1 AU)", 42, 0.3, "#7dcfff", 3.0},
+		{"JUPITER (5.2 AU)", 95, -0.75, "#e0af68", 5.5},
+		{"SATURN (9.5 AU)", 148, -0.25, "#bb9af7", 4.8},
+		{"URANUS (19.2 AU)", 205, 0.55, "#7dcfff", 4.0},
+		{"NEPTUNE (30.1 AU)", 260, 1.05, "#7aa2f7", 4.0},
+	}
+
+	for _, pl := range planets {
+		fmt.Fprintf(f, `    <ellipse cx="%.0f" cy="%.0f" rx="%.0f" ry="%.1f" fill="none" stroke="#1f2335" stroke-width="1.1"/>`+"\n",
+			sx, sy, pl.r, pl.r*tilt)
+		px := sx + pl.r*math.Cos(pl.ang)
+		py := sy + pl.r*math.Sin(pl.ang)*tilt
+		fmt.Fprintf(f, `    <circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s"/>`+"\n", px, py, pl.rad, pl.col)
+		fmt.Fprintf(f, `    <text x="%.1f" y="%.1f" fill="#565f89" font-size="9" letter-spacing="0.8">%s</text>`+"\n", px+8, py+3, pl.name)
+	}
+
+	// Солнце в фокусе орбит
+	fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="24" fill="url(#sunGlow)"/>`+"\n", sx, sy)
+	fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="6" fill="#ffffff"/>`+"\n", sx, sy)
+
+	// 3. ГИПЕРБОЛИЧЕСКИЕ ТРАЕКТОРИИ VOYAGER 1 И VOYAGER 2
+	// Voyager 1: Земля -> Юпитер -> Сатурн -> резкий уход вверх (+35 deg) за гелиопаузу
+	v1Points := [][2]float64{
+		{sx + 40, sy + 7},
+		{sx + 69, sy - 35},
+		{sx + 143, sy - 20},
+		{sx + 260, sy - 95},
+		{sx + 410, sy - 175},
+		{sx + 560, sy - 235},
+	}
+	// Voyager 2: Земля -> Юпитер -> Сатурн -> Уран -> Нептун -> уход вниз (-48 deg)
+	v2Points := [][2]float64{
+		{sx + 38, sy + 11},
+		{sx + 62, sy - 28},
+		{sx + 135, sy - 12},
+		{sx + 175, sy + 58},
+		{sx + 130, sy + 124},
+		{sx + 290, sy + 185},
+		{sx + 470, sy + 225},
+	}
+
+	drawTrajectory := func(pts [][2]float64, col, label, distTag string, prog float64) {
+		// Строим гладкую ломаную с интерполяцией текущей позиции зонда
+		totalSegs := float64(len(pts) - 1)
+		curPos := prog * totalSegs
+		fullIdx := int(curPos)
+		frac := curPos - float64(fullIdx)
+
+		d := fmt.Sprintf("M %.1f %.1f", pts[0][0], pts[0][1])
+		curX, curY := pts[0][0], pts[0][1]
+		for i := 0; i < len(pts)-1; i++ {
+			if i < fullIdx {
+				d += fmt.Sprintf(" L %.1f %.1f", pts[i+1][0], pts[i+1][1])
+				curX, curY = pts[i+1][0], pts[i+1][1]
+			} else if i == fullIdx {
+				curX = pts[i][0] + (pts[i+1][0]-pts[i][0])*frac
+				curY = pts[i][1] + (pts[i+1][1]-pts[i][1])*frac
+				d += fmt.Sprintf(" L %.1f %.1f", curX, curY)
+				break
+			}
+		}
+
+		// Пунктирный прогноз полной траектории
+		var fullD string
+		for i, pt := range pts {
+			if i == 0 {
+				fullD = fmt.Sprintf("M %.1f %.1f", pt[0], pt[1])
+			} else {
+				fullD += fmt.Sprintf(" L %.1f %.1f", pt[0], pt[1])
+			}
+		}
+		fmt.Fprintf(f, `    <path d="%s" fill="none" stroke="%s" stroke-width="1" stroke-opacity="0.22" stroke-dasharray="3,3"/>`+"\n", fullD, col)
+		fmt.Fprintf(f, `    <path d="%s" fill="none" stroke="%s" stroke-width="2.0"/>`+"\n", d, col)
+
+		// Луч радиосвязи DSN от зонда обратно к Земле с бегущим импульсом
+		earthX, earthY := sx+40, sy+7
+		fmt.Fprintf(f, `    <line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="0.8" stroke-opacity="0.25" stroke-dasharray="2,4"/>`+"\n",
+			curX, curY, earthX, earthY, col)
+		pktX := curX + (earthX-curX)*pulsePhase
+		pktY := curY + (earthY-curY)*pulsePhase
+		fmt.Fprintf(f, `    <circle cx="%.1f" cy="%.1f" r="2.2" fill="%s"/>`+"\n", pktX, pktY, col)
+
+		// Маркер самого зонда
+		fmt.Fprintf(f, `    <circle cx="%.1f" cy="%.1f" r="4.5" fill="#000000" stroke="%s" stroke-width="2"/>`+"\n", curX, curY, col)
+		fmt.Fprintf(f, `    <text x="%.1f" y="%.1f" fill="%s" font-size="11" font-weight="bold" letter-spacing="1">%s</text>`+"\n", curX+10, curY-4, col, label)
+		fmt.Fprintf(f, `    <text x="%.1f" y="%.1f" fill="#a9b1d6" font-size="10">%s</text>`+"\n", curX+10, curY+10, distTag)
+	}
+
+	drawTrajectory(v1Points, "#7dcfff", "VOYAGER 1", fmt.Sprintf("%.1f AU | 16.9 km/s", 1.0+168.4*e), e)
+	drawTrajectory(v2Points, "#bb9af7", "VOYAGER 2", fmt.Sprintf("%.1f AU | 15.3 km/s", 1.0+141.2*e), e)
+
+	// 4. ПРАВАЯ ВЕРХНЯЯ ПАНЕЛЬ: ТЕЛЕМЕТРИЯ БОРТОВЫХ СИСТЕМ И DSN
+	rx, rw, ry := 1255.0, 555.0, 162.0
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7dcfff" font-size="11" letter-spacing="2.5">SPACECRAFT TELEMETRY // MHW-RTG &amp; S/X-BAND</text>`+"\n", rx, ry)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="440" fill="#07080c" stroke="#292e42" stroke-width="1.2"/>`+"\n", rx, ry+14, rw)
+
+	// Две карточки зондов внутри правой панели
+	vRows := [][3]string{
+		{"PARAMETER", "VOYAGER 1", "VOYAGER 2"},
+		{"LAUNCH DATE", "05 SEP 1977", "20 AUG 1977"},
+		{"HELIOCENTRIC DIST", "169.4 AU (25.3B km)", "142.2 AU (21.3B km)"},
+		{"ONE-WAY LIGHT TIME", "23h 28m 14s", "19h 42m 08s"},
+		{"HELIO VELOCITY", "16.99 km/s (3.58 AU/y)", "15.36 km/s (3.24 AU/y)"},
+		{"ECLIPTIC INCLIN.", "+35.7° (NORTH)", "-48.2° (SOUTH)"},
+		{"RTG POWER (Pu-238)", "224 W (470 W @ 1977)", "229 W (470 W @ 1977)"},
+		{"TX POWER / FREQ", "22.4 W @ 8.42 GHz", "22.4 W @ 8.42 GHz"},
+		{"RX SIGNAL AT DSN", "-158 dBm (10⁻¹⁹ W)", "-156 dBm (10⁻¹⁹ W)"},
+		{"ACTIVE SENSORS", "MAG, PWS, CRS, LECP", "MAG, PWS, CRS, LECP, PLS"},
+	}
+
+	curY := ry + 44
+	for i, row := range vRows {
+		c0, c1, c2 := "#565f89", "#a9b1d6", "#a9b1d6"
+		if i == 0 {
+			c0, c1, c2 = "#565f89", "#7dcfff", "#bb9af7"
+		}
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="%s" font-size="11" letter-spacing="0.8">%s</text>`+"\n", rx+18, curY, c0, row[0])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="%s" font-size="11" text-anchor="end">%s</text>`+"\n", rx+365, curY, c1, row[1])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="%s" font-size="11" text-anchor="end">%s</text>`+"\n", rx+rw-18, curY, c2, row[2])
+		if i == 0 {
+			fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1"/>`+"\n", rx+18, curY+10, rx+rw-18, curY+10)
+			curY += 10
+		}
+		curY += 38
+	}
+
+	// 5. НИЖНЯЯ ШИРОКОФОРМАТНАЯ ДИАГРАММА: ГРАВИТАЦИОННЫЕ МАНЁВРЫ (VELOCITY vs DISTANCE)
+	gx, gy, gw, gh := 110.0, 675.0, 1700.0, 275.0
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#e0af68" font-size="12" letter-spacing="2.5">GRAVITY ASSIST VELOCITY PROFILE // HELIOCENTRIC SPEED (km/s) vs DISTANCE (AU)</text>`+"\n", gx, gy-14)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="%.0f" fill="#07080c" stroke="#292e42" stroke-width="1.2"/>`+"\n", gx, gy, gw, gh)
+
+	// Линия третьей космической скорости (Solar System Escape Velocity ~ sqrt(2*GM/r))
+	var escPath string
+	for i := 0; i <= 160; i++ {
+		k := float64(i) / 160.0
+		au := 1.0 + k*39.0
+		vEsc := 42.1 / math.Sqrt(au)
+		px := gx + k*gw
+		py := (gy + gh - 20) - (vEsc/46.0)*(gh-40)
+		if i == 0 {
+			escPath = fmt.Sprintf("M %.1f %.1f", px, py)
+		} else {
+			escPath += fmt.Sprintf(" L %.1f %.1f", px, py)
+		}
+	}
+	fmt.Fprintf(f, `    <path d="%s" fill="none" stroke="#f7768e" stroke-width="1.2" stroke-dasharray="5,4" stroke-opacity="0.75"/>`+"\n", escPath)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#f7768e" font-size="10" letter-spacing="1">SOLAR ESCAPE VELOCITY v_esc(r)</text>`+"\n", gx+gw-260, gy+gh-46)
+
+	// Ступенчатая кривая разгона Voyager 2 (Земля 36 -> Юпитер 5.2 AU -> Сатурн 9.5 AU -> Уран 19.2 AU -> Нептун 30.1 AU)
+	flybys := [][2]float64{
+		{1.0, 36.5},
+		{2.5, 22.0},
+		{5.0, 14.2},
+		{5.3, 27.8}, // скачок скорости у Юпитера!
+		{7.5, 21.5},
+		{9.4, 17.5},
+		{9.7, 24.4}, // скачок скорости у Сатурна!
+		{14.5, 19.2},
+		{19.0, 16.5},
+		{19.4, 20.6}, // скачок скорости у Урана!
+		{25.0, 18.2},
+		{29.9, 16.4},
+		{30.3, 19.4}, // скачок скорости у Нептуна!
+		{40.0, 16.8},
+	}
+
+	var velPath string
+	maxIdx := int(float64(len(flybys)-1) * e)
+	for i := 0; i <= maxIdx; i++ {
+		au, vel := flybys[i][0], flybys[i][1]
+		px := gx + ((au-1.0)/39.0)*gw
+		py := (gy + gh - 20) - (vel/46.0)*(gh-40)
+		if i == 0 {
+			velPath = fmt.Sprintf("M %.1f %.1f", px, py)
+		} else {
+			velPath += fmt.Sprintf(" L %.1f %.1f", px, py)
+		}
+	}
+	fmt.Fprintf(f, `    <path d="%s" fill="none" stroke="url(#velGrad)" stroke-width="2.2"/>`+"\n", velPath)
+
+	// Маркеры пиков гравитационных манёвров
+	assistTags := []struct {
+		au, vel float64
+		label   string
+	}{
+		{5.3, 27.8, "▲ JUPITER ASSIST (+13.6 km/s)"},
+		{9.7, 24.4, "▲ SATURN ASSIST (+6.9 km/s)"},
+		{19.4, 20.6, "▲ URANUS ASSIST (+4.1 km/s)"},
+		{30.3, 19.4, "▲ NEPTUNE FLYBY (+3.0 km/s)"},
+	}
+	for _, tag := range assistTags {
+		px := gx + ((tag.au-1.0)/39.0)*gw
+		py := (gy + gh - 20) - (tag.vel/46.0)*(gh-40)
+		fmt.Fprintf(f, `    <circle cx="%.1f" cy="%.1f" r="3.5" fill="#7dcfff"/>`+"\n", px, py)
+		fmt.Fprintf(f, `    <text x="%.1f" y="%.1f" fill="#7dcfff" font-size="10" letter-spacing="0.8">%s</text>`+"\n", px+8, py-6, tag.label)
+	}
+
+	// Ось расстояний снизу (1 AU .. 40 AU)
+	for _, auTick := range []float64{1, 5, 10, 15, 20, 25, 30, 35, 40} {
+		tx := gx + ((auTick-1.0)/39.0)*gw
+		fmt.Fprintf(f, `    <line x1="%.1f" y1="%.0f" x2="%.1f" y2="%.0f" stroke="#565f89" stroke-width="1"/>`+"\n", tx, gy+gh, tx, gy+gh+7)
+		fmt.Fprintf(f, `    <text x="%.1f" y="%.0f" fill="#565f89" font-size="10" text-anchor="middle">%.0f AU</text>`+"\n", tx, gy+gh+22, auTick)
+	}
+
+	fmt.Fprintln(f, "  </g>\n</svg>")
+}
+
+func main() {
+	if len(os.Args) > 1 && os.Args[1] == "anim" {
+		os.RemoveAll("/tmp/voyager_frames")
+		os.MkdirAll("/tmp/voyager_frames", 0755)
+		animFrames := 90 // 3.0 сек полёта + 5 сек удержания финала
+		var wg sync.WaitGroup
+		sem := make(chan struct{}, runtime.NumCPU())
+		for i := 0; i < animFrames; i++ {
+			wg.Add(1)
+			sem <- struct{}{}
+			go func(idx int) {
+				defer wg.Done()
+				defer func() { <-sem }()
+				p := float64(idx) / float64(animFrames-1)
+				renderFrame(fmt.Sprintf("/tmp/voyager_frames/f_%03d.svg", idx), p)
+			}(i)
+		}
+		wg.Wait()
+		return
+	}
+	renderFrame("/tmp/voyager_final.svg", 1.0)
+}
+
+```
+
+## `docs/wallpaper/PROMPT.md`
+```md
+# Prompt Template: Generative Astrophysics & Cosmology Wallpapers (Go + SVG + Sway)
+
+Скопируйте этот промпт и замените `[ОБЪЕКТ / ЯВЛЕНИЕ]` на нужную тему (например: *система экзопланет TRAPPIST-1 и транзитная фотометрия*, *диаграмма Герцшпрунга — Рассела*, *гамма-всплеск GRB 221009A*, *реликтовое излучение CMB*, *траектория телескопа James Webb в точке L2*):
+
+---
+
+```text
+Напиши автономный скрипт на Go (только стандартная библиотека: fmt, math, math/rand, os, runtime, sync), который генерирует векторный SVG (1920x1080) в стиле научной астрофизической инфографики (Technical Sci-Fi HUD / Observatory Telemetry Plot) на тему: [ОБЪЕКТ / ЯВЛЕНИЕ].
+
+Требования к визуалу, архитектуре и анимации:
+1. Фон, палитра и шрифт:
+   - Строго чистый чёрный фон (#000000) без градиентов и бандинга.
+   - Палитра Tokyo Night: циановый (#7dcfff), холодный синий (#7aa2f7), лавандовый (#bb9af7), мятный (#9ece6a), янтарный (#e0af68), коралловый (#f7768e), основной текст (#c0caf5, #a9b1d6), сетка и подписи (#565f89, #414868, #292e42).
+   - Шрифт: 'IntoneMono Nerd Font', 'Iosevka Nerd Font', monospace.
+   - В SVG-тексте обязательно экранировать спецсимволы XML (& -> &amp;, < -> &lt;, > -> &gt;).
+
+2. Уникальная нешаблонная компоновка:
+   - Не используй один и тот же макет с двумя одинаковыми текстовыми колонками по краям. Подбери инженерную архитектуру экрана под физику конкретного явления (например: широкоформатная кривая блеска или график гравитационных манёвров во всю нижнюю треть, полярный радар вращения, логарифмическая шкала величин, орбитальный план или карта проекции Мольвейде).
+   - Вся текстовая и графическая инфографика пишется на английском языке с реальными физическими величинами, координатами, формулами и параметрами инструментов/обсерваторий.
+
+3. Режимы работы и анимация:
+   - Без аргументов: скрипт сохраняет финальный SVG (`/tmp/<name>_final.svg`).
+   - С аргументом `anim`: многопоточно (через горутины по `runtime.NumCPU()`) рендерит 75–90 кадров.
+   - Боковая/верхняя инфографика видна сразу с первого кадра без фейда. Анимируется только сам физический процесс (орбитальное движение, распространение волны, прорисовка кривой блеска, сканирование луча или бегущие радиоимпульсы) с синхронными живыми индикаторами в HUD.
+   - Where appropriate, make the motion cyclic/smooth and freeze the final frame for 5 seconds at the end of the video (`-vf "tpad=stop_mode=clone:stop_duration=5"`).
+
+4. Вывод и запуск:
+   - Разбей код на 2–3 компактные части (`cat << 'EOF'`), чтобы ничего не обрезалось при вставке в терминал.
+   - В конце дай готовую команду сборки и запуска через `nix-shell -p go resvg ffmpeg mpvpaper` (растеризация через `resvg`, сборка видео `libx264 -pix_fmt yuv420p -crf 14`, фоновая подложка `swaybg` и разовое проигрывание поверх через `mpvpaper`).
+```
 
 ```
 
@@ -2513,6 +4388,258 @@ in
       </match>
     '';
   };
+}
+
+```
+
+## `nixos/modules/desktop/scripts/pulsar_wallpaper.go`
+```go
+package main
+
+import (
+	"fmt"
+	"math"
+	"math/rand"
+	"os"
+	"runtime"
+	"sync"
+)
+
+func easeOutCubic(t float64) float64 { return 1 - math.Pow(1-t, 3) }
+
+type PulseRow struct {
+	YBase  float64
+	Energy float64
+	Points [][2]float64
+}
+
+func generateRows(w, h float64) []PulseRow {
+	rng := rand.New(rand.NewSource(1967))
+	rows, cols := 76, 150
+	boxW, boxH := 560.0, 680.0
+	startX, startY := (w-boxW)/2, (h-boxH)/2+28
+
+	out := make([]PulseRow, rows)
+	for r := 0; r < rows; r++ {
+		yBase := startY + float64(r)*(boxH/float64(rows))
+		p1, p2, p3 := 0.34+rng.Float64()*0.32, 0.42+rng.Float64()*0.16, 0.30+rng.Float64()*0.40
+		h1, h2, h3 := 26.0+rng.Float64()*52.0, 18.0+rng.Float64()*42.0, 10.0+rng.Float64()*24.0
+
+		pts := make([][2]float64, cols+1)
+		var energySum float64
+		for c := 0; c <= cols; c++ {
+			u := float64(c) / float64(cols)
+			x := startX + u*boxW
+			env := math.Exp(-math.Pow((u-0.5)/0.21, 2))
+			g1 := h1 * math.Exp(-math.Pow((u-p1)/0.042, 2))
+			g2 := h2 * math.Exp(-math.Pow((u-p2)/0.028, 2))
+			g3 := h3 * math.Exp(-math.Pow((u-p3)/0.055, 2))
+			jitter := (rng.Float64() - 0.5) * 4.2
+			amp := env * (g1 + g2 + g3 + jitter)
+			if amp > 0 {
+				energySum += amp
+			}
+			pts[c] = [2]float64{x, yBase - amp}
+		}
+		out[r] = PulseRow{YBase: yBase, Energy: energySum, Points: pts}
+	}
+	return out
+}
+
+func renderFrame(filename string, rows []PulseRow, animProgress float64) {
+	w, h := 1920.0, 1080.0
+	boxW, boxH := 560.0, 680.0
+	startX, startY := (w-boxW)/2, (h-boxH)/2+28
+	endX := startX + boxW
+
+	e := easeOutCubic(animProgress)
+	activeRows := int(math.Round(float64(len(rows)) * e))
+
+	f, _ := os.Create(filename)
+	defer f.Close()
+
+	ns := "http" + "://www." + "w3.org/" + "2000/svg"
+	fmt.Fprintf(f, `<svg xmlns="%s" width="%.0f" height="%.0f" viewBox="0 0 %.0f %.0f">
+  <defs>
+    <linearGradient id="wave" x1="0%%" y1="0%%" x2="100%%" y2="0%%">
+      <stop offset="0%%" stop-color="#bb9af7"/>
+      <stop offset="50%%" stop-color="#7aa2f7"/>
+      <stop offset="100%%" stop-color="#7dcfff"/>
+    </linearGradient>
+  </defs>
+  <rect width="100%%" height="100%%" fill="#000000"/>
+  <g font-family="'JetBrainsMono Nerd Font', monospace">
+`, ns, w, h, w, h)
+
+	// Угловые скобки и шкала фазы (сразу видимы, без фейда)
+	bx0, by0 := startX-24, startY-48
+	bx1, by1 := endX+24, startY+boxH+18
+	fmt.Fprintf(f, `    <path d="M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f M %.0f %.0f L %.0f %.0f L %.0f %.0f" fill="none" stroke="#414868" stroke-width="1.4"/>`+"\n",
+		bx0, by0+16, bx0, by0, bx0+16, by0,
+		bx1-16, by0, bx1, by0, bx1, by0+16,
+		bx0, by1-16, bx0, by1, bx0+16, by1,
+		bx1-16, by1, bx1, by1, bx1, by1-16)
+
+	for i := 0; i <= 10; i++ {
+		tx := startX + (boxW/10.0)*float64(i)
+		tickH := 5.0
+		if i%5 == 0 {
+			tickH = 9.0
+		}
+		fmt.Fprintf(f, `    <line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#565f89" stroke-width="1"/>`+"\n", tx, by1+10, tx, by1+10+tickH)
+	}
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="11" letter-spacing="2">PHASE -0.50 (-668 ms)</text>`+"\n", startX, by1+34)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7aa2f7" font-size="11" text-anchor="middle" letter-spacing="2">MERIDIAN [0.00]</text>`+"\n", w/2, by1+34)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="11" text-anchor="end" letter-spacing="2">PHASE +0.50 (+668 ms)</text>`+"\n", endX, by1+34)
+
+	// ЛЕВАЯ ПАНЕЛЬ: АСТРОФИЗИЧЕСКИЙ ПАСПОРТ ОБЪЕКТА
+	lx, lw, ly := 155.0, 410.0, startY-15
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7dcfff" font-size="11" letter-spacing="3">MULLARD RADIO ASTRONOMY OBS.</text>`+"\n", lx, ly)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#c0caf5" font-size="26" font-weight="bold" letter-spacing="2">PSR B1919+21</text>`+"\n", lx, ly+32)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="13" letter-spacing="1.5">CATALOG: CP 1919 // FIRST PULSAR</text>`+"\n", lx, ly+54)
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", lx, ly+70, lx+lw, ly+70)
+
+	leftMetrics := [][2]string{
+		{"DISCOVERY DATE", "28 NOV 1967 (CAMBRIDGE)"},
+		{"OBSERVERS", "BELL BURNELL &amp; HEWISH"},
+		{"CONSTELLATION", "VULPECULA (RA 19h 21m)"},
+		{"EQUATORIAL DEC", "+21° 53' 02.25\" (J2000)"},
+		{"GALACTIC COORD", "l = 55.78°   b = +3.50°"},
+		{"DISTANCE / PARALLAX", "2,283 LY  (0.70 kpc)"},
+		{"NEUTRON CORE", "1.40 M☉  |  R ≈ 10.4 km"},
+		{"MAGNETIC FIELD", "1.36 × 10¹² GAUSS"},
+	}
+	curY := ly + 102
+	for _, m := range leftMetrics {
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="12" letter-spacing="1.2">%s</text>`+"\n", lx, curY, m[0])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#a9b1d6" font-size="12" text-anchor="end" letter-spacing="1">%s</text>`+"\n", lx+lw, curY, m[1])
+		curY += 30
+	}
+
+	profY := curY + 28
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", lx, profY-16, lx+lw, profY-16)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#7aa2f7" font-size="11" letter-spacing="2">FOLDED PULSE WAVEFORM (MEAN)</text>`+"\n", lx, profY+6)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="110" fill="#090a0f" stroke="#292e42" stroke-width="1"/>`+"\n", lx, profY+18, lw)
+
+	var profPath string
+	for i := 0; i <= 120; i++ {
+		k := float64(i) / 120.0
+		px := lx + k*lw
+		py := (profY + 114) - 78*math.Exp(-math.Pow((k-0.48)/0.055, 2)) - 34*math.Exp(-math.Pow((k-0.57)/0.032, 2))
+		if i == 0 {
+			profPath = fmt.Sprintf("M %.1f %.1f", px, py)
+		} else {
+			profPath += fmt.Sprintf(" L %.1f %.1f", px, py)
+		}
+	}
+	fmt.Fprintf(f, `    <path d="%s" fill="none" stroke="#7dcfff" stroke-width="1.6"/>`+"\n", profPath)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="10" letter-spacing="1.5">W50 = 31.4 ms   |   W10 = 42.1 ms</text>`+"\n", lx, profY+146)
+	fmt.Fprintf(f, `    <polyline points="%.0f,%.0f %.0f,%.0f %.0f,%.0f" fill="none" stroke="#414868" stroke-width="1" stroke-dasharray="3,3"/>`+"\n", lx+lw+12, ly+32, bx0-28, ly+32, bx0, ly+60)
+	fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="2.5" fill="#7dcfff"/>`+"\n", bx0, ly+60)
+
+	rx, rw, ry := endX+115.0, 410.0, startY-15
+	statusText := fmt.Sprintf("ACQUIRING STACK: %02d / %02d", activeRows, len(rows))
+	statusCol := "#e0af68"
+	if activeRows >= len(rows) {
+		statusText = "STATUS: PHASE LOCKED // 76 CYCLES"
+		statusCol = "#9ece6a"
+	}
+
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="11" letter-spacing="3">HAROLD CRAFT PLOT // ARECIBO</text>`+"\n", rx, ry)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#c0caf5" font-size="26" font-weight="bold" letter-spacing="2">P₀ = 1.337301 s</text>`+"\n", rx, ry+32)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="%s" font-size="13" letter-spacing="1.5">%s</text>`+"\n", rx, ry+54, statusCol, statusText)
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", rx, ry+70, rx+rw, ry+70)
+
+	rightMetrics := [][2]string{
+		{"ROTATION FREQ (ν)", "0.74777417 Hz"},
+		{"SPIN-DOWN (Ṗ)", "1.34809 × 10⁻¹⁵ s/s"},
+		{"SPIN-DOWN LOSS (Ė)", "2.26 × 10³¹ erg/s"},
+		{"DISPERSION (DM)", "12.4370 pc cm⁻³"},
+		{"RECEIVER FREQ", "408.0 MHz (BAND 4)"},
+		{"FLUX DENSITY S408", "57.0 mJy (MEAN)"},
+		{"STEP CADENCE", "1.33730119 s / LINE"},
+		{"WINDOW DURATION", "101.63 SECONDS"},
+	}
+	curY = ry + 102
+	for _, m := range rightMetrics {
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="12" letter-spacing="1.2">%s</text>`+"\n", rx, curY, m[0])
+		fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#a9b1d6" font-size="12" text-anchor="end" letter-spacing="1">%s</text>`+"\n", rx+rw, curY, m[1])
+		curY += 30
+	}
+
+	specY := curY + 28
+	fmt.Fprintf(f, `    <line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="#292e42" stroke-width="1.2"/>`+"\n", rx, specY-16, rx+rw, specY-16)
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#bb9af7" font-size="11" letter-spacing="2">SINGLE-PULSE INTENSITY (1..76)</text>`+"\n", rx, specY+6)
+	fmt.Fprintf(f, `    <rect x="%.0f" y="%.0f" width="%.0f" height="110" fill="#090a0f" stroke="#292e42" stroke-width="1"/>`+"\n", rx, specY+18, rw)
+
+	// Гистограмма реальной энергии по всем 76 строкам (зажигается по мере прорисовки волн)
+	barW := (rw - 20) / float64(len(rows))
+	for b := 0; b < len(rows); b++ {
+		normE := math.Min(1.0, rows[b].Energy/1450.0)
+		bh := 10.0 + normE*82.0
+		bx := rx + 10 + float64(b)*barW
+		by := (specY + 120) - bh
+		col := "#292e42"
+		op := 0.35
+		if b < activeRows {
+			op = 0.9
+			if normE > 0.72 {
+				col = "#7dcfff"
+			} else if normE > 0.45 {
+				col = "#7aa2f7"
+			} else {
+				col = "#bb9af7"
+			}
+		}
+		fmt.Fprintf(f, `    <rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" fill-opacity="%.2f"/>`+"\n",
+			bx, by, math.Max(1.8, barW*0.72), bh, col, op)
+	}
+	fmt.Fprintf(f, `    <text x="%.0f" y="%.0f" fill="#565f89" font-size="10" letter-spacing="1.5">NULLING FRACTION: 4.2%%  |  MODULATION: 1.84</text>`+"\n", rx, specY+146)
+	fmt.Fprintf(f, `    <polyline points="%.0f,%.0f %.0f,%.0f %.0f,%.0f" fill="none" stroke="#414868" stroke-width="1" stroke-dasharray="3,3"/>`+"\n", rx-12, ry+32, bx1+28, ry+32, bx1, ry+60)
+	fmt.Fprintf(f, `    <circle cx="%.0f" cy="%.0f" r="2.5" fill="#bb9af7"/>`+"\n", bx1, ry+60)
+	fmt.Fprintln(f, `  </g>`)
+
+	// Анимированная прорисовка только центральных волн пульсара
+	for r := 0; r < activeRows; r++ {
+		row := rows[r]
+		var d string
+		for c, pt := range row.Points {
+			if c == 0 {
+				d = fmt.Sprintf("M %.1f %.1f", pt[0], pt[1])
+			} else {
+				d += fmt.Sprintf(" L %.1f %.1f", pt[0], pt[1])
+			}
+		}
+		fillPath := fmt.Sprintf("%s L %.1f %.1f L %.1f %.1f Z", d, endX, row.YBase+45, startX, row.YBase+45)
+		op := 0.42 + 0.58*(float64(r)/float64(len(rows)))
+		fmt.Fprintf(f, `  <path d="%s" fill="#000000" stroke="none"/>`+"\n", fillPath)
+		fmt.Fprintf(f, `  <path d="%s" fill="none" stroke="url(#wave)" stroke-width="1.55" stroke-opacity="%.2f"/>`+"\n", d, op)
+	}
+	fmt.Fprintln(f, `</svg>`)
+}
+
+func main() {
+	rows := generateRows(1920.0, 1080.0)
+	if len(os.Args) > 1 && os.Args[1] == "anim" {
+		os.RemoveAll("/tmp/pulsar_hud_frames")
+		os.MkdirAll("/tmp/pulsar_hud_frames", 0755)
+		animFrames := 70 // 2.33 сек прорисовка волн
+		var wg sync.WaitGroup
+		sem := make(chan struct{}, runtime.NumCPU())
+		for i := 0; i < animFrames; i++ {
+			wg.Add(1)
+			sem <- struct{}{}
+			go func(idx int) {
+				defer wg.Done()
+				defer func() { <-sem }()
+				p := float64(idx) / float64(animFrames-1)
+				renderFrame(fmt.Sprintf("/tmp/pulsar_hud_frames/f_%03d.svg", idx), rows, p)
+			}(i)
+		}
+		wg.Wait()
+		return
+	}
+	renderFrame("/tmp/pulsar_hud_final.svg", rows, 1.0)
 }
 
 ```
@@ -5655,6 +7782,14 @@ in
 │   └── system-dump.md
 │   └── todo.md
 │   └── tools.md
+│   ├── wallpaper/
+│   │   └── PROMPT.md
+│   │   └── art_cmb.go
+│   │   └── art_gw150914.go
+│   │   └── art_m87.go
+│   │   └── art_magnetar.go
+│   │   └── art_pulsar_hud.go
+│   │   └── art_voyager.go
 ├── nixos/
 │   └── flake.lock
 │   └── flake.nix
@@ -5682,6 +7817,7 @@ in
 │   │   │   └── audio.nix
 │   │   │   └── fonts.nix
 │   │   │   ├── scripts/
+│   │   │   │   └── pulsar_wallpaper.go
 │   │   │   │   └── waybar-widgets.go
 │   │   │   └── wayland.nix
 │   │   ├── packages/

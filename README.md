@@ -96,6 +96,14 @@
 │   └── system-dump.md
 │   └── todo.md
 │   └── tools.md
+│   ├── wallpaper/
+│   │   └── PROMPT.md
+│   │   └── art_cmb.go
+│   │   └── art_gw150914.go
+│   │   └── art_m87.go
+│   │   └── art_magnetar.go
+│   │   └── art_pulsar_hud.go
+│   │   └── art_voyager.go
 ├── nixos/
 │   └── flake.lock
 │   └── flake.nix
@@ -123,6 +131,7 @@
 │   │   │   └── audio.nix
 │   │   │   └── fonts.nix
 │   │   │   ├── scripts/
+│   │   │   │   └── pulsar_wallpaper.go
 │   │   │   │   └── waybar-widgets.go
 │   │   │   └── wayland.nix
 │   │   ├── packages/
