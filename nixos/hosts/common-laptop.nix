@@ -69,11 +69,21 @@
     enable = true;
     settings = {
       USB_AUTOSUSPEND = 1;
+      CPU_BOOST_ON_AC = 1;
+      CPU_BOOST_ON_BAT = 0;
       START_CHARGE_THRESH_BAT0 = 72;
       STOP_CHARGE_THRESH_BAT0 = 82;
+      PCIE_ASPM_ON_AC = "performance";
+      PCIE_ASPM_ON_BAT = "powersupersave";
+      CPU_SCALING_GOVERNOR_ON_AC = "powersave";
+      CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+      CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
       SOUND_POWER_SAVE_ON_AC = 0;
       SOUND_POWER_SAVE_ON_BAT = 1;
       SOUND_POWER_SAVE_CONTROLLER = "Y";
+      SATA_LINK_PWR_ON_AC = "med_power_with_dipm";
+      SATA_LINK_PWR_ON_BAT = "min_power";
     };
   };
 
