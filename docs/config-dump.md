@@ -4687,10 +4687,6 @@ bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle && pkill
 include outputs
 include /etc/sway/config.d/*
 
-# Instant Waybar language indicator refresh
-bindsym --release Alt+Shift_L exec pkill -RTMIN+11 -x .waybar-wrapped
-bindsym --release Shift+Alt_L exec pkill -RTMIN+11 -x .waybar-wrapped
-
 # Lid switch: turn off internal display & lock on close, keep system running
 bindswitch --reload --locked lid:on exec swaylock -f; output eDP-1 power off
 bindswitch --reload --locked lid:off output eDP-1 power on
@@ -4804,9 +4800,8 @@ bindswitch --reload --locked lid:off output eDP-1 power on
         "on-click": "kitty --app-id=floating_clip -e watts"
     },
     "custom/audio": {
-        "exec": "waybar-widgets audio",
+        "exec": "waybar-widgets audio-watch",
         "return-type": "json",
-        "interval": 15,
         "on-click": "sh -c 'wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -q MUTED && echo 1 || echo 0) > /sys/class/leds/platform::mute/brightness 2>/dev/null; pkill -RTMIN+10 -x .waybar-wrapped'",
         "on-click-middle": "sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && echo 1 || echo 0) > /sys/class/leds/platform::micmute/brightness 2>/dev/null; pkill -RTMIN+10 -x .waybar-wrapped'",
         "on-click-right": "kitty --app-id=floating_clip -e pulsemixer",
@@ -4834,10 +4829,8 @@ bindswitch --reload --locked lid:off output eDP-1 power on
         "on-click-right": "kitty --app-id=floating_clip -e sh -c 'systemctl --failed; systemctl --user --failed; read -n 1'"
     },
     "custom/language": {
-        "exec": "waybar-widgets lang",
+        "exec": "waybar-widgets lang-watch",
         "return-type": "json",
-        "interval": 30,
-        "signal": 11,
         "on-click": "waybar-widgets lang-next"
     },
     "custom/rec": {

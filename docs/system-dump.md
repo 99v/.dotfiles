@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* d6c2999 (HEAD -> refactor) fix(sway): kill existing waybar instance before spawning on reload
+* 39ade9a (HEAD -> refactor) fix(sway): restart waybar cleanly on reload via exec_always
+* d6c2999 fix(sway): kill existing waybar instance before spawning on reload
 * 2435edd refactor(nixos): parameterize mySystem.user and allow AMD RAPL in sudo
 * 3d615c5 fix(sway): toggle border strictly between none and pixel 2 via swaymsg
 * 0de3394 fix(sway): remove invalid trailing pkill args from window binds
@@ -2364,7 +2365,10 @@ in
 package main
 
 import (
+	"bufio"
+	"encoding/binary"
 	"encoding/json"
+	"net"
 	"fmt"
 	"html"
 	"math"
@@ -3415,6 +3419,88 @@ func runSys() {
 		Class:   class,
 	})
 }
+
+func runLangWatch() {
+	runLang()
+	if os.Getenv("NIRI_SOCKET") != "" {
+		cmd := exec.Command("niri", "msg", "event-stream")
+		stdout, err := cmd.StdoutPipe()
+		if err == nil && cmd.Start() == nil {
+			sc := bufio.NewScanner(stdout)
+			for sc.Scan() {
+				if strings.Contains(sc.Text(), "KeyboardLayoutSwitched") {
+					runLang()
+				}
+			}
+		}
+		return
+	}
+	sock := os.Getenv("SWAYSOCK")
+	if sock == "" {
+		return
+	}
+	for {
+		conn, err := net.Dial("unix", sock)
+		if err != nil {
+			time.Sleep(time.Second)
+			continue
+		}
+		payload := []byte(`["input"]`)
+		hdr := make([]byte, 14)
+		copy(hdr[:6], "i3-ipc")
+		binary.LittleEndian.PutUint32(hdr[6:10], uint32(len(payload)))
+		binary.LittleEndian.PutUint32(hdr[10:14], 2) // SUBSCRIBE
+		_, _ = conn.Write(append(hdr, payload...))
+		for {
+			h := make([]byte, 14)
+			if _, err := conn.Read(h); err != nil {
+				break
+			}
+			sz := binary.LittleEndian.Uint32(h[6:10])
+			evType := binary.LittleEndian.Uint32(h[10:14])
+			body := make([]byte, sz)
+			var readTot uint32
+			for readTot < sz {
+				n, err := conn.Read(body[readTot:])
+				if err != nil {
+					break
+				}
+				readTot += uint32(n)
+			}
+			if evType == 0x80000015 && strings.Contains(string(body), "xkb_layout") {
+				runLang()
+			}
+		}
+		conn.Close()
+		time.Sleep(500 * time.Millisecond)
+	}
+}
+
+func runAudioWatch() {
+	runAudio()
+	for {
+		cmd := exec.Command("pactl", "subscribe")
+		stdout, err := cmd.StdoutPipe()
+		if err != nil || cmd.Start() != nil {
+			time.Sleep(time.Second)
+			continue
+		}
+		sc := bufio.NewScanner(stdout)
+		var lastEmit time.Time
+		for sc.Scan() {
+			line := sc.Text()
+			if strings.Contains(line, "on sink") || strings.Contains(line, "on source") || strings.Contains(line, "on server") {
+				if time.Since(lastEmit) >= 40*time.Millisecond {
+					runAudio()
+					lastEmit = time.Now()
+				}
+			}
+		}
+		_ = cmd.Wait()
+		time.Sleep(500 * time.Millisecond)
+	}
+}
+
 func main() {
 	if len(os.Args) < 2 {
 		os.Exit(1)
@@ -3438,6 +3524,10 @@ func main() {
 		runSys()
 	case "lang":
 		runLang()
+	case "lang-watch":
+		runLangWatch()
+	case "audio-watch":
+		runAudioWatch()
 	case "lang-next":
 		toggleLang()
 	case "rec":

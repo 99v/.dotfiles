@@ -183,10 +183,6 @@ bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle && pkill
 include outputs
 include /etc/sway/config.d/*
 
-# Instant Waybar language indicator refresh
-bindsym --release Alt+Shift_L exec pkill -RTMIN+11 -x .waybar-wrapped
-bindsym --release Shift+Alt_L exec pkill -RTMIN+11 -x .waybar-wrapped
-
 # Lid switch: turn off internal display & lock on close, keep system running
 bindswitch --reload --locked lid:on exec swaylock -f; output eDP-1 power off
 bindswitch --reload --locked lid:off output eDP-1 power on
