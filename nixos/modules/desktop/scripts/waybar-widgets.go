@@ -1177,6 +1177,11 @@ func main() {
 		runNet()
 	case "net-watch":
 		runNet()
+		go func() {
+			for range time.Tick(30 * time.Second) {
+				runNet()
+			}
+		}()
 		cmd := exec.Command("ip", "monitor", "link", "address", "route")
 		if stdout, err := cmd.StdoutPipe(); err == nil && cmd.Start() == nil {
 			buf := make([]byte, 4096)

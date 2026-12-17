@@ -99,7 +99,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 35af792 (HEAD -> refactor, origin/refactor) perf(waybar): switch network module to event-driven ip monitor
+* f670ee2 (HEAD -> refactor) perf(waybar): switch battery module to event-driven udevadm monitor
+* 35af792 (origin/refactor) perf(waybar): switch network module to event-driven ip monitor
 * dd6bd53 fix(starship): increase scan_timeout to 30ms to prevent home dir warnings
 * 652d261 fix(sway): increase waybar audio debounce window and reorder lock release
 * f42e874 fix(sway): ignore key repeat on audio and mic mute toggles
@@ -3695,6 +3696,11 @@ func main() {
 		runNet()
 	case "net-watch":
 		runNet()
+		go func() {
+			for range time.Tick(30 * time.Second) {
+				runNet()
+			}
+		}()
 		cmd := exec.Command("ip", "monitor", "link", "address", "route")
 		if stdout, err := cmd.StdoutPipe(); err == nil && cmd.Start() == nil {
 			buf := make([]byte, 4096)
