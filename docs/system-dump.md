@@ -54,6 +54,7 @@ docs/prompts/nix.md
 docs/prompts/sum.md
 docs/system-dump.md
 docs/todo.md
+docs/TODO.md
 docs/tools.md
 .gitignore
 nixos/flake.lock
@@ -99,7 +100,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* b07db84 (HEAD -> refactor) perf(ai): enable single-slot context, flash attention, and q8_0 KV cache
+* ec5219a (HEAD -> refactor) fix(aichat): disable soft-wrap to prevent cyrillic line duplication during streaming
+* b07db84 perf(ai): enable single-slot context, flash attention, and q8_0 KV cache
 * 253cc0b feat(ai): add model purpose cheat preview in ai-model picker
 * 67d598a refactor(users): symlink aichat config.yaml per-file to keep sessions out of repo
 * d96b2cf feat(ai): bump thin context to 8192 and default Qwen3 to /no_think
@@ -1093,6 +1095,17 @@ Summarize the provided text, logs, or command output using clear technical bulle
 
 ## 10. Переход на тематические ветки от `main`
 - [ ] **Отвязать конфиг и доки от ветки `refactor` после слияния в `main`:** обновить ссылки на дампы в `docs/handoff.md` и `docs/handoff-config.md` (`refs/heads/main`) и заменить жёсткий `refactor` в лидер-меню (`nixos/modules/programs/shell/leader.nix`, клавиша `m`) на fast-forward мердж текущей ветки в `main`.
+
+```
+
+## `docs/TODO.md`
+```md
+# TODO
+
+## AI (`fat` — P14s Gen 5 AMD / Radeon 780M)
+- [ ] Проверить работу `llama-server` с `gpuAccel = true` на `fat` (`nixos/modules/programs/ai.nix`): при проблемах с ROCm на Radeon 780M переключить оверлей на `pkgs.llama-cpp.override { vulkanSupport = true; }` (работает без `HSA_OVERRIDE_GFX_VERSION` и динамически использует GTT-память при 512 МБ UMA в BIOS).
+- [ ] Подгрузить на `fat` в `~/.local/share/llama-models/` модель `Qwen3-30B-A3B-Q4_K_M.gguf` (~18.5 ГБ) и `Gemma-3-27B-It-Q4_K_M.gguf` (~17 ГБ).
+- [ ] Обновить `max_input_tokens: 16384` в `config/aichat/config.yaml` (или сделать хост-зависимый профиль `aichat`) при переходе на `fat`.
 
 ```
 
@@ -5308,6 +5321,7 @@ in
 │   │   └── theme.toml
 │   │   └── yazi.toml
 ├── docs/
+│   └── TODO.md
 │   ├── arch/
 │   │   └── desktop.md
 │   │   └── shell.md
