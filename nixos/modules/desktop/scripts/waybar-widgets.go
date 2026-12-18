@@ -678,7 +678,7 @@ func runAudio() {
 	} else if sVol >= 70 {
 		col = "#e0af68"
 	}
-	text, cls, sSt := "\uf026 mute", "muted", `<span color="#f7768e">Muted</span>`
+	text, cls, sSt := fmt.Sprintf("\uf026 %02d", sVol), "muted", `<span color="#f7768e">Muted</span>`
 	if !sMute {
 		ic := "\uf028"
 		if sVol == 0 {

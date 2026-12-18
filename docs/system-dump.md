@@ -107,7 +107,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 802f7a7 (HEAD -> refactor, origin/refactor) style(waybar): strip percent signs from bar module values
+* aff8ba2 (HEAD -> refactor, origin/refactor) style(waybar): tighten spacing between tray, network, notification, and battery
+* 802f7a7 style(waybar): strip percent signs from bar module values
 * 540c3d9 fix(nixos.cheats): static hostname fix
 * 574b999 fix(thinkpad): resync power LED layout and sysfs permissions reliably after resume
 * d66286e perf(thin): lower PL2 to 27W and extend boost window to 8s
@@ -5361,7 +5362,7 @@ func runAudio() {
 	} else if sVol >= 70 {
 		col = "#e0af68"
 	}
-	text, cls, sSt := "\uf026 mute", "muted", `<span color="#f7768e">Muted</span>`
+	text, cls, sSt := fmt.Sprintf("\uf026 %02d", sVol), "muted", `<span color="#f7768e">Muted</span>`
 	if !sMute {
 		ic := "\uf028"
 		if sVol == 0 {
