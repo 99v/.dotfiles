@@ -107,7 +107,7 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 3aa1f82 (HEAD -> refactor) perf(thin): lower PL2 to 27W and extend boost window to 8s
+* d66286e (HEAD -> refactor) perf(thin): lower PL2 to 27W and extend boost window to 8s
 * 8273543 (origin/refactor) docs(wallpaper): archive astrophysics HUD generators and prompt template
 * edd3b11 style(waybar): use lock glyph for active VPN indicator and add vpn class
 * 9cec2fe perf(waybar): switch network and battery modules to event-driven monitors
@@ -3228,9 +3228,12 @@ config/aichat/messages.md
     serviceConfig = {
       Type = "oneshot";
       ExecStart = pkgs.writeShellScript "thinkpad-led-resume" ''
-        chgrp users /proc/acpi/ibm/led 2>/dev/null || true
-        chmod 0664 /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
-        ${pkgs.procps}/bin/pkill -USR1 -x thinkpad-led-daemon || true
+        for _ in 1 2 3 4 5; do
+          chgrp users /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
+          chmod 0664 /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
+          ${pkgs.procps}/bin/pkill -USR1 -f thinkpad-led-daemon || true
+          sleep 0.5
+        done
       '';
     };
   };
@@ -3645,6 +3648,30 @@ func main() {
 		for range sigCh {
 			syncLayout(sock, true)
 			syncAudioLeds()
+		}
+	}()
+
+	go func() {
+		for {
+			cmd := exec.Command("dbus-monitor", "--system", "type='signal',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'")
+			stdout, err := cmd.StdoutPipe()
+			if err != nil || cmd.Start() != nil {
+				time.Sleep(3 * time.Second)
+				continue
+			}
+			sc := bufio.NewScanner(stdout)
+			for sc.Scan() {
+				if strings.Contains(sc.Text(), "boolean false") {
+					for _, d := range []time.Duration{200 * time.Millisecond, 1200 * time.Millisecond, 2500 * time.Millisecond} {
+						time.Sleep(d)
+						sock = findSwaySocket()
+						syncLayout(sock, true)
+						syncAudioLeds()
+					}
+				}
+			}
+			_ = cmd.Wait()
+			time.Sleep(time.Second)
 		}
 	}()
 

@@ -190,6 +190,30 @@ func main() {
 		}
 	}()
 
+	go func() {
+		for {
+			cmd := exec.Command("dbus-monitor", "--system", "type='signal',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'")
+			stdout, err := cmd.StdoutPipe()
+			if err != nil || cmd.Start() != nil {
+				time.Sleep(3 * time.Second)
+				continue
+			}
+			sc := bufio.NewScanner(stdout)
+			for sc.Scan() {
+				if strings.Contains(sc.Text(), "boolean false") {
+					for _, d := range []time.Duration{200 * time.Millisecond, 1200 * time.Millisecond, 2500 * time.Millisecond} {
+						time.Sleep(d)
+						sock = findSwaySocket()
+						syncLayout(sock, true)
+						syncAudioLeds()
+					}
+				}
+			}
+			_ = cmd.Wait()
+			time.Sleep(time.Second)
+		}
+	}()
+
 	go batteryLoop(sock)
 	go audioLedLoop()
 

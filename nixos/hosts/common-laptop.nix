@@ -125,9 +125,12 @@
     serviceConfig = {
       Type = "oneshot";
       ExecStart = pkgs.writeShellScript "thinkpad-led-resume" ''
-        chgrp users /proc/acpi/ibm/led 2>/dev/null || true
-        chmod 0664 /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
-        ${pkgs.procps}/bin/pkill -USR1 -x thinkpad-led-daemon || true
+        for _ in 1 2 3 4 5; do
+          chgrp users /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
+          chmod 0664 /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
+          ${pkgs.procps}/bin/pkill -USR1 -f thinkpad-led-daemon || true
+          sleep 0.5
+        done
       '';
     };
   };
