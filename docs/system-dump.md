@@ -107,7 +107,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 574b999 (HEAD -> refactor, origin/refactor) fix(thinkpad): resync power LED layout and sysfs permissions reliably after resume
+* 540c3d9 (HEAD -> refactor, origin/refactor) fix(nixos.cheats): static hostname fix
+* 574b999 fix(thinkpad): resync power LED layout and sysfs permissions reliably after resume
 * d66286e perf(thin): lower PL2 to 27W and extend boost window to 8s
 * 8273543 docs(wallpaper): archive astrophysics HUD generators and prompt template
 * edd3b11 style(waybar): use lock glyph for active VPN indicator and add vpn class
@@ -4999,7 +5000,7 @@ func runCPU() {
 	} else if tot >= 60 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %02d%%", tot), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf(" %02d", tot), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 func fmtBytesShort(b uint64) string {
 	gib := float64(b) / (1024 * 1024 * 1024)
@@ -5118,7 +5119,7 @@ func runMem() {
 	} else if mPct >= 70 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf(" %02d%%", mPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf(" %02d", mPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 func batColor(pct int, chg bool) string {
 	if chg {
@@ -5229,7 +5230,7 @@ func runBat() {
 	} else if cap <= 35 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf("%s %02d%%", icon, cap), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf("%s %02d", icon, cap), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 func runNet() {
 	rt := runCmd("ip", "-4", "route", "show", "default")
@@ -5367,7 +5368,7 @@ func runAudio() {
 		} else if sVol < 50 {
 			ic = "\uf027"
 		}
-		text, cls = fmt.Sprintf("%s %02d%%", ic, sVol), "normal"
+		text, cls = fmt.Sprintf("%s %02d", ic, sVol), "normal"
 		if sVol > 100 {
 			cls = "boost"
 		}
@@ -5563,7 +5564,7 @@ func runDisk() {
 	} else if rPct >= 75 {
 		cls = "warning"
 	}
-	emit(fmt.Sprintf("󰋊 %02d%%", rPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
+	emit(fmt.Sprintf("󰋊 %02d", rPct), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
 
 func runLang() {
