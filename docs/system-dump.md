@@ -107,7 +107,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* a3e5dce (HEAD -> refactor, origin/refactor) style(waybar): keep current volume value instead of mute label in audio module
+* 943d16a (HEAD -> refactor) perf(shell): launch sway directly on systemd user dbus-broker
+* a3e5dce (origin/refactor) style(waybar): keep current volume value instead of mute label in audio module
 * aff8ba2 style(waybar): tighten spacing between tray, network, notification, and battery
 * 802f7a7 style(waybar): strip percent signs from bar module values
 * 540c3d9 fix(nixos.cheats): static hostname fix
@@ -1087,6 +1088,7 @@ Summarize the provided text, logs, or command output using clear technical bulle
   - Привести сигналы обновления Waybar к единому `pkill -RTMIN+10 -x .waybar-wrapped`.
   - Добавить лимит громкости `-l 1.5` на скролл `custom/audio` в `config/waybar/config`.
 - [ ] **Сверить `docs/tools.md` с актуальными биндами:** актуализировать описание хоткеев `sway`, `niri`, `imv` и `yazi`.
+- [ ] **Синхронизация окружения D-Bus в `config/niri/config.kdl`:** добавить `spawn-at-startup "dbus-update-activation-environment" "--systemd" "DISPLAY" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri" "QT_QPA_PLATFORM=wayland"` для корректной работы `xdg-desktop-portal` на едином `dbus-broker` при переключении со Sway.
 
 ## 9. Обучение и практика
 - [ ] **Сетевой трек:** программа и прогресс вынесены в [`docs/learn-net.md`](learn-net.md).
