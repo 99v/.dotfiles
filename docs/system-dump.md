@@ -107,7 +107,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 540c3d9 (HEAD -> refactor, origin/refactor) fix(nixos.cheats): static hostname fix
+* 802f7a7 (HEAD -> refactor, origin/refactor) style(waybar): strip percent signs from bar module values
+* 540c3d9 fix(nixos.cheats): static hostname fix
 * 574b999 fix(thinkpad): resync power LED layout and sysfs permissions reliably after resume
 * d66286e perf(thin): lower PL2 to 27W and extend boost window to 8s
 * 8273543 docs(wallpaper): archive astrophysics HUD generators and prompt template

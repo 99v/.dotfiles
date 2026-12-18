@@ -4755,7 +4755,7 @@ bindswitch --reload --locked lid:off output eDP-1 power on
     },
     "tray": {
         "icon-size": 16,
-        "spacing": 8
+        "spacing": 4
     },
     "clock": {
         "interval": 1,
@@ -4940,8 +4940,7 @@ window#waybar {
 #custom-cpu,
 #custom-memory,
 #custom-disk,
-#custom-sys,
-#tray {
+#custom-sys {
     padding: 0 0 0 4px;
 }
 
@@ -5085,7 +5084,7 @@ window#waybar #custom-rec.recording:hover {
 window#waybar #custom-notification {
     color: #a9b1d6;
     background-color: transparent;
-    padding: 0 2px;
+    padding: 0 1px;
     margin: 0;
 }
 
@@ -5153,10 +5152,11 @@ window#waybar #custom-disk:hover {
 }
 
 #custom-battery {
-    padding: 0 6px 0 2px;
+    padding: 0 6px 0 0px;
 }
+#tray,
 #custom-network {
-    padding: 0 2px;
+    padding: 0 1px;
 }
 
 ```
