@@ -1,19 +1,19 @@
 % nixos, nh, system
 
 # Пересобрать систему (с прогресс-баром nom)
-nh os switch -H thinkpad
+nh os switch -H $(hostname)
 
 # Пересобрать систему с выводом мегабайтов
-nh os switch -H thinkpad --no-nom
+nh os switch -H $(hostname) --no-nom
 
 # Пересобрать с зеркалом SJTU
-nh os switch -H thinkpad --no-nom -- --option substituters "https://sjtu.edu.cn https://nixos.org"
+nh os switch -H $(hostname) --no-nom -- --option substituters "https://sjtu.edu.cn https://nixos.org"
 
 # Обновить flake.lock и пересобрать систему
-nh os switch --update -H thinkpad
+nh os switch --update -H $(hostname)
 
 # Проверить размер сборки до скачивания
-nix path-info -Sh ~/.dotfiles/nixos#nixosConfigurations.thinkpad.config.system.build.toplevel
+nix path-info -Sh ~/.dotfiles/nixos#nixosConfigurations.$(hostname).config.system.build.toplevel
 
 # Умная очистка старых поколений и nix store
 nh clean all --keep 3 --keep-since 7d

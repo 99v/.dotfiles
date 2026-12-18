@@ -107,8 +107,9 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* d66286e (HEAD -> refactor) perf(thin): lower PL2 to 27W and extend boost window to 8s
-* 8273543 (origin/refactor) docs(wallpaper): archive astrophysics HUD generators and prompt template
+* 574b999 (HEAD -> refactor, origin/refactor) fix(thinkpad): resync power LED layout and sysfs permissions reliably after resume
+* d66286e perf(thin): lower PL2 to 27W and extend boost window to 8s
+* 8273543 docs(wallpaper): archive astrophysics HUD generators and prompt template
 * edd3b11 style(waybar): use lock glyph for active VPN indicator and add vpn class
 * 9cec2fe perf(waybar): switch network and battery modules to event-driven monitors
 * 1d501a8 perf(waybar): use event-driven monitors for network and battery modules
@@ -596,19 +597,19 @@ $ iface: ip -o link show | awk -F': ' '{print $2}'
 % nixos, nh, system
 
 # Пересобрать систему (с прогресс-баром nom)
-nh os switch -H thinkpad
+nh os switch -H $(hostname)
 
 # Пересобрать систему с выводом мегабайтов
-nh os switch -H thinkpad --no-nom
+nh os switch -H $(hostname) --no-nom
 
 # Пересобрать с зеркалом SJTU
-nh os switch -H thinkpad --no-nom -- --option substituters "https://sjtu.edu.cn https://nixos.org"
+nh os switch -H $(hostname) --no-nom -- --option substituters "https://sjtu.edu.cn https://nixos.org"
 
 # Обновить flake.lock и пересобрать систему
-nh os switch --update -H thinkpad
+nh os switch --update -H $(hostname)
 
 # Проверить размер сборки до скачивания
-nix path-info -Sh ~/.dotfiles/nixos#nixosConfigurations.thinkpad.config.system.build.toplevel
+nix path-info -Sh ~/.dotfiles/nixos#nixosConfigurations.$(hostname).config.system.build.toplevel
 
 # Умная очистка старых поколений и nix store
 nh clean all --keep 3 --keep-since 7d
