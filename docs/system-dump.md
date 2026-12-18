@@ -107,7 +107,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* aff8ba2 (HEAD -> refactor, origin/refactor) style(waybar): tighten spacing between tray, network, notification, and battery
+* a3e5dce (HEAD -> refactor, origin/refactor) style(waybar): keep current volume value instead of mute label in audio module
+* aff8ba2 style(waybar): tighten spacing between tray, network, notification, and battery
 * 802f7a7 style(waybar): strip percent signs from bar module values
 * 540c3d9 fix(nixos.cheats): static hostname fix
 * 574b999 fix(thinkpad): resync power LED layout and sysfs permissions reliably after resume
@@ -7053,7 +7054,8 @@ in
 
   programs.bash.loginShellInit = ''
     if [[ -z "$DISPLAY" && -z "$WAYLAND_DISPLAY" && "$(tty)" == "/dev/tty1" ]]; then
-      exec dbus-run-session sway
+      export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+      exec sway
     fi
   '';
 

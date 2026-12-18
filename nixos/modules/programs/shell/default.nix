@@ -29,7 +29,8 @@
 
   programs.bash.loginShellInit = ''
     if [[ -z "$DISPLAY" && -z "$WAYLAND_DISPLAY" && "$(tty)" == "/dev/tty1" ]]; then
-      exec dbus-run-session sway
+      export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+      exec sway
     fi
   '';
 
