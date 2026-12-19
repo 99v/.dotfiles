@@ -4937,13 +4937,23 @@ window#waybar {
 }
 
 #workspaces button {
-    padding: 0 5px;
+    padding: 0 8px;
+    margin: 0 0px;
+    min-width: 0;
+    border-radius: 0px;
     color: #565f89;
+    background-color: transparent;
+}
+
+#workspaces button:hover {
+    color: #c0caf5;
+    background-color: #24283b;
 }
 
 #workspaces button.focused,
 #workspaces button.active {
     color: #7aa2f7;
+    font-weight: bold;
     background-color: #24283b;
     border-bottom: 2px solid #7aa2f7;
 }
