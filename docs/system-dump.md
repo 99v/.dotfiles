@@ -110,7 +110,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 39a884f (HEAD -> refactor, origin/refactor) feat(sway): bind Alt+Tab to workspace toggle and Mod+Tab to rofi window switcher
+* 8ecbccd (HEAD -> refactor, origin/refactor) style(gtk): restore Tokyo Night selection highlight for Thunar
+* 39a884f feat(sway): bind Alt+Tab to workspace toggle and Mod+Tab to rofi window switcher
 * 75b5bec feat(rofi): add Tokyo Night theme and drun/run/window modes
 * 09e9527 style(gtk): remove invalid important flags from gtk3 css
 * 0910ea0 style(gtk): improve Thunar selection contrast with Tokyo Night highlight
