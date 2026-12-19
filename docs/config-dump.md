@@ -493,8 +493,8 @@ command=pw-play /home/user/Audio/bell.wav
 ## `config/gtk-3.0/settings.ini`
 ```ini
 [Settings]
-gtk-theme-name=Adwaita
-gtk-icon-theme-name=Adwaita
+gtk-theme-name=Tokyonight-Dark
+gtk-icon-theme-name=Papirus-Dark
 gtk-font-name=Adwaita Sans 11
 gtk-cursor-theme-name=Bibata-Modern-Classic
 gtk-cursor-theme-size=24
@@ -515,8 +515,8 @@ gtk-application-prefer-dark-theme=1
 ## `config/gtk-4.0/settings.ini`
 ```ini
 [Settings]
-gtk-theme-name=Adwaita
-gtk-icon-theme-name=Adwaita
+gtk-theme-name=Tokyonight-Dark
+gtk-icon-theme-name=Papirus-Dark
 gtk-font-name=Adwaita Sans 11
 gtk-cursor-theme-name=Bibata-Modern-Classic
 gtk-cursor-theme-size=24

@@ -107,7 +107,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 371c051 (HEAD -> refactor, origin/refactor) style(gtk): enable dark theme and unify Bibata-Modern-Classic cursor
+* fdc6c7c (HEAD -> refactor) feat(packages): add papirus-icon-theme and tokyonight-gtk-theme
+* 371c051 (origin/refactor) style(gtk): enable dark theme and unify Bibata-Modern-Classic cursor
 * a058e81 fix(waybar): enforce 150% max volume limit on scroll up
 * 6c98ab3 fix(sway): comment out broken swayidle lines and disable lid swaylock
 * 4e62edf feat(packages): add thunar with archive plugin and tumbler
