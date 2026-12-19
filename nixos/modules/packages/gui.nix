@@ -97,5 +97,6 @@
     # Кастомные флейк-пакеты
     inputs.vortix.packages.${pkgs.stdenv.hostPlatform.system}.default
     inputs.stream-tube.packages.${pkgs.stdenv.hostPlatform.system}.default
+    kodi-wayland
   ];
 }

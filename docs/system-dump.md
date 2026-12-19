@@ -110,7 +110,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 8ecbccd (HEAD -> refactor, origin/refactor) style(gtk): restore Tokyo Night selection highlight for Thunar
+* b417426 (HEAD -> refactor, origin/refactor) refactor(sway): use drun mode for Mod+d rofi launcher
+* 8ecbccd style(gtk): restore Tokyo Night selection highlight for Thunar
 * 39a884f feat(sway): bind Alt+Tab to workspace toggle and Mod+Tab to rofi window switcher
 * 75b5bec feat(rofi): add Tokyo Night theme and drun/run/window modes
 * 09e9527 style(gtk): remove invalid important flags from gtk3 css
@@ -6252,6 +6253,7 @@ func main() {
     # Кастомные флейк-пакеты
     inputs.vortix.packages.${pkgs.stdenv.hostPlatform.system}.default
     inputs.stream-tube.packages.${pkgs.stdenv.hostPlatform.system}.default
+    kodi-wayland
   ];
 }
 
