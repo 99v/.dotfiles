@@ -107,8 +107,9 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 943d16a (HEAD -> refactor) perf(shell): launch sway directly on systemd user dbus-broker
-* a3e5dce (origin/refactor) style(waybar): keep current volume value instead of mute label in audio module
+* 8fc350a (HEAD -> refactor, origin/refactor) docs(todo): add dbus activation environment sync task for niri
+* 943d16a perf(shell): launch sway directly on systemd user dbus-broker
+* a3e5dce style(waybar): keep current volume value instead of mute label in audio module
 * aff8ba2 style(waybar): tighten spacing between tray, network, notification, and battery
 * 802f7a7 style(waybar): strip percent signs from bar module values
 * 540c3d9 fix(nixos.cheats): static hostname fix
@@ -5215,8 +5216,25 @@ func runBat() {
 		hlth = int(math.Round(float64(eFull*100) / float64(eDes)))
 	}
 	tlpMode := "TLP BAT"
-	if readStr("/sys/class/power_supply/AC/online") == "1" {
-		tlpMode = "TLP AC"
+	if pwr := readStr("/run/tlp/last_pwr"); pwr != "" {
+		if pwr == "0" {
+			tlpMode = "TLP AC"
+		}
+	} else if readStr("/sys/class/power_supply/AC/online") == "1" {
+		tlpMode = "AC (no-tlp)"
+	} else {
+		tlpMode = "BAT (no-tlp)"
+	}
+	if prof := readStr("/sys/firmware/acpi/platform_profile"); prof != "" {
+		shortProf := map[string]string{
+			"low-power":   "low",
+			"balanced":    "bal",
+			"performance": "perf",
+		}[prof]
+		if shortProf == "" {
+			shortProf = prof
+		}
+		tlpMode += " · " + shortProf
 	}
 	rows := []string{
 		fmt.Sprintf(`<span color="#7dcfff">BAT</span> %s <span color="%s">%02d%%</span> <span color="#bb9af7">%s</span>`,

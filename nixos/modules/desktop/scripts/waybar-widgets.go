@@ -528,8 +528,25 @@ func runBat() {
 		hlth = int(math.Round(float64(eFull*100) / float64(eDes)))
 	}
 	tlpMode := "TLP BAT"
-	if readStr("/sys/class/power_supply/AC/online") == "1" {
-		tlpMode = "TLP AC"
+	if pwr := readStr("/run/tlp/last_pwr"); pwr != "" {
+		if pwr == "0" {
+			tlpMode = "TLP AC"
+		}
+	} else if readStr("/sys/class/power_supply/AC/online") == "1" {
+		tlpMode = "AC (no-tlp)"
+	} else {
+		tlpMode = "BAT (no-tlp)"
+	}
+	if prof := readStr("/sys/firmware/acpi/platform_profile"); prof != "" {
+		shortProf := map[string]string{
+			"low-power":   "low",
+			"balanced":    "bal",
+			"performance": "perf",
+		}[prof]
+		if shortProf == "" {
+			shortProf = prof
+		}
+		tlpMode += " · " + shortProf
 	}
 	rows := []string{
 		fmt.Sprintf(`<span color="#7dcfff">BAT</span> %s <span color="%s">%02d%%</span> <span color="#bb9af7">%s</span>`,
