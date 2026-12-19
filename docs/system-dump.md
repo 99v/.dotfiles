@@ -110,7 +110,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* b417426 (HEAD -> refactor, origin/refactor) refactor(sway): use drun mode for Mod+d rofi launcher
+* 41a1d5f (HEAD -> refactor, origin/refactor) feat(packages): add native kodi-wayland media center
+* b417426 refactor(sway): use drun mode for Mod+d rofi launcher
 * 8ecbccd style(gtk): restore Tokyo Night selection highlight for Thunar
 * 39a884f feat(sway): bind Alt+Tab to workspace toggle and Mod+Tab to rofi window switcher
 * 75b5bec feat(rofi): add Tokyo Night theme and drun/run/window modes
@@ -5278,6 +5279,12 @@ func runBat() {
 	}
 	emit(fmt.Sprintf("%s %02d", icon, cap), "<tt>"+strings.Join(rows, "\n")+"</tt>", cls)
 }
+var (
+	lastNetRx   int64
+	lastNetTx   int64
+	lastNetTime time.Time
+)
+
 func runNet() {
 	rt := runCmd("ip", "-4", "route", "show", "default")
 	iface, gw := "", "none"
@@ -5297,6 +5304,15 @@ func runNet() {
 	}
 	rxB, _ := readInt64("/sys/class/net/" + iface + "/statistics/rx_bytes")
 	txB, _ := readInt64("/sys/class/net/" + iface + "/statistics/tx_bytes")
+	now := time.Now()
+	var rxSpd, txSpd uint64
+	if !lastNetTime.IsZero() && rxB >= lastNetRx && txB >= lastNetTx {
+		if dt := now.Sub(lastNetTime).Seconds(); dt > 0 {
+			rxSpd = uint64(float64(rxB-lastNetRx) / dt)
+			txSpd = uint64(float64(txB-lastNetTx) / dt)
+		}
+	}
+	lastNetRx, lastNetTx, lastNetTime = rxB, txB, now
 	var vpns []string
 	for _, line := range strings.Split(runCmd("ip", "-4", "-o", "addr", "show"), "\n") {
 		f := strings.Fields(line)
@@ -5359,6 +5375,7 @@ func runNet() {
 	rows = append(rows,
 		fmt.Sprintf(`<span color="#a9b1d6">IP</span> <span color="#7aa2f7">%-15s</span> <span color="#414868">│</span> <span color="#a9b1d6">RX</span> <span color="#9ece6a">%s</span>`, ipAddr, fmtBytesShort(uint64(rxB))),
 		fmt.Sprintf(`<span color="#a9b1d6">GW</span> <span color="#cfc9c2">%-15s</span> <span color="#414868">│</span> <span color="#a9b1d6">TX</span> <span color="#e0af68">%s</span>`, gw, fmtBytesShort(uint64(txB))),
+		fmt.Sprintf(`<span color="#a9b1d6">DL</span> <span color="#9ece6a">%-15s</span> <span color="#414868">│</span> <span color="#a9b1d6">UL</span> <span color="#e0af68">%s/s</span>`, fmtBytesShort(rxSpd)+"/s", fmtBytesShort(txSpd)),
 	)
 	if len(vpns) > 0 {
 		rows = append(rows, fmt.Sprintf(`<span color="#a9b1d6">VPN</span> <span color="#9ece6a">%s</span>`, html.EscapeString(strings.Join(vpns, ", "))))
@@ -5908,7 +5925,7 @@ func main() {
 	case "net-watch":
 		runNet()
 		go func() {
-			for range time.Tick(30 * time.Second) {
+			for range time.Tick(2 * time.Second) {
 				runNet()
 			}
 		}()
@@ -7650,6 +7667,11 @@ in
   _set_win_title_idle() { print -Pn "\e]0;%n@%m: %~\a" }
   _set_win_title_cmd()  {
     local cmd="''${1%% *}"
+    cmd="''${cmd//$'\n'/ }"
+    print -Pn "\e]0;%n@%m: "
+    print -rn -- "''${cmd}"
+    print -n "\a"
+  }"
     print -Pn "\e]0;%n@%m: "
     print -rn -- "''${(V)cmd}\a"
   }

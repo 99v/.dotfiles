@@ -249,6 +249,11 @@
   _set_win_title_idle() { print -Pn "\e]0;%n@%m: %~\a" }
   _set_win_title_cmd()  {
     local cmd="''${1%% *}"
+    cmd="''${cmd//$'\n'/ }"
+    print -Pn "\e]0;%n@%m: "
+    print -rn -- "''${cmd}"
+    print -n "\a"
+  }"
     print -Pn "\e]0;%n@%m: "
     print -rn -- "''${(V)cmd}\a"
   }
