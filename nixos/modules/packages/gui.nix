@@ -88,6 +88,8 @@
 
     # Курсоры и диагностика железа/GPU
     bibata-cursors
+    papirus-icon-theme
+    tokyonight-gtk-theme
     phinger-cursors
     clinfo
     vulkan-tools

@@ -107,9 +107,10 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* a058e81 (HEAD -> refactor) fix(waybar): enforce 150% max volume limit on scroll up
+* 371c051 (HEAD -> refactor, origin/refactor) style(gtk): enable dark theme and unify Bibata-Modern-Classic cursor
+* a058e81 fix(waybar): enforce 150% max volume limit on scroll up
 * 6c98ab3 fix(sway): comment out broken swayidle lines and disable lid swaylock
-* 4e62edf (origin/refactor) feat(packages): add thunar with archive plugin and tumbler
+* 4e62edf feat(packages): add thunar with archive plugin and tumbler
 * 0c453de feat(waybar): read actual TLP state and ACPI platform_profile in battery tooltip
 * 8fc350a docs(todo): add dbus activation environment sync task for niri
 * 943d16a perf(shell): launch sway directly on systemd user dbus-broker
@@ -6222,6 +6223,8 @@ func main() {
 
     # Курсоры и диагностика железа/GPU
     bibata-cursors
+    papirus-icon-theme
+    tokyonight-gtk-theme
     phinger-cursors
     clinfo
     vulkan-tools
