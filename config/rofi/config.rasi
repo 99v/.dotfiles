@@ -1,0 +1,11 @@
+configuration {
+    modi: "drun,run,window";
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    display-drun: "   Apps";
+    display-run: " Run";
+    display-window: " Win";
+    drun-display-format: "{name}";
+}
+
+@theme "~/.config/rofi/tokyo-night.rasi"

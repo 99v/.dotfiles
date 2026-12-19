@@ -33,6 +33,8 @@ config/mpv/mpv.conf
 config/mpv/script-opts/torque-progressbar/main.conf
 config/mpv/scripts/osd_clock.lua
 config/niri/config.kdl
+config/rofi/config.rasi
+config/rofi/tokyo-night.rasi
 config/sway/config
 config/waybar/config
 config/waybar/nix-snowflake.svg
@@ -108,7 +110,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 0910ea0 (HEAD -> refactor, origin/refactor) style(gtk): improve Thunar selection contrast with Tokyo Night highlight
+* 09e9527 (HEAD -> refactor) style(gtk): remove invalid important flags from gtk3 css
+* 0910ea0 (origin/refactor) style(gtk): improve Thunar selection contrast with Tokyo Night highlight
 * 02b57b3 style(waybar): set balanced sharp workspace buttons with hover highlight
 * 7c8e82d fix(zsh): escape nix string interpolation in window title hook
 * deda97d style(gtk): override Tokyonight selection colors for Thunar
@@ -7839,6 +7842,9 @@ in
 │   │   │   └── osd_clock.lua
 │   ├── niri/
 │   │   └── config.kdl
+│   ├── rofi/
+│   │   └── config.rasi
+│   │   └── tokyo-night.rasi
 │   ├── sway/
 │   │   └── config
 │   ├── waybar/

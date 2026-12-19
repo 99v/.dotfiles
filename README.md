@@ -68,6 +68,9 @@
 │   │   │   └── osd_clock.lua
 │   ├── niri/
 │   │   └── config.kdl
+│   ├── rofi/
+│   │   └── config.rasi
+│   │   └── tokyo-night.rasi
 │   ├── sway/
 │   │   └── config
 │   ├── waybar/

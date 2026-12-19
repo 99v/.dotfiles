@@ -24,6 +24,8 @@ config/mpv/mpv.conf
 config/mpv/script-opts/torque-progressbar/main.conf
 config/mpv/scripts/osd_clock.lua
 config/niri/config.kdl
+config/rofi/config.rasi
+config/rofi/tokyo-night.rasi
 config/sway/config
 config/waybar/config
 config/waybar/nix-snowflake.svg
@@ -4505,6 +4507,109 @@ cursor {
 }
 
 prefer-no-csd
+
+```
+
+## `config/rofi/config.rasi`
+```rasi
+configuration {
+    modi: "drun,run,window";
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    display-drun: "   Apps";
+    display-run: " Run";
+    display-window: " Win";
+    drun-display-format: "{name}";
+}
+
+@theme "~/.config/rofi/tokyo-night.rasi"
+
+```
+
+## `config/rofi/tokyo-night.rasi`
+```rasi
+* {
+    bg:          #1a1b26;
+    bg-alt:      #24283b;
+    bg-sel:      #3b4261;
+    fg:          #c0caf5;
+    fg-alt:      #565f89;
+    accent:      #7aa2f7;
+    purple:      #bb9af7;
+
+    background-color: transparent;
+    text-color:       @fg;
+    font:             "JetBrainsMono Nerd Font 11";
+}
+
+window {
+    width:            560px;
+    background-color: @bg;
+    border:           2px solid;
+    border-color:     @accent;
+    border-radius:    8px;
+    padding:          12px;
+}
+
+mainbox {
+    spacing:  10px;
+    children: [ inputbar, listview ];
+}
+
+inputbar {
+    background-color: @bg-alt;
+    border-radius:    6px;
+    padding:          8px 12px;
+    spacing:          8px;
+    children:         [ prompt, entry ];
+}
+
+prompt {
+    text-color: @purple;
+    font:       "JetBrainsMono Nerd Font Bold 11";
+}
+
+entry {
+    placeholder:       "Search...";
+    placeholder-color: @fg-alt;
+    text-color:        @fg;
+}
+
+listview {
+    lines:      10;
+    columns:    1;
+    fixed-height: false;
+    scrollbar:  false;
+    spacing:    4px;
+}
+
+element {
+    padding:       6px 10px;
+    border-radius: 6px;
+    spacing:       10px;
+}
+
+element normal.normal,
+element alternate.normal {
+    background-color: transparent;
+    text-color:       @fg;
+}
+
+element selected.normal {
+    background-color: @bg-sel;
+    text-color:       #ffffff;
+    border:           1px solid;
+    border-color:     @accent;
+}
+
+element-icon {
+    size: 20px;
+}
+
+element-text {
+    vertical-align: 0.5;
+    text-color:     inherit;
+}
 
 ```
 
