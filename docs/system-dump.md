@@ -108,8 +108,9 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 8e6dd8c (HEAD -> refactor) style(packages): switch papirus folder color to violet
-* 65235d5 (origin/refactor) fix(zsh): safely escape command name in window title hook
+* 465b730 (HEAD -> refactor, origin/refactor) style(gtk): improve selection contrast in Tokyo Night palette
+* 8e6dd8c style(packages): switch papirus folder color to violet
+* 65235d5 fix(zsh): safely escape command name in window title hook
 * 69bdcb4 refactor(desktop): remove nautilus and set thunar with Tokyonight theme as default
 * 91d4b10 style(gtk): switch to Tokyonight-Dark theme and Papirus-Dark icons
 * fdc6c7c feat(packages): add papirus-icon-theme and tokyonight-gtk-theme

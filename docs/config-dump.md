@@ -493,27 +493,25 @@ command=pw-play /home/user/Audio/bell.wav
 
 ## `config/gtk-3.0/gtk.css`
 ```css
-/* Контрастное выделение в стиле Tokyo Night для Thunar и GTK3 */
-.thunar .view:selected,
+@define-color theme_selected_bg_color #2f3549;
+@define-color theme_selected_fg_color #c0caf5;
+@define-color accent_bg_color #2f3549;
+@define-color accent_fg_color #c0caf5;
+
+.thunar .standard-view .view:selected,
 .thunar iconview:selected,
-.thunar treeview:selected,
-view:selected,
-iconview:selected,
-treeview.view:selected {
-    background-color: #2f3549;
-    color: #c0caf5;
+.thunar treeview.view:selected {
+    background-color: #2f3549 !important;
+    color: #c0caf5 !important;
     border-radius: 6px;
     box-shadow: inset 0 0 0 1px #7aa2f7;
 }
 
-.thunar .view:selected:focus,
+.thunar .standard-view .view:selected:focus,
 .thunar iconview:selected:focus,
-.thunar treeview:selected:focus,
-view:selected:focus,
-iconview:selected:focus,
-treeview.view:selected:focus {
-    background-color: #363d59;
-    color: #ffffff;
+.thunar treeview.view:selected:focus {
+    background-color: #363d59 !important;
+    color: #ffffff !important;
     box-shadow: inset 0 0 0 1px #bb9af7;
 }
 
