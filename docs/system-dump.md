@@ -110,7 +110,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 1b856bd (HEAD -> refactor, origin/refactor) fix(zsh): properly terminate OSC window title sequence with bell char
+* 7fa6502 (HEAD -> refactor, origin/refactor) fix(zsh): fix unmatched quote in _set_win_title_cmd
+* 1b856bd fix(zsh): properly terminate OSC window title sequence with bell char
 * 41a1d5f feat(packages): add native kodi-wayland media center
 * b417426 refactor(sway): use drun mode for Mod+d rofi launcher
 * 8ecbccd style(gtk): restore Tokyo Night selection highlight for Thunar
@@ -7666,20 +7667,7 @@ in
       # Динамический заголовок окна терминала (текущий путь в простое / команда при выполнении)
   autoload -Uz add-zsh-hook
   _set_win_title_idle() { print -Pn "\e]0;%n@%m: %~\a" }
-  _set_win_title_cmd() {
-    local cmd=''${1%% *}
-    print -Pn "\e]0;%n@%m: "
-    print -rn -- "$cmd"
-    print -n "\a"
-  }"
-    cmd="''${cmd//$'\n'/ }"
-    print -Pn "\e]0;%n@%m: "
-    print -rn -- "''${cmd}"
-    print -n "\a"
-  }"
-    print -Pn "\e]0;%n@%m: "
-    print -rn -- "''${(V)cmd}\a"
-  }
+  _set_win_title_cmd() { printf "\e]0;%s@%s: %s\a" "$USER" "$HOST" "''${1%% *}" }
   add-zsh-hook precmd _set_win_title_idle
   add-zsh-hook preexec _set_win_title_cmd
 
