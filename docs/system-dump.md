@@ -108,7 +108,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 02b57b3 (HEAD -> refactor, origin/refactor) style(waybar): set balanced sharp workspace buttons with hover highlight
+* 0910ea0 (HEAD -> refactor, origin/refactor) style(gtk): improve Thunar selection contrast with Tokyo Night highlight
+* 02b57b3 style(waybar): set balanced sharp workspace buttons with hover highlight
 * 7c8e82d fix(zsh): escape nix string interpolation in window title hook
 * deda97d style(gtk): override Tokyonight selection colors for Thunar
 * 465b730 style(gtk): improve selection contrast in Tokyo Night palette
@@ -6165,6 +6166,7 @@ func main() {
     google-chrome
     tor-browser
     rofi
+    swayr
     fuzzel
 
     # Утилиты Wayland / X11, скриншоты и буфер обмена

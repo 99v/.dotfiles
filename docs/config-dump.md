@@ -493,22 +493,6 @@ command=pw-play /home/user/Audio/bell.wav
 
 ## `config/gtk-3.0/gtk.css`
 ```css
-@define-color theme_selected_bg_color #3b4261;
-@define-color theme_selected_fg_color #ffffff;
-
-window.thunar scrolledwindow widget.view:selected,
-window.thunar scrolledwindow widget.view:selected:focus,
-window.thunar iconview.view:selected,
-window.thunar iconview.view:selected:focus,
-window.thunar treeview.view:selected,
-window.thunar treeview.view:selected:focus {
-    background-image: none !important;
-    background-color: #3b4261 !important;
-    color: #ffffff !important;
-    font-weight: bold;
-    border-radius: 6px;
-    box-shadow: inset 0 0 0 2px #bb9af7;
-}
 
 ```
 
@@ -4539,7 +4523,7 @@ set $down j
 set $up k
 set $right l
 set $term kitty
-set $menu rofi -show run
+set $menu rofi -show drun
 
 # Appearance & Borders
 seat seat0 xcursor_theme Bibata-Modern-Classic 22
@@ -4622,6 +4606,9 @@ bindsym --to-code $mod+r mode "resize"
 bindsym $mod+Return exec $term
 bindsym $mod+Shift+Return exec foot
 bindsym --to-code $mod+d exec $menu
+exec_always sh -c 'pgrep -x swayrd >/dev/null || swayrd &'
+bindsym Mod1+Tab exec swayr prev-window
+bindsym $mod+Tab exec swayr switch-window
 bindsym --to-code $mod+n exec swaync-client -t -sw
 bindsym --to-code $mod+Shift+d exec kitty --app-id="floating_clip" -e clipse
 bindsym --to-code $mod+y exec kitty -e yazi
