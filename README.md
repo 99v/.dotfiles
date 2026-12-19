@@ -40,6 +40,7 @@
 │   ├── foot/
 │   │   └── foot.ini
 │   ├── gtk-3.0/
+│   │   └── gtk.css
 │   │   └── settings.ini
 │   ├── gtk-4.0/
 │   │   └── settings.ini

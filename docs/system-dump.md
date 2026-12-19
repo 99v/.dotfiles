@@ -19,6 +19,7 @@ config/clipse/config.json
 config/clipse/custom_theme.json
 config/flameshot/flameshot.ini
 config/foot/foot.ini
+config/gtk-3.0/gtk.css
 config/gtk-3.0/settings.ini
 config/gtk-4.0/settings.ini
 config/hosts/fat/sway/outputs
@@ -107,7 +108,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 65235d5 (HEAD -> refactor, origin/refactor) fix(zsh): safely escape command name in window title hook
+* 8e6dd8c (HEAD -> refactor) style(packages): switch papirus folder color to violet
+* 65235d5 (origin/refactor) fix(zsh): safely escape command name in window title hook
 * 69bdcb4 refactor(desktop): remove nautilus and set thunar with Tokyonight theme as default
 * 91d4b10 style(gtk): switch to Tokyonight-Dark theme and Papirus-Dark icons
 * fdc6c7c feat(packages): add papirus-icon-theme and tokyonight-gtk-theme
@@ -7803,6 +7805,7 @@ in
 │   ├── foot/
 │   │   └── foot.ini
 │   ├── gtk-3.0/
+│   │   └── gtk.css
 │   │   └── settings.ini
 │   ├── gtk-4.0/
 │   │   └── settings.ini

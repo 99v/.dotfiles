@@ -10,6 +10,7 @@ config/clipse/config.json
 config/clipse/custom_theme.json
 config/flameshot/flameshot.ini
 config/foot/foot.ini
+config/gtk-3.0/gtk.css
 config/gtk-3.0/settings.ini
 config/gtk-4.0/settings.ini
 config/hosts/fat/sway/outputs
@@ -487,6 +488,34 @@ lines=9999
 urgent=yes
 notify=no
 command=pw-play /home/user/Audio/bell.wav
+
+```
+
+## `config/gtk-3.0/gtk.css`
+```css
+/* Контрастное выделение в стиле Tokyo Night для Thunar и GTK3 */
+.thunar .view:selected,
+.thunar iconview:selected,
+.thunar treeview:selected,
+view:selected,
+iconview:selected,
+treeview.view:selected {
+    background-color: #2f3549;
+    color: #c0caf5;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px #7aa2f7;
+}
+
+.thunar .view:selected:focus,
+.thunar iconview:selected:focus,
+.thunar treeview:selected:focus,
+view:selected:focus,
+iconview:selected:focus,
+treeview.view:selected:focus {
+    background-color: #363d59;
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px #bb9af7;
+}
 
 ```
 
