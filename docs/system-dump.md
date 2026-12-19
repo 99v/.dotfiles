@@ -108,7 +108,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 465b730 (HEAD -> refactor, origin/refactor) style(gtk): improve selection contrast in Tokyo Night palette
+* deda97d (HEAD -> refactor, origin/refactor) style(gtk): override Tokyonight selection colors for Thunar
+* 465b730 style(gtk): improve selection contrast in Tokyo Night palette
 * 8e6dd8c style(packages): switch papirus folder color to violet
 * 65235d5 fix(zsh): safely escape command name in window title hook
 * 69bdcb4 refactor(desktop): remove nautilus and set thunar with Tokyonight theme as default
@@ -7637,9 +7638,9 @@ in
   autoload -Uz add-zsh-hook
   _set_win_title_idle() { print -Pn "\e]0;%n@%m: %~\a" }
   _set_win_title_cmd()  {
-    local cmd="${1%% *}"
+    local cmd="''${1%% *}"
     print -Pn "\e]0;%n@%m: "
-    print -rn -- "${(V)cmd}\a"
+    print -rn -- "''${(V)cmd}\a"
   }
   add-zsh-hook precmd _set_win_title_idle
   add-zsh-hook preexec _set_win_title_cmd
