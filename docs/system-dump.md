@@ -107,7 +107,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 4e62edf (HEAD -> refactor, origin/refactor) feat(packages): add thunar with archive plugin and tumbler
+* 6c98ab3 (HEAD -> refactor) fix(sway): comment out broken swayidle lines and disable lid swaylock
+* 4e62edf (origin/refactor) feat(packages): add thunar with archive plugin and tumbler
 * 0c453de feat(waybar): read actual TLP state and ACPI platform_profile in battery tooltip
 * 8fc350a docs(todo): add dbus activation environment sync task for niri
 * 943d16a perf(shell): launch sway directly on systemd user dbus-broker
