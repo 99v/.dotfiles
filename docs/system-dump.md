@@ -107,7 +107,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 69bdcb4 (HEAD -> refactor, origin/refactor) refactor(desktop): remove nautilus and set thunar with Tokyonight theme as default
+* 65235d5 (HEAD -> refactor, origin/refactor) fix(zsh): safely escape command name in window title hook
+* 69bdcb4 refactor(desktop): remove nautilus and set thunar with Tokyonight theme as default
 * 91d4b10 style(gtk): switch to Tokyonight-Dark theme and Papirus-Dark icons
 * fdc6c7c feat(packages): add papirus-icon-theme and tokyonight-gtk-theme
 * 371c051 style(gtk): enable dark theme and unify Bibata-Modern-Classic cursor
@@ -6228,7 +6229,7 @@ func main() {
 
     # Курсоры и диагностика железа/GPU
     bibata-cursors
-    papirus-icon-theme
+    (papirus-icon-theme.override { color = "violet"; })
     tokyonight-gtk-theme
     phinger-cursors
     clinfo

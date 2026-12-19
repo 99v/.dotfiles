@@ -87,7 +87,7 @@
 
     # Курсоры и диагностика железа/GPU
     bibata-cursors
-    papirus-icon-theme
+    (papirus-icon-theme.override { color = "violet"; })
     tokyonight-gtk-theme
     phinger-cursors
     clinfo
