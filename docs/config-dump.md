@@ -708,6 +708,7 @@ gui:
 ## `config/mimeapps.list`
 ```list
 [Default Applications]
+inode/directory=thunar.desktop
 x-scheme-handler/tg=org.telegram.desktop.desktop
 x-scheme-handler/tonsite=org.telegram.desktop.desktop
 x-scheme-handler/discord=vesktop.desktop
@@ -727,6 +728,7 @@ x-scheme-handler/mailto=google-chrome.desktop
 x-scheme-handler/ton=org.telegram.desktop.desktop
 
 [Added Associations]
+inode/directory=thunar.desktop;
 x-scheme-handler/tg=org.telegram.desktop.desktop;
 x-scheme-handler/tonsite=org.telegram.desktop.desktop;
 x-scheme-handler/http=firefox.desktop;

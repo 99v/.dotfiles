@@ -59,7 +59,6 @@
     mpvpaper
     telegram-desktop
     qbittorrent
-    nautilus
     (thunar.override { thunarPlugins = [ thunar-archive-plugin ]; })
     tumbler
     zathura
