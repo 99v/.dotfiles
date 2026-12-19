@@ -4628,7 +4628,7 @@ set $down j
 set $up k
 set $right l
 set $term kitty
-set $menu rofi -show drun
+set $menu rofi -show run
 
 # Appearance & Borders
 seat seat0 xcursor_theme Bibata-Modern-Classic 22
@@ -4711,9 +4711,8 @@ bindsym --to-code $mod+r mode "resize"
 bindsym $mod+Return exec $term
 bindsym $mod+Shift+Return exec foot
 bindsym --to-code $mod+d exec $menu
-exec_always sh -c 'pgrep -x swayrd >/dev/null || swayrd &'
-bindsym Mod1+Tab exec swayr prev-window
-bindsym $mod+Tab exec swayr switch-window
+bindsym Mod1+Tab workspace back_and_forth
+bindsym $mod+Tab exec rofi -show window
 bindsym --to-code $mod+n exec swaync-client -t -sw
 bindsym --to-code $mod+Shift+d exec kitty --app-id="floating_clip" -e clipse
 bindsym --to-code $mod+y exec kitty -e yazi

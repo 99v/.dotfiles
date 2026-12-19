@@ -110,8 +110,10 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 09e9527 (HEAD -> refactor) style(gtk): remove invalid important flags from gtk3 css
-* 0910ea0 (origin/refactor) style(gtk): improve Thunar selection contrast with Tokyo Night highlight
+* b5906ce (origin/refactor) feat(sway): add swayr MRU window switcher on Alt+Tab and Mod+Tab
+* 75b5bec (HEAD -> refactor) feat(rofi): add Tokyo Night theme and drun/run/window modes
+* 09e9527 style(gtk): remove invalid important flags from gtk3 css
+* 0910ea0 style(gtk): improve Thunar selection contrast with Tokyo Night highlight
 * 02b57b3 style(waybar): set balanced sharp workspace buttons with hover highlight
 * 7c8e82d fix(zsh): escape nix string interpolation in window title hook
 * deda97d style(gtk): override Tokyonight selection colors for Thunar
@@ -6169,7 +6171,6 @@ func main() {
     google-chrome
     tor-browser
     rofi
-    swayr
     fuzzel
 
     # Утилиты Wayland / X11, скриншоты и буфер обмена
