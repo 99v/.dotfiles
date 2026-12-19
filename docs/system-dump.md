@@ -108,8 +108,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 7414a43 (origin/refactor) style(waybar): restore compact padding on workspace buttons
-* 7c8e82d (HEAD -> refactor) fix(zsh): escape nix string interpolation in window title hook
+* 02b57b3 (HEAD -> refactor, origin/refactor) style(waybar): set balanced sharp workspace buttons with hover highlight
+* 7c8e82d fix(zsh): escape nix string interpolation in window title hook
 * deda97d style(gtk): override Tokyonight selection colors for Thunar
 * 465b730 style(gtk): improve selection contrast in Tokyo Night palette
 * 8e6dd8c style(packages): switch papirus folder color to violet

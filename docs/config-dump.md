@@ -493,26 +493,21 @@ command=pw-play /home/user/Audio/bell.wav
 
 ## `config/gtk-3.0/gtk.css`
 ```css
-@define-color theme_selected_bg_color #2f3549;
-@define-color theme_selected_fg_color #c0caf5;
-@define-color accent_bg_color #2f3549;
-@define-color accent_fg_color #c0caf5;
+@define-color theme_selected_bg_color #3b4261;
+@define-color theme_selected_fg_color #ffffff;
 
-.thunar .standard-view .view:selected,
-.thunar iconview:selected,
-.thunar treeview.view:selected {
-    background-color: #2f3549 !important;
-    color: #c0caf5 !important;
-    border-radius: 6px;
-    box-shadow: inset 0 0 0 1px #7aa2f7;
-}
-
-.thunar .standard-view .view:selected:focus,
-.thunar iconview:selected:focus,
-.thunar treeview.view:selected:focus {
-    background-color: #363d59 !important;
+window.thunar scrolledwindow widget.view:selected,
+window.thunar scrolledwindow widget.view:selected:focus,
+window.thunar iconview.view:selected,
+window.thunar iconview.view:selected:focus,
+window.thunar treeview.view:selected,
+window.thunar treeview.view:selected:focus {
+    background-image: none !important;
+    background-color: #3b4261 !important;
     color: #ffffff !important;
-    box-shadow: inset 0 0 0 1px #bb9af7;
+    font-weight: bold;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 2px #bb9af7;
 }
 
 ```
