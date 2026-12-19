@@ -107,7 +107,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 6c98ab3 (HEAD -> refactor) fix(sway): comment out broken swayidle lines and disable lid swaylock
+* a058e81 (HEAD -> refactor) fix(waybar): enforce 150% max volume limit on scroll up
+* 6c98ab3 fix(sway): comment out broken swayidle lines and disable lid swaylock
 * 4e62edf (origin/refactor) feat(packages): add thunar with archive plugin and tumbler
 * 0c453de feat(waybar): read actual TLP state and ACPI platform_profile in battery tooltip
 * 8fc350a docs(todo): add dbus activation environment sync task for niri

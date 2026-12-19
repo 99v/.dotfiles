@@ -496,7 +496,7 @@ command=pw-play /home/user/Audio/bell.wav
 gtk-theme-name=Adwaita
 gtk-icon-theme-name=Adwaita
 gtk-font-name=Adwaita Sans 11
-gtk-cursor-theme-name=Bibata-Original-Classic
+gtk-cursor-theme-name=Bibata-Modern-Classic
 gtk-cursor-theme-size=24
 gtk-toolbar-style=GTK_TOOLBAR_ICONS
 gtk-toolbar-icon-size=GTK_ICON_SIZE_LARGE_TOOLBAR
@@ -508,7 +508,7 @@ gtk-xft-antialias=1
 gtk-xft-hinting=1
 gtk-xft-hintstyle=hintslight
 gtk-xft-rgba=rgb
-gtk-application-prefer-dark-theme=0
+gtk-application-prefer-dark-theme=1
 
 ```
 
@@ -518,9 +518,9 @@ gtk-application-prefer-dark-theme=0
 gtk-theme-name=Adwaita
 gtk-icon-theme-name=Adwaita
 gtk-font-name=Adwaita Sans 11
-gtk-cursor-theme-name=Bibata-Original-Classic
+gtk-cursor-theme-name=Bibata-Modern-Classic
 gtk-cursor-theme-size=24
-gtk-application-prefer-dark-theme=0
+gtk-application-prefer-dark-theme=1
 
 ```
 
