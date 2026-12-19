@@ -110,8 +110,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* b5906ce (origin/refactor) feat(sway): add swayr MRU window switcher on Alt+Tab and Mod+Tab
-* 75b5bec (HEAD -> refactor) feat(rofi): add Tokyo Night theme and drun/run/window modes
+* 39a884f (HEAD -> refactor, origin/refactor) feat(sway): bind Alt+Tab to workspace toggle and Mod+Tab to rofi window switcher
+* 75b5bec feat(rofi): add Tokyo Night theme and drun/run/window modes
 * 09e9527 style(gtk): remove invalid important flags from gtk3 css
 * 0910ea0 style(gtk): improve Thunar selection contrast with Tokyo Night highlight
 * 02b57b3 style(waybar): set balanced sharp workspace buttons with hover highlight

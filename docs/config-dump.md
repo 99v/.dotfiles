@@ -495,6 +495,22 @@ command=pw-play /home/user/Audio/bell.wav
 
 ## `config/gtk-3.0/gtk.css`
 ```css
+@define-color theme_selected_bg_color #3b4261;
+@define-color theme_selected_fg_color #ffffff;
+
+window.thunar scrolledwindow widget.view:selected,
+window.thunar scrolledwindow widget.view:selected:focus,
+window.thunar iconview.view:selected,
+window.thunar iconview.view:selected:focus,
+window.thunar treeview.view:selected,
+window.thunar treeview.view:selected:focus {
+    background-image: none;
+    background-color: #3b4261;
+    color: #ffffff;
+    font-weight: bold;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 2px #bb9af7;
+}
 
 ```
 
