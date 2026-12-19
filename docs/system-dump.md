@@ -107,7 +107,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 91d4b10 (HEAD -> refactor, origin/refactor) style(gtk): switch to Tokyonight-Dark theme and Papirus-Dark icons
+* 69bdcb4 (HEAD -> refactor, origin/refactor) refactor(desktop): remove nautilus and set thunar with Tokyonight theme as default
+* 91d4b10 style(gtk): switch to Tokyonight-Dark theme and Papirus-Dark icons
 * fdc6c7c feat(packages): add papirus-icon-theme and tokyonight-gtk-theme
 * 371c051 style(gtk): enable dark theme and unify Bibata-Modern-Classic cursor
 * a058e81 fix(waybar): enforce 150% max volume limit on scroll up
@@ -7631,7 +7632,11 @@ in
       # Динамический заголовок окна терминала (текущий путь в простое / команда при выполнении)
   autoload -Uz add-zsh-hook
   _set_win_title_idle() { print -Pn "\e]0;%n@%m: %~\a" }
-  _set_win_title_cmd()  { print -Pn "\e]0;%n@%m: ''${1%% *}\a" }
+  _set_win_title_cmd()  {
+    local cmd="${1%% *}"
+    print -Pn "\e]0;%n@%m: "
+    print -rn -- "${(V)cmd}\a"
+  }
   add-zsh-hook precmd _set_win_title_idle
   add-zsh-hook preexec _set_win_title_cmd
 
