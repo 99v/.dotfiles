@@ -107,7 +107,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 8fc350a (HEAD -> refactor, origin/refactor) docs(todo): add dbus activation environment sync task for niri
+* 0c453de (HEAD -> refactor) feat(waybar): read actual TLP state and ACPI platform_profile in battery tooltip
+* 8fc350a (origin/refactor) docs(todo): add dbus activation environment sync task for niri
 * 943d16a perf(shell): launch sway directly on systemd user dbus-broker
 * a3e5dce style(waybar): keep current volume value instead of mute label in audio module
 * aff8ba2 style(waybar): tighten spacing between tray, network, notification, and battery
@@ -6190,6 +6191,8 @@ func main() {
     telegram-desktop
     qbittorrent
     nautilus
+    (thunar.override { thunarPlugins = [ thunar-archive-plugin ]; })
+    tumbler
     zathura
     mousepad
     filezilla
