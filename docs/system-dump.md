@@ -110,7 +110,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 41a1d5f (HEAD -> refactor, origin/refactor) feat(packages): add native kodi-wayland media center
+* 1b856bd (HEAD -> refactor, origin/refactor) fix(zsh): properly terminate OSC window title sequence with bell char
+* 41a1d5f feat(packages): add native kodi-wayland media center
 * b417426 refactor(sway): use drun mode for Mod+d rofi launcher
 * 8ecbccd style(gtk): restore Tokyo Night selection highlight for Thunar
 * 39a884f feat(sway): bind Alt+Tab to workspace toggle and Mod+Tab to rofi window switcher
@@ -7665,8 +7666,12 @@ in
       # Динамический заголовок окна терминала (текущий путь в простое / команда при выполнении)
   autoload -Uz add-zsh-hook
   _set_win_title_idle() { print -Pn "\e]0;%n@%m: %~\a" }
-  _set_win_title_cmd()  {
-    local cmd="''${1%% *}"
+  _set_win_title_cmd() {
+    local cmd=''${1%% *}
+    print -Pn "\e]0;%n@%m: "
+    print -rn -- "$cmd"
+    print -n "\a"
+  }"
     cmd="''${cmd//$'\n'/ }"
     print -Pn "\e]0;%n@%m: "
     print -rn -- "''${cmd}"

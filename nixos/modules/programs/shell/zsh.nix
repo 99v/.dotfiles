@@ -247,8 +247,12 @@
       # Динамический заголовок окна терминала (текущий путь в простое / команда при выполнении)
   autoload -Uz add-zsh-hook
   _set_win_title_idle() { print -Pn "\e]0;%n@%m: %~\a" }
-  _set_win_title_cmd()  {
-    local cmd="''${1%% *}"
+  _set_win_title_cmd() {
+    local cmd=''${1%% *}
+    print -Pn "\e]0;%n@%m: "
+    print -rn -- "$cmd"
+    print -n "\a"
+  }"
     cmd="''${cmd//$'\n'/ }"
     print -Pn "\e]0;%n@%m: "
     print -rn -- "''${cmd}"
