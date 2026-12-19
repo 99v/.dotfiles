@@ -5394,61 +5394,68 @@ rules = [
 ```toml
 [mgr]
 ratio          = [ 1, 4, 3 ]
-sort_by        = "natural"
+sort_by        = "alphabetical"
 sort_sensitive = false
 sort_reverse   = false
 sort_dir_first = true
 linemode       = "size"
-show_hidden    = true
+show_hidden    = false
 show_symlink   = true
 scrolloff      = 5
 
 [preview]
-wrap            = "no"
 tab_size        = 2
 max_width       = 1600
 max_height      = 1200
-image_delay     = 20
 image_filter    = "triangle"
 image_quality   = 80
 
 [opener]
+play = [
+    { run = 'mpv %s', orphan = true, desc = "mpv" },
+]
+open = [
+    { run = 'swayimg %s', orphan = true, desc = "swayimg" },
+]
 edit = [
-    { run = 'nvim "$@"', desc = "Edit in NixVim", block = true }
+    { run = '${EDITOR:-nvim} %s', block = true, desc = "$EDITOR" },
 ]
-image_viewer = [
-    { run = 'swayimg "$@"', desc = "Open with swayimg", block = false }
+extract = [
+    { run = 'ouch d -y %s', desc = "Extract with ouch" },
 ]
-video_player = [
-    { run = 'mpv --title="mpv-floating" "$@"', desc = "Play with mpv (Floating)", detach = true }
+browser = [
+    { run = 'google-chrome %s', orphan = true, desc = "Chrome" },
 ]
-pdf_viewer = [
-    { run = 'zathura "$@"', desc = "Open PDF with Zathura", detach = true }
-]
-torrent_add = [
-    { run = 'qbittorrent "$@"', desc = "Add to qBittorrent", detach = true }
-]
-archive = [
-    { run = 'ouch decompress "$@"', desc = "Extract with ouch", block = true }
+fallback = [
+    { run = 'xdg-open %s', orphan = true, desc = "xdg-open" },
 ]
 
 [open]
 rules = [
-    { mime = "text/*", use = "edit" },
-    { mime = "application/json", use = "edit" },
-    { mime = "application/x-ndjson", use = "edit" },
-    { url = "*.nix", use = "edit" },
-    { url = "*.kdl", use = "edit" },
-    { url = "*.toml", use = "edit" },
-    { mime = "image/*", use = "image_viewer" },
-    { mime = "video/*", use = "video_player" },
-    { mime = "application/pdf", use = "pdf_viewer" },
-    { mime = "application/x-bittorrent", use = "torrent_add" },
-    { url = "*.torrent", use = "torrent_add" },
-    { mime = "application/zip", use = "archive" },
-    { mime = "application/x-tar", use = "archive" },
-    { mime = "application/gzip", use = "archive" },
-    { mime = "application/x-7z-compressed", use = "archive" },
+    # Медиа (видео и аудио -> mpv)
+    { url = "*.{mp4,mkv,webm,avi,mov,flv,wmv,m4v,ts}", use = [ "play", "reveal" ] },
+    { url = "*.{mp3,flac,ogg,wav,m4a,opus,aac}", use = [ "play", "reveal" ] },
+    { mime = "{audio,video}/*", use = [ "play", "reveal" ] },
+
+    # Изображения (-> swayimg)
+    { url = "*.{png,jpg,jpeg,gif,webp,svg,bmp,ico,tiff,avif}", use = [ "open", "reveal" ] },
+    { mime = "image/*", use = [ "open", "reveal" ] },
+
+    # Архивы (-> распаковка через ouch)
+    { url = "*.{zip,tar,gz,bz2,xz,zst,7z,rar}", use = [ "extract", "reveal" ] },
+    { mime = "application/{zip,rar,7z*,tar,gzip,x-tar,x-bzip2,x-xz,zstd}", use = [ "extract", "reveal" ] },
+
+    # Код, конфиги и текст (-> nvim)
+    { url = "*.{nix,go,py,rs,js,ts,json,toml,yaml,yml,md,txt,sh,zsh,conf,ini,css,lua}", use = [ "edit", "reveal" ] },
+    { mime = "text/*", use = [ "edit", "reveal" ] },
+    { mime = "application/{json,ndjson,javascript,x-shellscript}", use = [ "edit", "reveal" ] },
+
+    # PDF и веб-страницы (-> Chrome или системный просмотрщик)
+    { url = "*.{pdf,html,htm}", use = [ "browser", "fallback", "reveal" ] },
+    { mime = "application/pdf", use = [ "browser", "fallback", "reveal" ] },
+
+    # Всё остальное
+    { url = "*", use = [ "fallback", "edit", "reveal" ] },
 ]
 
 ```
