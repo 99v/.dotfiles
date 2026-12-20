@@ -114,3 +114,10 @@
 
 ## 14. Переход на тематические ветки от `main`
 - [ ] **Отвязать конфиг и доки от ветки `refactor` после слияния в `main`:** обновить ссылки на дампы в `docs/handoff.md` и `docs/handoff-config.md` (`refs/heads/main`) и заменить жёсткий `refactor` в лидер-меню (`nixos/modules/programs/shell/leader.nix`, клавиша `m`) на fast-forward мердж текущей ветки в `main`.
+
+## 12. Железо и обслуживание (Hardware & Migration)
+
+- [ ] **Миграция `thin` (ThinkPad X390) на Samsung 960 (через промежуточный образ на Samsung 850 PRO по USB):**
+  - *Этап 1 (с Live-флешки):* проверить имена дисков (`lsblk -o NAME,SIZE,MODEL,TRAN`), смонтировать 2-й раздел 850 PRO (`sudo mount /dev/sdb2 /mnt/backup`) и снять сжатый образ старого SSD (`sudo dd if=/dev/sda bs=64M status=progress | zstd -T0 -3 > /mnt/backup/x390-nix.img.zst && sync && sudo umount /mnt/backup`).
+  - *Этап 2 (железо):* отключить встроенную АКБ в BIOS (`Config -> Power -> Disable Built-in Battery`), заменить старый M.2 SSD на Samsung 960 (перенести термопрокладку), подключить ЗУ и загрузиться с Live-флешки.
+  - *Этап 3 (разворачивание и расширение `ext4`):* смонтировать раздел с образом на `/mnt/backup`, залить образ на `/dev/nvme0n1` (`zstdcat /mnt/backup/x390-nix.img.zst | sudo dd of=/dev/nvme0n1 bs=64M conv=fsync status=progress`), расширить GPT и 2-й раздел (`sudo sgdisk -e /dev/nvme0n1 && sudo parted -s /dev/nvme0n1 resizepart 2 100% && sudo e2fsck -f /dev/nvme0n1p2 && sudo resize2fs /dev/nvme0n1p2`), перезагрузиться и выполнить `sudo fstrim -av`.
