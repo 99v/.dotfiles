@@ -1,16 +1,18 @@
 @define-color theme_selected_bg_color #3b4261;
 @define-color theme_selected_fg_color #ffffff;
 
+treeview.view:selected,
+treeview.view:selected:focus,
+iconview.view:selected,
+iconview.view:selected:focus,
+list row:selected,
+list row:selected:focus,
 window.thunar scrolledwindow widget.view:selected,
-window.thunar scrolledwindow widget.view:selected:focus,
-window.thunar iconview.view:selected,
-window.thunar iconview.view:selected:focus,
-window.thunar treeview.view:selected,
-window.thunar treeview.view:selected:focus {
+window.thunar scrolledwindow widget.view:selected:focus {
     background-image: none;
     background-color: #3b4261;
     color: #ffffff;
     font-weight: bold;
-    border-radius: 6px;
-    box-shadow: inset 0 0 0 2px #bb9af7;
+    border-radius: 0px;
+    box-shadow: inset 0 0 0 1.5px #7aa2f7;
 }

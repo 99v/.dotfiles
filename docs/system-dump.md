@@ -112,7 +112,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 99062f2 (HEAD -> refactor, origin/refactor) style(swaync): brighten notification cards and enforce sharp corners on header controls
+* f341302 (HEAD -> refactor, origin/refactor) style(rofi): remove rounded corners, brighten contrast, and lock window height
+* 99062f2 style(swaync): brighten notification cards and enforce sharp corners on header controls
 * d22a276 perf(thin): tune PL1/PL2 limits, AC/BAT boost profiles, and cap thinkfan level to 5
 * d1c5030 perf: thin's fan values tweaks
 * 19cf9da refactor/perf: split host TLP CPU settings and set thin's balance_power EPP on AC to lower idle temperatures
