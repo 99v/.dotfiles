@@ -112,7 +112,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* bc14c9b (HEAD -> refactor, origin/refactor) docs(cheats): add full update commit chain and aborted build cleanup
+* bf42b42 (HEAD -> refactor, origin/refactor) fix(thinkpad): reset keyboard layout to US on empty workspace focus
+* bc14c9b docs(cheats): add full update commit chain and aborted build cleanup
 * 5a7967d style(gtk): apply sharp Tokyo Night selection highlight globally across GTK3/wxWidgets apps
 * f341302 style(rofi): remove rounded corners, brighten contrast, and lock window height
 * 99062f2 style(swaync): brighten notification cards and enforce sharp corners on header controls
@@ -1153,7 +1154,10 @@ Summarize the provided text, logs, or command output using clear technical bulle
   - Вынести числовые параметры и пороги (таймауты `swayidle`/`swaylock`, пороги зарядки TLP, параметры `llama-server` для `thin` и `fat`) в `nixos/settings.nix` и прокинуть через `specialArgs`.
   - Генерировать `/etc/sway/vars.conf` (и переменные для Waybar) и подключать через `include /etc/sway/vars.conf` в `config/sway/config`.
 - [ ] **Фабрика хостов `mkHost` в `nixos/flake.nix`:** заменить дублирующиеся блоки `nixosConfigurations.thin` / `fat` единым хелпером `mkHost`.
-- [ ] **Единая палитра цветов из `settings.nix`:** генерировать `colors.conf` (Sway) и `colors.css` (Waybar) из одного словаря палитры Tokyo Night без ручного дублирования hex-кодов.
+- [ ] **Единый источник тем и пресетов из `settings.nix`:**
+  - Хранить словарь готовых палитр (`Tokyo Night`, `Oxocarbon`, `Gruvbox`) в `nixos/settings.nix` и генерировать набор `/etc/theme/<preset>/colors.{css,conf,rasi,yml}`.
+  - Переключать активную тему на лету без пересборки (`nrs`) через переключение симлинка активного пресета и мгновенный релоад `sway`, `waybar` и `swaync`.
+  - Встроить переключатель активной темы в TUI-пульт `sys-panel` (`Mod+i`) как отдельный селектор наряду с профилями питания.
 - [ ] **Декларативный TUI-пульт управления (`sys-panel` на Go + Bubble Tea по `Mod+i`):**
   - **Zero-overhead архитектура:** интерактивный TUI в плавающем окне `foot` (0% CPU и 0 МБ RAM в простое) с Vim-навигацией (`hjkl`, стрелки, `Space`, `q`/`Esc`).
   - **Виджеты управления:** чекбоксы (`Turbo Boost`, `Max Fan`, `llama-server`, `gns3`/`libvirtd`, матрица `eDP-1`), радио-переключатели (`Platform Profile`, пороги АКБ `72–82%` ↔ `95–100%`) и слайдеры (`Brightness`, `Volume`, `CPU Max Perf %`).
