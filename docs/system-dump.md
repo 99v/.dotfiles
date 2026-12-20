@@ -112,7 +112,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* bf42b42 (HEAD -> refactor, origin/refactor) fix(thinkpad): reset keyboard layout to US on empty workspace focus
+* 7b8513d (HEAD -> refactor, origin/refactor) docs(todo): expand unified theme presets and integrate switcher into sys-panel
+* bf42b42 fix(thinkpad): reset keyboard layout to US on empty workspace focus
 * bc14c9b docs(cheats): add full update commit chain and aborted build cleanup
 * 5a7967d style(gtk): apply sharp Tokyo Night selection highlight globally across GTK3/wxWidgets apps
 * f341302 style(rofi): remove rounded corners, brighten contrast, and lock window height

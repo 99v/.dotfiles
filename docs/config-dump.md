@@ -4963,7 +4963,7 @@ switch slider {
 
 .floating-notifications .notification {
   border: 2px solid @cyan;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+  box-shadow: none;
 }
 
 .notification.critical {
