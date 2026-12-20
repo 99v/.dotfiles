@@ -6,9 +6,9 @@
 - **Cooling (`services.thinkfan`):** Custom fan curve reading `/proc/acpi/ibm/thermal` (`0` up to 58°C, max `7` above 74°C).
 - **Memory & OOM (`boot.nix`):** `zramSwap` (zstd, 50%, priority 100) + 16GB `/var/lib/swapfile`, `vm.swappiness = 150`. `earlyoom` kills heavy compilers/nix-daemon before Sway/terminals.
 
-## Power Button LED Daemon (`nixos/hosts/scripts/thinkpad-led-daemon.py`)
+## Power Button LED Daemon (`nixos/hosts/scripts/thinkpad-daemon.go`)
 - `/proc/acpi/ibm/led` permissions set to `0664 root:users` via `tmpfiles` and restored on resume by `thinkpad-led-resume.service`.
-- User systemd service `thinkpad-led-daemon` listens to Sway IPC (`i3ipc` `INPUT` events):
+- User systemd service `thinkpad-daemon` listens to Sway IPC (`i3ipc` `INPUT` events):
   - **Russian layout active:** LED `0 on`.
   - **US layout active:** LED `0 off`.
   - **Battery < 15% (Discharging):** pulses `0 blink` for 1.5s every 15s.

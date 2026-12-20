@@ -121,7 +121,7 @@
 │   │   │   └── hardware.nix
 │   │   │   └── kanata.kbd
 │   │   ├── scripts/
-│   │   │   └── thinkpad-led-daemon.go
+│   │   │   └── thinkpad-daemon.go
 │   │   │   └── watts-step.sh
 │   │   ├── thin/
 │   │   │   └── default.nix

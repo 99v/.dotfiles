@@ -82,38 +82,54 @@ func swayRequest(conn net.Conn, msgType uint32, payload []byte) ([]byte, error) 
 	return body, nil
 }
 
-func syncLayout(sock string, force bool) {
+func getLayoutIndex(sock string) int {
+	conn, err := net.DialTimeout("unix", sock, time.Second)
+	if err != nil {
+		return 0
+	}
+	defer conn.Close()
+	body, err := swayRequest(conn, 100, nil) // GET_INPUTS
+	if err != nil {
+		return 0
+	}
+	var inputs []struct {
+		Type   string `json:"type"`
+		Name   string `json:"name"`
+		Index  int    `json:"xkb_active_layout_index"`
+		Layout string `json:"xkb_active_layout_name"`
+	}
+	if json.Unmarshal(body, &inputs) != nil {
+		return 0
+	}
+	for _, in := range inputs {
+		if in.Type == "keyboard" && !strings.Contains(strings.ToLower(in.Name), "hda intel") {
+			if strings.Contains(strings.ToLower(in.Layout), "russian") || in.Index == 1 {
+				return 1
+			}
+			return 0
+		}
+	}
+	return 0
+}
+
+func setSwayLayout(sock string, idx int) {
 	conn, err := net.DialTimeout("unix", sock, time.Second)
 	if err != nil {
 		return
 	}
 	defer conn.Close()
-	body, err := swayRequest(conn, 100, nil) // GET_INPUTS
-	if err != nil {
-		return
-	}
-	var inputs []struct {
-		Type   string `json:"type"`
-		Name   string `json:"name"`
-		Layout string `json:"xkb_active_layout_name"`
-	}
-	if json.Unmarshal(body, &inputs) != nil {
-		return
-	}
-	isRu := false
-	for _, in := range inputs {
-		if in.Type == "keyboard" && !strings.Contains(strings.ToLower(in.Name), "hda intel") {
-			if strings.Contains(strings.ToLower(in.Layout), "russian") {
-				isRu = true
-				break
-			}
-		}
-	}
-	if isRu {
+	cmd := "input type:keyboard xkb_switch_layout " + strconv.Itoa(idx)
+	_, _ = swayRequest(conn, 0, []byte(cmd)) // RUN_COMMAND
+}
+
+func syncLayout(sock string, force bool) int {
+	idx := getLayoutIndex(sock)
+	if idx == 1 {
 		setLed("0 on", force)
 	} else {
 		setLed("0 off", force)
 	}
+	return idx
 }
 
 func syncAudioLeds() {
@@ -217,6 +233,9 @@ func main() {
 	go batteryLoop(sock)
 	go audioLedLoop()
 
+	winLayouts := map[int64]int{}
+	var focusedID int64
+
 	for {
 		conn, err := net.Dial("unix", sock)
 		if err != nil {
@@ -224,7 +243,7 @@ func main() {
 			sock = findSwaySocket()
 			continue
 		}
-		_, _ = swayRequest(conn, 2, []byte(`["input"]`))
+		_, _ = swayRequest(conn, 2, []byte(`["input","window","workspace"]`))
 		for {
 			hdr := make([]byte, 14)
 			if _, err := conn.Read(hdr); err != nil {
@@ -242,7 +261,44 @@ func main() {
 				readTot += uint32(n)
 			}
 			if evType == 0x80000015 && strings.Contains(string(body), "xkb_layout") {
-				syncLayout(sock, false)
+				idx := syncLayout(sock, false)
+				if focusedID != 0 {
+					winLayouts[focusedID] = idx
+				}
+			} else if evType == 0x80000003 { // WINDOW event
+				var ev struct {
+					Change    string `json:"change"`
+					Container struct {
+						ID int64 `json:"id"`
+					} `json:"container"`
+				}
+				if json.Unmarshal(body, &ev) == nil && ev.Container.ID != 0 {
+					if ev.Change == "close" {
+						delete(winLayouts, ev.Container.ID)
+					} else if ev.Change == "focus" {
+						focusedID = ev.Container.ID
+						target := winLayouts[focusedID]
+						if getLayoutIndex(sock) != target {
+							setSwayLayout(sock, target)
+						}
+					}
+				}
+			} else if evType == 0x80000000 { // WORKSPACE event
+				var ev struct {
+					Change  string `json:"change"`
+					Current struct {
+						Nodes         []json.RawMessage `json:"nodes"`
+						FloatingNodes []json.RawMessage `json:"floating_nodes"`
+					} `json:"current"`
+				}
+				if json.Unmarshal(body, &ev) == nil && ev.Change == "focus" {
+					if len(ev.Current.Nodes) == 0 && len(ev.Current.FloatingNodes) == 0 {
+						focusedID = 0
+						if getLayoutIndex(sock) != 0 {
+							setSwayLayout(sock, 0)
+						}
+					}
+				}
 			}
 		}
 		conn.Close()

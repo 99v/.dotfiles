@@ -129,23 +129,23 @@
         for _ in 1 2 3 4 5; do
           chgrp users /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
           chmod 0664 /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
-          ${pkgs.procps}/bin/pkill -USR1 -f thinkpad-led-daemon || true
+          ${pkgs.procps}/bin/pkill -USR1 -f thinkpad-daemon || true
           sleep 0.5
         done
       '';
     };
   };
 
-  systemd.user.services.thinkpad-led-daemon = {
+  systemd.user.services.thinkpad-daemon = {
     description = "Sync ThinkPad power LED with Russian layout and periodic low battery pulse";
     wantedBy = [ "default.target" ];
     serviceConfig = {
       Restart = "always";
       RestartSec = 2;
-      ExecStart = "${pkgs.runCommand "thinkpad-led-daemon" { nativeBuildInputs = [ pkgs.go ]; } ''
+      ExecStart = "${pkgs.runCommand "thinkpad-daemon" { nativeBuildInputs = [ pkgs.go ]; } ''
         mkdir -p $out/bin
-        CGO_ENABLED=0 GOCACHE=/tmp go build -o $out/bin/thinkpad-led-daemon ${./scripts/thinkpad-led-daemon.go}
-      ''}/bin/thinkpad-led-daemon";
+        CGO_ENABLED=0 GOCACHE=/tmp go build -o $out/bin/thinkpad-daemon ${./scripts/thinkpad-daemon.go}
+      ''}/bin/thinkpad-daemon";
     };
   };
 

@@ -74,7 +74,7 @@ nixos/hosts/common-laptop.nix
 nixos/hosts/fat/default.nix
 nixos/hosts/fat/hardware.nix
 nixos/hosts/fat/kanata.kbd
-nixos/hosts/scripts/thinkpad-led-daemon.go
+nixos/hosts/scripts/thinkpad-daemon.go
 nixos/hosts/scripts/watts-step.sh
 nixos/hosts/thin/default.nix
 nixos/hosts/thin/hardware.nix
@@ -112,7 +112,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 5a7967d (HEAD -> refactor, origin/refactor) style(gtk): apply sharp Tokyo Night selection highlight globally across GTK3/wxWidgets apps
+* bc14c9b (HEAD -> refactor, origin/refactor) docs(cheats): add full update commit chain and aborted build cleanup
+* 5a7967d style(gtk): apply sharp Tokyo Night selection highlight globally across GTK3/wxWidgets apps
 * f341302 style(rofi): remove rounded corners, brighten contrast, and lock window height
 * 99062f2 style(swaync): brighten notification cards and enforce sharp corners on header controls
 * d22a276 perf(thin): tune PL1/PL2 limits, AC/BAT boost profiles, and cap thinkfan level to 5
@@ -493,7 +494,7 @@ mySystem.ai = {
 
 - **LED-индикатор ThinkPad (`/proc/acpi/ibm/led`):**
   - При старте любого запроса (из Zsh или Neovim) светодиод переводится в режим быстрого аппаратного мигания (`0 blink`).
-  - По завершении генерации (или прерывании по `Ctrl+C`) отправляется сигнал `SIGUSR1` демону `thinkpad-led-daemon`, который мгновенно возвращает диод в актуальное состояние раскладки клавиатуры (`RU` — горит, `US` — погашен).
+  - По завершении генерации (или прерывании по `Ctrl+C`) отправляется сигнал `SIGUSR1` демону `thinkpad-daemon`, который мгновенно возвращает диод в актуальное состояние раскладки клавиатуры (`RU` — горит, `US` — погашен).
 - **Тепловой лимит (`services.undervolt`):**
   - В `nixos/hosts/thin/default.nix` (`services.undervolt`) и `nixos/hosts/common-laptop.nix` (`services.thinkfan`) задан аппаратный порог `temp = 85;`, не позволяющий процессору греться выше `85 °C` при обработке длинных промптов.
 
@@ -712,7 +713,7 @@ systemctl --failed; systemctl --user --failed
 journalctl -u <unit> -f
 
 # Перезапустить пользовательский индикатор раскладки/батареи
-systemctl --user restart thinkpad-led-daemon
+systemctl --user restart thinkpad-daemon
 
 # Посмотреть текущее энергопотребление от батареи (Ватты)
 awk '{print $1*10^-6 " W"}' /sys/class/power_supply/BAT0/power_now
@@ -886,9 +887,9 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - **Cooling (`services.thinkfan`):** Custom fan curve reading `/proc/acpi/ibm/thermal` (`0` up to 58°C, max `7` above 74°C).
 - **Memory & OOM (`boot.nix`):** `zramSwap` (zstd, 50%, priority 100) + 16GB `/var/lib/swapfile`, `vm.swappiness = 150`. `earlyoom` kills heavy compilers/nix-daemon before Sway/terminals.
 
-## Power Button LED Daemon (`nixos/hosts/scripts/thinkpad-led-daemon.py`)
+## Power Button LED Daemon (`nixos/hosts/scripts/thinkpad-daemon.go`)
 - `/proc/acpi/ibm/led` permissions set to `0664 root:users` via `tmpfiles` and restored on resume by `thinkpad-led-resume.service`.
-- User systemd service `thinkpad-led-daemon` listens to Sway IPC (`i3ipc` `INPUT` events):
+- User systemd service `thinkpad-daemon` listens to Sway IPC (`i3ipc` `INPUT` events):
   - **Russian layout active:** LED `0 on`.
   - **US layout active:** LED `0 off`.
   - **Battery < 15% (Discharging):** pulses `0 blink` for 1.5s every 15s.
@@ -3284,23 +3285,23 @@ config/aichat/messages.md
         for _ in 1 2 3 4 5; do
           chgrp users /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
           chmod 0664 /proc/acpi/ibm/led /sys/class/leds/platform::micmute/brightness /sys/class/leds/platform::mute/brightness 2>/dev/null || true
-          ${pkgs.procps}/bin/pkill -USR1 -f thinkpad-led-daemon || true
+          ${pkgs.procps}/bin/pkill -USR1 -f thinkpad-daemon || true
           sleep 0.5
         done
       '';
     };
   };
 
-  systemd.user.services.thinkpad-led-daemon = {
+  systemd.user.services.thinkpad-daemon = {
     description = "Sync ThinkPad power LED with Russian layout and periodic low battery pulse";
     wantedBy = [ "default.target" ];
     serviceConfig = {
       Restart = "always";
       RestartSec = 2;
-      ExecStart = "${pkgs.runCommand "thinkpad-led-daemon" { nativeBuildInputs = [ pkgs.go ]; } ''
+      ExecStart = "${pkgs.runCommand "thinkpad-daemon" { nativeBuildInputs = [ pkgs.go ]; } ''
         mkdir -p $out/bin
-        CGO_ENABLED=0 GOCACHE=/tmp go build -o $out/bin/thinkpad-led-daemon ${./scripts/thinkpad-led-daemon.go}
-      ''}/bin/thinkpad-led-daemon";
+        CGO_ENABLED=0 GOCACHE=/tmp go build -o $out/bin/thinkpad-daemon ${./scripts/thinkpad-daemon.go}
+      ''}/bin/thinkpad-daemon";
     };
   };
 
@@ -3516,7 +3517,7 @@ config/aichat/messages.md
 
 ```
 
-## `nixos/hosts/scripts/thinkpad-led-daemon.go`
+## `nixos/hosts/scripts/thinkpad-daemon.go`
 ```go
 package main
 
@@ -3602,38 +3603,54 @@ func swayRequest(conn net.Conn, msgType uint32, payload []byte) ([]byte, error) 
 	return body, nil
 }
 
-func syncLayout(sock string, force bool) {
+func getLayoutIndex(sock string) int {
+	conn, err := net.DialTimeout("unix", sock, time.Second)
+	if err != nil {
+		return 0
+	}
+	defer conn.Close()
+	body, err := swayRequest(conn, 100, nil) // GET_INPUTS
+	if err != nil {
+		return 0
+	}
+	var inputs []struct {
+		Type   string `json:"type"`
+		Name   string `json:"name"`
+		Index  int    `json:"xkb_active_layout_index"`
+		Layout string `json:"xkb_active_layout_name"`
+	}
+	if json.Unmarshal(body, &inputs) != nil {
+		return 0
+	}
+	for _, in := range inputs {
+		if in.Type == "keyboard" && !strings.Contains(strings.ToLower(in.Name), "hda intel") {
+			if strings.Contains(strings.ToLower(in.Layout), "russian") || in.Index == 1 {
+				return 1
+			}
+			return 0
+		}
+	}
+	return 0
+}
+
+func setSwayLayout(sock string, idx int) {
 	conn, err := net.DialTimeout("unix", sock, time.Second)
 	if err != nil {
 		return
 	}
 	defer conn.Close()
-	body, err := swayRequest(conn, 100, nil) // GET_INPUTS
-	if err != nil {
-		return
-	}
-	var inputs []struct {
-		Type   string `json:"type"`
-		Name   string `json:"name"`
-		Layout string `json:"xkb_active_layout_name"`
-	}
-	if json.Unmarshal(body, &inputs) != nil {
-		return
-	}
-	isRu := false
-	for _, in := range inputs {
-		if in.Type == "keyboard" && !strings.Contains(strings.ToLower(in.Name), "hda intel") {
-			if strings.Contains(strings.ToLower(in.Layout), "russian") {
-				isRu = true
-				break
-			}
-		}
-	}
-	if isRu {
+	cmd := "input type:keyboard xkb_switch_layout " + strconv.Itoa(idx)
+	_, _ = swayRequest(conn, 0, []byte(cmd)) // RUN_COMMAND
+}
+
+func syncLayout(sock string, force bool) int {
+	idx := getLayoutIndex(sock)
+	if idx == 1 {
 		setLed("0 on", force)
 	} else {
 		setLed("0 off", force)
 	}
+	return idx
 }
 
 func syncAudioLeds() {
@@ -3737,6 +3754,9 @@ func main() {
 	go batteryLoop(sock)
 	go audioLedLoop()
 
+	winLayouts := map[int64]int{}
+	var focusedID int64
+
 	for {
 		conn, err := net.Dial("unix", sock)
 		if err != nil {
@@ -3744,7 +3764,7 @@ func main() {
 			sock = findSwaySocket()
 			continue
 		}
-		_, _ = swayRequest(conn, 2, []byte(`["input"]`))
+		_, _ = swayRequest(conn, 2, []byte(`["input","window","workspace"]`))
 		for {
 			hdr := make([]byte, 14)
 			if _, err := conn.Read(hdr); err != nil {
@@ -3762,7 +3782,44 @@ func main() {
 				readTot += uint32(n)
 			}
 			if evType == 0x80000015 && strings.Contains(string(body), "xkb_layout") {
-				syncLayout(sock, false)
+				idx := syncLayout(sock, false)
+				if focusedID != 0 {
+					winLayouts[focusedID] = idx
+				}
+			} else if evType == 0x80000003 { // WINDOW event
+				var ev struct {
+					Change    string `json:"change"`
+					Container struct {
+						ID int64 `json:"id"`
+					} `json:"container"`
+				}
+				if json.Unmarshal(body, &ev) == nil && ev.Container.ID != 0 {
+					if ev.Change == "close" {
+						delete(winLayouts, ev.Container.ID)
+					} else if ev.Change == "focus" {
+						focusedID = ev.Container.ID
+						target := winLayouts[focusedID]
+						if getLayoutIndex(sock) != target {
+							setSwayLayout(sock, target)
+						}
+					}
+				}
+			} else if evType == 0x80000000 { // WORKSPACE event
+				var ev struct {
+					Change  string `json:"change"`
+					Current struct {
+						Nodes         []json.RawMessage `json:"nodes"`
+						FloatingNodes []json.RawMessage `json:"floating_nodes"`
+					} `json:"current"`
+				}
+				if json.Unmarshal(body, &ev) == nil && ev.Change == "focus" {
+					if len(ev.Current.Nodes) == 0 && len(ev.Current.FloatingNodes) == 0 {
+						focusedID = 0
+						if getLayoutIndex(sock) != 0 {
+							setSwayLayout(sock, 0)
+						}
+					}
+				}
 			}
 		}
 		conn.Close()
@@ -7937,7 +7994,7 @@ in
 │   │   │   └── hardware.nix
 │   │   │   └── kanata.kbd
 │   │   ├── scripts/
-│   │   │   └── thinkpad-led-daemon.go
+│   │   │   └── thinkpad-daemon.go
 │   │   │   └── watts-step.sh
 │   │   ├── thin/
 │   │   │   └── default.nix
