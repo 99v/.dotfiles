@@ -110,7 +110,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 9579523 (HEAD -> refactor, origin/refactor) fix(zsh): clean up _set_win_title_cmd hook
+* 415d91f (HEAD -> refactor, origin/refactor) feat(yazi): add openers for media, images, ouch archives, code, and PDFs
+* 9579523 fix(zsh): clean up _set_win_title_cmd hook
 * 7fa6502 fix(zsh): fix unmatched quote in _set_win_title_cmd
 * 1b856bd fix(zsh): properly terminate OSC window title sequence with bell char
 * 41a1d5f feat(packages): add native kodi-wayland media center

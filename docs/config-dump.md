@@ -5082,7 +5082,7 @@ window#waybar {
 #custom-memory,
 #custom-disk,
 #custom-sys {
-    padding: 0 0 0 4px;
+    padding: 0 0 0 0px;
 }
 
 #custom-audio.muted {
@@ -5225,7 +5225,7 @@ window#waybar #custom-rec.recording:hover {
 window#waybar #custom-notification {
     color: #a9b1d6;
     background-color: transparent;
-    padding: 0 1px;
+    padding: 0px;
     margin: 0;
 }
 
@@ -5297,7 +5297,7 @@ window#waybar #custom-disk:hover {
 }
 #tray,
 #custom-network {
-    padding: 0 1px;
+    padding: 0px;
 }
 
 ```
