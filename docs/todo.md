@@ -127,5 +127,6 @@
   - Включить `services.scx = { enable = true; scheduler = "scx_lavd"; };` (нужно ядро `linuxPackages_latest` или >= 6.12) для отсутствия микрофризов UI при фоновых сборках `nrs` и работе `llama-server`, а также режима `autopower` на `thin`.
   - Прописать фиксированные лимиты записи в `boot.kernel.sysctl` (`vm.dirty_bytes = 268435456`, `vm.dirty_background_bytes = 67108864`, `vm.vfs_cache_pressure = 50`) для плавной работы I/O.
   - Настроить раздельные лимиты `nix.settings.max-jobs` / `cores` для `fat` (все ядра) и `thin` (ограничение по RAM/TDP).
-- [ ] **Компактные TUI/сетевые утилиты в `cli.nix`:**
-  - Протестировать и добавить `bluetui` (TUI для Bluetooth), `bandwhich` (трафик по процессам), `doggo` (DNS) и `gping` (графический ping).
+- [ ] **Компактные TUI и сетевые утилиты в `cli.nix` (из Garuda Sway и Kali/BlackArch):**
+  - *Системные TUI для выпадающего терминала:* `dust` (анализ диска), `bluetui` (TUI для Bluetooth) и `impala` (TUI для `iwd`, если переходить с NetworkManager на iwd).
+  - *Сетевая диагностика и сниффинг (под `learn-net.md`):* `bandwhich` (трафик по процессам в реальном времени), `termshark` / `tshark` (консольный Wireshark), `doggo` (цветной DNS-клиент), `gping` (графический ping) и `mitmproxy` (инспекция HTTP/HTTPS-трафика).
