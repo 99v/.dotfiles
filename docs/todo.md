@@ -123,3 +123,9 @@
   - *Этап 3 (разворачивание и расширение `ext4`):* смонтировать раздел с образом на `/mnt/backup`, залить образ на `/dev/nvme0n1` (`zstdcat /mnt/backup/x390-nix.img.zst | sudo dd of=/dev/nvme0n1 bs=64M conv=fsync status=progress`), расширить GPT и 2-й раздел (`sudo sgdisk -e /dev/nvme0n1 && sudo parted -s /dev/nvme0n1 resizepart 2 100% && sudo e2fsck -f /dev/nvme0n1p2 && sudo resize2fs /dev/nvme0n1p2`), перезагрузиться и выполнить `sudo fstrim -av`.
 - [ ] **Автопрофили экранов через `kanshi` (для XR/AR-очков и внешних мониторов):**
   - Подключить `kanshi` (`exec_always kanshi` в Sway или `systemd.user.services.kanshi`) и описать профили `docked` / `glasses` / `mobile` в `config/kanshi/config` (разрешение, частота, масштаб, отключение `eDP-1` при подключении очков по USB-C DisplayPort Alt Mode).
+- [ ] **Планировщик ядра `scx_lavd` и тюнинг виртуальной памяти (для `thin` и `fat` в `boot.nix`):**
+  - Включить `services.scx = { enable = true; scheduler = "scx_lavd"; };` (нужно ядро `linuxPackages_latest` или >= 6.12) для отсутствия микрофризов UI при фоновых сборках `nrs` и работе `llama-server`, а также режима `autopower` на `thin`.
+  - Прописать фиксированные лимиты записи в `boot.kernel.sysctl` (`vm.dirty_bytes = 268435456`, `vm.dirty_background_bytes = 67108864`, `vm.vfs_cache_pressure = 50`) для плавной работы I/O.
+  - Настроить раздельные лимиты `nix.settings.max-jobs` / `cores` для `fat` (все ядра) и `thin` (ограничение по RAM/TDP).
+- [ ] **Компактные TUI/сетевые утилиты в `cli.nix`:**
+  - Протестировать и добавить `bluetui` (TUI для Bluetooth), `bandwhich` (трафик по процессам), `doggo` (DNS) и `gping` (графический ping).
