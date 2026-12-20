@@ -4548,16 +4548,17 @@ configuration {
 ```rasi
 * {
     bg:          #1a1b26;
-    bg-alt:      #24283b;
+    bg-alt:      #292e42;
     bg-sel:      #3b4261;
-    fg:          #c0caf5;
-    fg-alt:      #565f89;
+    fg:          #e0e6ff;
+    fg-alt:      #828bb8;
     accent:      #7aa2f7;
-    purple:      #bb9af7;
+    purple:      #c099ff;
 
     background-color: transparent;
     text-color:       @fg;
     font:             "JetBrainsMono Nerd Font 11";
+    border-radius:    0px;
 }
 
 window {
@@ -4565,7 +4566,7 @@ window {
     background-color: @bg;
     border:           2px solid;
     border-color:     @accent;
-    border-radius:    8px;
+    border-radius:    0px;
     padding:          12px;
 }
 
@@ -4576,7 +4577,9 @@ mainbox {
 
 inputbar {
     background-color: @bg-alt;
-    border-radius:    6px;
+    border:           1px solid;
+    border-color:     #565f89;
+    border-radius:    0px;
     padding:          8px 12px;
     spacing:          8px;
     children:         [ prompt, entry ];
@@ -4590,20 +4593,20 @@ prompt {
 entry {
     placeholder:       "Search...";
     placeholder-color: @fg-alt;
-    text-color:        @fg;
+    text-color:        #ffffff;
 }
 
 listview {
-    lines:      10;
-    columns:    1;
-    fixed-height: false;
-    scrollbar:  false;
-    spacing:    4px;
+    lines:        10;
+    columns:      1;
+    fixed-height: true;
+    scrollbar:    false;
+    spacing:      4px;
 }
 
 element {
     padding:       6px 10px;
-    border-radius: 6px;
+    border-radius: 0px;
     spacing:       10px;
 }
 

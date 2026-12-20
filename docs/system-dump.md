@@ -112,7 +112,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* d22a276 (HEAD -> refactor, origin/refactor) perf(thin): tune PL1/PL2 limits, AC/BAT boost profiles, and cap thinkfan level to 5
+* 99062f2 (HEAD -> refactor, origin/refactor) style(swaync): brighten notification cards and enforce sharp corners on header controls
+* d22a276 perf(thin): tune PL1/PL2 limits, AC/BAT boost profiles, and cap thinkfan level to 5
 * d1c5030 perf: thin's fan values tweaks
 * 19cf9da refactor/perf: split host TLP CPU settings and set thin's balance_power EPP on AC to lower idle temperatures
 * 06011ba fix(sway): remove duplicate exec swaync to prevent systemd restart loop
