@@ -110,7 +110,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 19cf9da (HEAD -> refactor, origin/refactor) refactor/perf: split host TLP CPU settings and set thin's balance_power EPP on AC to lower idle temperatures
+* d1c5030 (HEAD -> refactor, origin/refactor) perf: thin's fan values tweaks
+* 19cf9da refactor/perf: split host TLP CPU settings and set thin's balance_power EPP on AC to lower idle temperatures
 * 06011ba fix(sway): remove duplicate exec swaync to prevent systemd restart loop
 * 5fbf491 style(waybar): remove remaining 1px padding from tray, network, and notification
 * 415d91f feat(yazi): add openers for media, images, ouch archives, code, and PDFs
@@ -3842,57 +3843,38 @@ fi
     gpuOffset = -35;
     uncoreOffset = -70;
     p1 = {
-      limit = 23;
+      limit = 18;
       window = 28;
     };
     p2 = {
-      limit = 27;
-      window = 8.0;
+      limit = 28;
+      window = 10.0;
     };
   };
 
   services.tlp.settings = {
     CPU_BOOST_ON_AC = 1;
-    CPU_BOOST_ON_BAT = 0;
+    CPU_BOOST_ON_BAT = 1;
     CPU_HWP_DYN_BOOST_ON_AC = 1;
+    CPU_HWP_DYN_BOOST_ON_BAT = 1;
     CPU_MIN_PERF_ON_AC = 0;
     CPU_MIN_PERF_ON_BAT = 0;
-    CPU_MAX_PERF_ON_AC = 90;
-    CPU_MAX_PERF_ON_BAT = 70;
+    CPU_MAX_PERF_ON_AC = 85;
+    CPU_MAX_PERF_ON_BAT = 40;
     CPU_SCALING_GOVERNOR_ON_AC = "powersave";
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
     CPU_ENERGY_PERF_POLICY_ON_AC = "balance_power";
-    CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+    CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
     PLATFORM_PROFILE_ON_AC = "balanced";
-    PLATFORM_PROFILE_ON_BAT = "low-power";
+    PLATFORM_PROFILE_ON_BAT = "balanced";
   };
 
   services.thinkfan.levels = [
-    [
-      0
-      0
-      64
-    ]
-    [
-      1
-      52
-      73
-    ]
-    [
-      2
-      64
-      79
-    ]
-    [
-      4
-      70
-      86
-    ]
-    [
-      7
-      80
-      32767
-    ]
+    [ 0 0 64 ]
+    [ 1 52 72 ]
+    [ 2 64 78 ]
+    [ 4 72 84 ]
+    [ 5 80 32767 ]
   ];
 
   mySystem.ai = {

@@ -41,57 +41,38 @@
     gpuOffset = -35;
     uncoreOffset = -70;
     p1 = {
-      limit = 23;
+      limit = 18;
       window = 28;
     };
     p2 = {
-      limit = 27;
-      window = 8.0;
+      limit = 28;
+      window = 10.0;
     };
   };
 
   services.tlp.settings = {
     CPU_BOOST_ON_AC = 1;
-    CPU_BOOST_ON_BAT = 0;
+    CPU_BOOST_ON_BAT = 1;
     CPU_HWP_DYN_BOOST_ON_AC = 1;
+    CPU_HWP_DYN_BOOST_ON_BAT = 1;
     CPU_MIN_PERF_ON_AC = 0;
     CPU_MIN_PERF_ON_BAT = 0;
-    CPU_MAX_PERF_ON_AC = 90;
-    CPU_MAX_PERF_ON_BAT = 70;
+    CPU_MAX_PERF_ON_AC = 85;
+    CPU_MAX_PERF_ON_BAT = 40;
     CPU_SCALING_GOVERNOR_ON_AC = "powersave";
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
     CPU_ENERGY_PERF_POLICY_ON_AC = "balance_power";
-    CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+    CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
     PLATFORM_PROFILE_ON_AC = "balanced";
-    PLATFORM_PROFILE_ON_BAT = "low-power";
+    PLATFORM_PROFILE_ON_BAT = "balanced";
   };
 
   services.thinkfan.levels = [
-    [
-      0
-      0
-      64
-    ]
-    [
-      1
-      52
-      73
-    ]
-    [
-      2
-      64
-      79
-    ]
-    [
-      4
-      70
-      86
-    ]
-    [
-      7
-      80
-      32767
-    ]
+    [ 0 0 64 ]
+    [ 1 52 72 ]
+    [ 2 64 78 ]
+    [ 4 72 84 ]
+    [ 5 80 32767 ]
   ];
 
   mySystem.ai = {
