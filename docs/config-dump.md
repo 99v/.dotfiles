@@ -4635,7 +4635,6 @@ element-text {
 exec dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway QT_QPA_PLATFORM=wayland
 exec clipse -listen
 exec flameshot
-exec swaync
 
 # Variables
 set $mod Mod4

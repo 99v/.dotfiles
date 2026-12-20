@@ -110,7 +110,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 415d91f (HEAD -> refactor, origin/refactor) feat(yazi): add openers for media, images, ouch archives, code, and PDFs
+* 5fbf491 (HEAD -> refactor, origin/refactor) style(waybar): remove remaining 1px padding from tray, network, and notification
+* 415d91f feat(yazi): add openers for media, images, ouch archives, code, and PDFs
 * 9579523 fix(zsh): clean up _set_win_title_cmd hook
 * 7fa6502 fix(zsh): fix unmatched quote in _set_win_title_cmd
 * 1b856bd fix(zsh): properly terminate OSC window title sequence with bell char
