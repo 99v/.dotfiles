@@ -110,7 +110,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 06011ba (HEAD -> refactor, origin/refactor) fix(sway): remove duplicate exec swaync to prevent systemd restart loop
+* 19cf9da (HEAD -> refactor, origin/refactor) refactor/perf: split host TLP CPU settings and set thin's balance_power EPP on AC to lower idle temperatures
+* 06011ba fix(sway): remove duplicate exec swaync to prevent systemd restart loop
 * 5fbf491 style(waybar): remove remaining 1px padding from tray, network, and notification
 * 415d91f feat(yazi): add openers for media, images, ouch archives, code, and PDFs
 * 9579523 fix(zsh): clean up _set_win_title_cmd hook
@@ -3870,26 +3871,26 @@ fi
     [
       0
       0
-      65
+      64
     ]
     [
       1
-      58
+      52
       73
     ]
     [
       2
-      69
+      64
       79
     ]
     [
       4
-      75
+      70
       86
     ]
     [
       7
-      83
+      80
       32767
     ]
   ];
