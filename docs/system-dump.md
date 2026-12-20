@@ -110,7 +110,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 5fbf491 (HEAD -> refactor, origin/refactor) style(waybar): remove remaining 1px padding from tray, network, and notification
+* 06011ba (HEAD -> refactor, origin/refactor) fix(sway): remove duplicate exec swaync to prevent systemd restart loop
+* 5fbf491 style(waybar): remove remaining 1px padding from tray, network, and notification
 * 415d91f feat(yazi): add openers for media, images, ouch archives, code, and PDFs
 * 9579523 fix(zsh): clean up _set_win_title_cmd hook
 * 7fa6502 fix(zsh): fix unmatched quote in _set_win_title_cmd
@@ -3208,22 +3209,23 @@ config/aichat/messages.md
   services.tlp = {
     enable = true;
     settings = {
-      USB_AUTOSUSPEND = 1;
-      CPU_BOOST_ON_AC = 1;
-      CPU_BOOST_ON_BAT = 0;
-      START_CHARGE_THRESH_BAT0 = 72;
-      STOP_CHARGE_THRESH_BAT0 = 82;
-      PCIE_ASPM_ON_AC = "performance";
-      PCIE_ASPM_ON_BAT = "powersupersave";
-      CPU_SCALING_GOVERNOR_ON_AC = "powersave";
-      CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
-      CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
-      CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-      SOUND_POWER_SAVE_ON_AC = 0;
-      SOUND_POWER_SAVE_ON_BAT = 1;
-      SOUND_POWER_SAVE_CONTROLLER = "Y";
-      SATA_LINK_PWR_ON_AC = "med_power_with_dipm";
-      SATA_LINK_PWR_ON_BAT = "min_power";
+      USB_AUTOSUSPEND = lib.mkDefault 1;
+      START_CHARGE_THRESH_BAT0 = lib.mkDefault 72;
+      STOP_CHARGE_THRESH_BAT0 = lib.mkDefault 82;
+      PCIE_ASPM_ON_AC = lib.mkDefault "performance";
+      PCIE_ASPM_ON_BAT = lib.mkDefault "powersupersave";
+      SOUND_POWER_SAVE_ON_AC = lib.mkDefault 0;
+      SOUND_POWER_SAVE_ON_BAT = lib.mkDefault 1;
+      SOUND_POWER_SAVE_CONTROLLER = lib.mkDefault "Y";
+      SATA_LINK_PWR_ON_AC = lib.mkDefault "med_power_with_dipm";
+      SATA_LINK_PWR_ON_BAT = lib.mkDefault "min_power";
+
+      CPU_BOOST_ON_AC = lib.mkDefault 1;
+      CPU_BOOST_ON_BAT = lib.mkDefault 0;
+      CPU_SCALING_GOVERNOR_ON_AC = lib.mkDefault "powersave";
+      CPU_SCALING_GOVERNOR_ON_BAT = lib.mkDefault "powersave";
+      CPU_ENERGY_PERF_POLICY_ON_AC = lib.mkDefault "balance_performance";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = lib.mkDefault "power";
     };
   };
 
@@ -3354,6 +3356,12 @@ config/aichat/messages.md
   };
 
   services.tlp.settings = {
+    CPU_BOOST_ON_AC = 1;
+    CPU_BOOST_ON_BAT = 0;
+    CPU_SCALING_GOVERNOR_ON_AC = "powersave";
+    CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+    CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
     PLATFORM_PROFILE_ON_AC = "balanced";
     PLATFORM_PROFILE_ON_BAT = "low-power";
   };
@@ -3790,7 +3798,12 @@ fi
 
 ## `nixos/hosts/thin/default.nix`
 ```nix
-{ config, pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 {
   imports = [
@@ -3838,25 +3851,53 @@ fi
   };
 
   services.tlp.settings = {
+    CPU_BOOST_ON_AC = 1;
+    CPU_BOOST_ON_BAT = 0;
     CPU_HWP_DYN_BOOST_ON_AC = 1;
     CPU_MIN_PERF_ON_AC = 0;
     CPU_MIN_PERF_ON_BAT = 0;
-    CPU_MAX_PERF_ON_AC = 80;
-    CPU_MAX_PERF_ON_BAT = 80;
+    CPU_MAX_PERF_ON_AC = 90;
+    CPU_MAX_PERF_ON_BAT = 70;
+    CPU_SCALING_GOVERNOR_ON_AC = "powersave";
+    CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_power";
+    CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
     PLATFORM_PROFILE_ON_AC = "balanced";
     PLATFORM_PROFILE_ON_BAT = "low-power";
   };
 
   services.thinkfan.levels = [
-    [ 0 0 65 ]
-    [ 1 58 73 ]
-    [ 2 69 79 ]
-    [ 4 75 86 ]
-    [ 7 83 32767 ]
+    [
+      0
+      0
+      65
+    ]
+    [
+      1
+      58
+      73
+    ]
+    [
+      2
+      69
+      79
+    ]
+    [
+      4
+      75
+      86
+    ]
+    [
+      7
+      83
+      32767
+    ]
   ];
 
   mySystem.ai = {
-    modelPath = "${config.users.users.${config.mySystem.user}.home}/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
+    modelPath = "${
+      config.users.users.${config.mySystem.user}.home
+    }/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
     threads = 4;
     contextSize = 8192;
   };

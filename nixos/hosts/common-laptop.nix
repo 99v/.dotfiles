@@ -68,22 +68,23 @@
   services.tlp = {
     enable = true;
     settings = {
-      USB_AUTOSUSPEND = 1;
-      CPU_BOOST_ON_AC = 1;
-      CPU_BOOST_ON_BAT = 0;
-      START_CHARGE_THRESH_BAT0 = 72;
-      STOP_CHARGE_THRESH_BAT0 = 82;
-      PCIE_ASPM_ON_AC = "performance";
-      PCIE_ASPM_ON_BAT = "powersupersave";
-      CPU_SCALING_GOVERNOR_ON_AC = "powersave";
-      CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
-      CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
-      CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-      SOUND_POWER_SAVE_ON_AC = 0;
-      SOUND_POWER_SAVE_ON_BAT = 1;
-      SOUND_POWER_SAVE_CONTROLLER = "Y";
-      SATA_LINK_PWR_ON_AC = "med_power_with_dipm";
-      SATA_LINK_PWR_ON_BAT = "min_power";
+      USB_AUTOSUSPEND = lib.mkDefault 1;
+      START_CHARGE_THRESH_BAT0 = lib.mkDefault 72;
+      STOP_CHARGE_THRESH_BAT0 = lib.mkDefault 82;
+      PCIE_ASPM_ON_AC = lib.mkDefault "performance";
+      PCIE_ASPM_ON_BAT = lib.mkDefault "powersupersave";
+      SOUND_POWER_SAVE_ON_AC = lib.mkDefault 0;
+      SOUND_POWER_SAVE_ON_BAT = lib.mkDefault 1;
+      SOUND_POWER_SAVE_CONTROLLER = lib.mkDefault "Y";
+      SATA_LINK_PWR_ON_AC = lib.mkDefault "med_power_with_dipm";
+      SATA_LINK_PWR_ON_BAT = lib.mkDefault "min_power";
+
+      CPU_BOOST_ON_AC = lib.mkDefault 1;
+      CPU_BOOST_ON_BAT = lib.mkDefault 0;
+      CPU_SCALING_GOVERNOR_ON_AC = lib.mkDefault "powersave";
+      CPU_SCALING_GOVERNOR_ON_BAT = lib.mkDefault "powersave";
+      CPU_ENERGY_PERF_POLICY_ON_AC = lib.mkDefault "balance_performance";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = lib.mkDefault "power";
     };
   };
 
