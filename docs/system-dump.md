@@ -112,7 +112,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* f341302 (HEAD -> refactor, origin/refactor) style(rofi): remove rounded corners, brighten contrast, and lock window height
+* 5a7967d (HEAD -> refactor, origin/refactor) style(gtk): apply sharp Tokyo Night selection highlight globally across GTK3/wxWidgets apps
+* f341302 style(rofi): remove rounded corners, brighten contrast, and lock window height
 * 99062f2 style(swaync): brighten notification cards and enforce sharp corners on header controls
 * d22a276 perf(thin): tune PL1/PL2 limits, AC/BAT boost profiles, and cap thinkfan level to 5
 * d1c5030 perf: thin's fan values tweaks
@@ -650,6 +651,12 @@ nh os switch -H $(hostname) --no-nom -- --option substituters "https://sjtu.edu.
 
 # Обновить flake.lock и пересобрать систему
 nh os switch --update -H $(hostname)
+
+# Обновить flake.lock, пересобрать систему и закоммитить lock-файл
+cd ~/.dotfiles && nh os switch --update -H $(hostname) && git add nixos/flake.lock && git commit -m "chore: update flake.lock" && git push
+
+# Очистить недокачанные пакеты после отмены сборки и откатить flake.lock
+nix-collect-garbage && git -C ~/.dotfiles checkout -- nixos/flake.lock
 
 # Проверить размер сборки до скачивания
 nix path-info -Sh ~/.dotfiles/nixos#nixosConfigurations.$(hostname).config.system.build.toplevel

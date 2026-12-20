@@ -12,6 +12,12 @@ nh os switch -H $(hostname) --no-nom -- --option substituters "https://sjtu.edu.
 # Обновить flake.lock и пересобрать систему
 nh os switch --update -H $(hostname)
 
+# Обновить flake.lock, пересобрать систему и закоммитить lock-файл
+cd ~/.dotfiles && nh os switch --update -H $(hostname) && git add nixos/flake.lock && git commit -m "chore: update flake.lock" && git push
+
+# Очистить недокачанные пакеты после отмены сборки и откатить flake.lock
+nix-collect-garbage && git -C ~/.dotfiles checkout -- nixos/flake.lock
+
 # Проверить размер сборки до скачивания
 nix path-info -Sh ~/.dotfiles/nixos#nixosConfigurations.$(hostname).config.system.build.toplevel
 
