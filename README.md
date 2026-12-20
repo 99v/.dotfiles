@@ -73,6 +73,9 @@
 │   │   └── tokyo-night.rasi
 │   ├── sway/
 │   │   └── config
+│   ├── swaync/
+│   │   └── config.json
+│   │   └── style.css
 │   ├── waybar/
 │   │   └── config
 │   │   └── nix-snowflake.svg

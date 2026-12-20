@@ -36,6 +36,8 @@ config/niri/config.kdl
 config/rofi/config.rasi
 config/rofi/tokyo-night.rasi
 config/sway/config
+config/swaync/config.json
+config/swaync/style.css
 config/waybar/config
 config/waybar/nix-snowflake.svg
 config/waybar/style.css
@@ -110,7 +112,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* d1c5030 (HEAD -> refactor, origin/refactor) perf: thin's fan values tweaks
+* d22a276 (HEAD -> refactor, origin/refactor) perf(thin): tune PL1/PL2 limits, AC/BAT boost profiles, and cap thinkfan level to 5
+* d1c5030 perf: thin's fan values tweaks
 * 19cf9da refactor/perf: split host TLP CPU settings and set thin's balance_power EPP on AC to lower idle temperatures
 * 06011ba fix(sway): remove duplicate exec swaync to prevent systemd restart loop
 * 5fbf491 style(waybar): remove remaining 1px padding from tray, network, and notification
@@ -4278,7 +4281,7 @@ in
         [ -e "$f" ] && link_item "$f" "$CFG/sway/$(basename "$f")"
       done
 
-      for dir in waybar niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
+      for dir in waybar swaync niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
         [ -d "$DOTFILES/$dir" ] && link_item "$DOTFILES/$dir" "$CFG/$dir"
       done
 
@@ -7877,6 +7880,9 @@ in
 │   │   └── tokyo-night.rasi
 │   ├── sway/
 │   │   └── config
+│   ├── swaync/
+│   │   └── config.json
+│   │   └── style.css
 │   ├── waybar/
 │   │   └── config
 │   │   └── nix-snowflake.svg

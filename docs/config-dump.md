@@ -27,6 +27,8 @@ config/niri/config.kdl
 config/rofi/config.rasi
 config/rofi/tokyo-night.rasi
 config/sway/config
+config/swaync/config.json
+config/swaync/style.css
 config/waybar/config
 config/waybar/nix-snowflake.svg
 config/waybar/style.css
@@ -4827,6 +4829,266 @@ bindswitch --reload --locked lid:off output eDP-1 power on
 #     timeout 360 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
 #     timeout 900 'systemctl suspend-then-hibernate' \
 #     before-sleep 'swaylock -f'
+
+```
+
+## `config/swaync/config.json`
+```json
+{
+  "$schema": "/etc/xdg/swaync/configSchema.json",
+  "positionX": "right",
+  "positionY": "top",
+  "layer": "overlay",
+  "control-center-layer": "top",
+  "layer-shell": true,
+  "cssPriority": "user",
+  "control-center-margin-top": 6,
+  "control-center-margin-bottom": 6,
+  "control-center-margin-right": 6,
+  "control-center-margin-left": 0,
+  "control-center-width": 440,
+  "control-center-height": 680,
+  "notification-window-width": 420,
+  "notification-icon-size": 44,
+  "notification-body-image-height": 140,
+  "notification-body-image-width": 200,
+  "timeout": 6,
+  "timeout-low": 4,
+  "timeout-critical": 0,
+  "fit-to-screen": false,
+  "keyboard-shortcuts": true,
+  "image-visibility": "when-available",
+  "transition-time": 120,
+  "hide-on-clear": false,
+  "hide-on-action": true,
+  "script-fail-notify": true,
+  "widgets": [
+    "title",
+    "dnd",
+    "notifications"
+  ],
+  "widget-config": {
+    "title": {
+      "text": "Notifications",
+      "clear-all-button": true,
+      "button-text": "Clear All"
+    },
+    "dnd": {
+      "text": "Do Not Disturb"
+    }
+  }
+}
+
+```
+
+## `config/swaync/style.css`
+```css
+@define-color bg #1a1b26;
+@define-color bg-card #2f354d;
+@define-color bg-alt #262b40;
+@define-color bg-sel #414868;
+@define-color fg #ffffff;
+@define-color fg-body #d8e2ff;
+@define-color muted #828bb8;
+@define-color border #6b76a8;
+@define-color blue #7aa2f7;
+@define-color cyan #7dcfff;
+@define-color purple #c099ff;
+@define-color red #f7768e;
+
+* {
+  font-family: "JetBrainsMono Nerd Font", "Intel One Mono Light", sans-serif;
+  font-size: 13px;
+  border-radius: 0px;
+}
+
+button,
+switch,
+switch slider {
+  border-radius: 0px;
+  background-image: none;
+  box-shadow: none;
+}
+
+.control-center {
+  background: @bg;
+  border: 2px solid @blue;
+  padding: 10px;
+  color: @fg;
+}
+
+.control-center-list {
+  background: transparent;
+}
+
+.control-center-list-placeholder {
+  color: @muted;
+}
+
+.floating-notifications {
+  background: transparent;
+}
+
+.notification-row {
+  outline: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notification-row:focus,
+.notification-row:hover {
+  background: transparent;
+}
+
+.notification-background {
+  background: transparent;
+  padding: 4px 0;
+}
+
+.floating-notifications .notification-background {
+  padding: 6px 8px;
+}
+
+.notification {
+  background: @bg-card;
+  border: 1.5px solid @blue;
+  padding: 8px;
+  color: @fg;
+}
+
+.floating-notifications .notification {
+  border: 2px solid @cyan;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+}
+
+.notification.critical {
+  border-color: @red;
+  background: #382534;
+}
+
+.notification-content {
+  padding: 4px 6px;
+}
+
+.notification-default-action {
+  background: transparent;
+}
+
+.notification-default-action:hover {
+  background: rgba(122, 162, 247, 0.16);
+}
+
+.summary {
+  color: @fg;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.time {
+  color: @cyan;
+  font-weight: bold;
+  font-size: 11.5px;
+  margin-right: 6px;
+}
+
+.body {
+  color: @fg-body;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.image {
+  margin-right: 10px;
+}
+
+.close-button {
+  background: @bg-sel;
+  color: @fg;
+  border: 1px solid @border;
+  padding: 2px;
+  margin: 4px;
+  min-width: 20px;
+  min-height: 20px;
+}
+
+.close-button:hover {
+  background: @red;
+  color: @bg;
+  border-color: @red;
+}
+
+.notification-action {
+  background: @bg-sel;
+  color: @fg;
+  border: 1px solid @blue;
+  margin: 6px 4px 2px 4px;
+  padding: 5px 10px;
+  font-weight: bold;
+}
+
+.notification-action:hover {
+  background: @blue;
+  color: @bg;
+}
+
+/* Header: Title + Clear All */
+.widget-title {
+  margin: 2px 2px 8px 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid @border;
+}
+
+.widget-title > label {
+  color: @purple;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.widget-title > button {
+  background: @bg-card;
+  color: @fg;
+  border: 1px solid @border;
+  padding: 4px 12px;
+  font-weight: bold;
+}
+
+.widget-title > button:hover {
+  background: @red;
+  color: @bg;
+  border-color: @red;
+}
+
+/* Do Not Disturb toggle */
+.widget-dnd {
+  background: @bg-alt;
+  border: 1px solid @border;
+  padding: 6px 10px;
+  margin: 0 2px 8px 2px;
+  color: @fg;
+}
+
+.widget-dnd > label {
+  color: @fg-body;
+  font-weight: bold;
+}
+
+.widget-dnd > switch {
+  background: @bg;
+  border: 1px solid @border;
+}
+
+.widget-dnd > switch:checked {
+  background: @purple;
+  border-color: @purple;
+}
+
+.widget-dnd > switch slider {
+  background: @fg;
+}
+
+.widget-dnd > switch:checked slider {
+  background: @bg;
+}
 
 ```
 
