@@ -42,7 +42,7 @@ dump_files() {
   echo '```'
   echo ""
 
-  git ls-files | grep -Ev '(^|/)flake\.lock$|^docs/(system|config)-dump\.md$|^config/' | sort | dump_files
+  git ls-files | grep -Ev '(^|/)flake\.lock$|^docs/(system|config)-dump\.md$|^config/|^docs/wallpaper/|^nixos/modules/desktop/scripts/pulsar_wallpaper\.go$' | sort | dump_files
 } > "$SYS_OUT"
 
 # 2. Дамп пользовательских конфигов (волько config/)
@@ -57,5 +57,5 @@ dump_files() {
   echo '```'
   echo ""
 
-  git ls-files config/ | sort | dump_files
+  git ls-files config/ | grep -Ev '^config/mpv/scripts/osd_clock\.lua$' | sort | dump_files
 } > "$CFG_OUT"
