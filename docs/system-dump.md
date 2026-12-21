@@ -114,8 +114,9 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* cdaa699 (HEAD -> refactor) feat(scripts): split runtime snapshots per host (runtime-<host>-dump.md)
-* 93d131e (origin/refactor) chore(docs): update runtime snapshot (thin)
+* c3d87c2 (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* cdaa699 feat(scripts): split runtime snapshots per host (runtime-<host>-dump.md)
+* 93d131e chore(docs): update runtime snapshot (thin)
 * 8b8157a fix(zsh): convert sys-push alias to function to forward log depth arg
 * 7d10e7e chore(docs): update runtime snapshot (thin)
 * 2b24bc8 chore(docs): update runtime snapshot (thin)

@@ -2186,6 +2186,7 @@ bindsym --to-code $mod+d exec $menu
 bindsym Mod1+Tab workspace back_and_forth
 bindsym $mod+Tab exec rofi -show window
 bindsym --to-code $mod+n exec swaync-client -t -sw
+bindsym --to-code $mod+Shift+n exec swaync-client -d -sw
 bindsym --to-code $mod+Shift+d exec kitty --app-id="floating_clip" -e clipse
 bindsym --to-code $mod+y exec kitty -e yazi
 bindsym --to-code $mod+t exec kitty --app-id="btop_full" -e sudo -E btop
