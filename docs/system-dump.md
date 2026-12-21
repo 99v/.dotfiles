@@ -114,7 +114,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 9f4c0ca (HEAD -> refactor, origin/refactor) feat(scripts): add on-demand runtime snapshot generator (sys-snap)
+* 6c78aa1 (HEAD -> refactor, origin/refactor) fix(scripts): fix uptime format in runtime snapshot and add sys-push alias
+* 9f4c0ca feat(scripts): add on-demand runtime snapshot generator (sys-snap)
 * f8e615d chore(scripts): exclude wallpaper generators and osd_clock.lua from dumps
 * 598e444 docs(todo): add 8BitDo Ultimate 2 udev hidraw rules and firmware notes for fat
 * 343aa9d docs(todo): add SteamOS/AMD APU optimizations (amd_pstate.epp_boost, ntsync, gamescope) for fat
