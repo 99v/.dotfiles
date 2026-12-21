@@ -114,7 +114,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* f8e615d (HEAD -> refactor, origin/refactor) chore(scripts): exclude wallpaper generators and osd_clock.lua from dumps
+* 9f4c0ca (HEAD -> refactor, origin/refactor) feat(scripts): add on-demand runtime snapshot generator (sys-snap)
+* f8e615d chore(scripts): exclude wallpaper generators and osd_clock.lua from dumps
 * 598e444 docs(todo): add 8BitDo Ultimate 2 udev hidraw rules and firmware notes for fat
 * 343aa9d docs(todo): add SteamOS/AMD APU optimizations (amd_pstate.epp_boost, ntsync, gamescope) for fat
 * 937147a docs(todo): refine Space->Super tap-hold protection task for kanata
@@ -5457,6 +5458,7 @@ in
       nrs = "nh os switch -H $(hostname)";
       nrb = "nh os build -H $(hostname)";
       sys-snap = "~/.dotfiles/scripts/build-runtime.sh";
+      sys-push = "~/.dotfiles/scripts/build-runtime.sh && git -C ~/.dotfiles add docs/runtime-dump.md && git -C ~/.dotfiles commit -m \"chore(docs): update runtime snapshot ($(hostname))\" && git -C ~/.dotfiles push";
       ssh = "TERM=xterm-256color ssh";
     ".." = "cd ..";
     "..." = "cd ../..";
@@ -6104,7 +6106,7 @@ section() {
   echo "Host:       $(hostname)"
   echo "Timestamp:  $(date -Iseconds)"
   echo "Kernel:     $(uname -r)"
-  echo "Uptime:     $(uptime -p)"
+  echo "Uptime:     $(uptime | sed -E "s/^.*up[[:space:]]+//; s/,[[:space:]]+[0-9]+ user.*//")"
   echo "Cmdline:    $(cat /proc/cmdline)"
   echo "Current:    $(readlink -f /run/current-system)"
   echo "Repo HEAD:  $(git rev-parse --short HEAD 2>/dev/null || echo N/A) ($(git branch --show-current 2>/dev/null || echo N/A))"

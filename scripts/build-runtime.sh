@@ -30,7 +30,7 @@ section() {
   echo "Host:       $(hostname)"
   echo "Timestamp:  $(date -Iseconds)"
   echo "Kernel:     $(uname -r)"
-  echo "Uptime:     $(uptime -p)"
+  echo "Uptime:     $(uptime | sed -E "s/^.*up[[:space:]]+//; s/,[[:space:]]+[0-9]+ user.*//")"
   echo "Cmdline:    $(cat /proc/cmdline)"
   echo "Current:    $(readlink -f /run/current-system)"
   echo "Repo HEAD:  $(git rev-parse --short HEAD 2>/dev/null || echo N/A) ($(git branch --show-current 2>/dev/null || echo N/A))"

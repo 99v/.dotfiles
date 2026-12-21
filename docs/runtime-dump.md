@@ -5,13 +5,13 @@
 ## 1. Host, Kernel & NixOS Generation
 ```text
 Host:       thin
-Timestamp:  2026-12-21T21:11:07+03:00
+Timestamp:  2026-12-21T21:11:42+03:00
 Kernel:     7.3.8
-Uptime:     
+Uptime:     19:48
 Cmdline:    initrd=\EFI\nixos\w28jfbgs1s2gy2glmrkd1zbansihw087-initrd-linux-7.3.8-initrd.efi init=/nix/store/dfb16xbgnwai728fl1xq4v8p9fn129wq-nixos-system-thin-27.05.20261206.f13cc22/init i915.enable_fbc=1 i915.enable_psr=1 thinkpad_acpi.fan_control=1 transparent_hugepage=madvise root=fstab loglevel=4 lsm=landlock,yama,bpf
 Current:    /nix/store/dfb16xbgnwai728fl1xq4v8p9fn129wq-nixos-system-thin-27.05.20261206.f13cc22
-Repo HEAD:  f8e615d (refactor)
-Repo dirty: 7 uncommitted file(s)
+Repo HEAD:  9f4c0ca (refactor)
+Repo dirty: 3 uncommitted file(s)
 --- Recent Generations ---
 2026-12-20 20:09 /nix/var/nix/profiles/system-1162-link -> /nix/store/cx1xrii9snr5a3d36xnpjd5y173fgprv-nixos-system-thin-27.05.20261206.f13cc22
 2026-12-20 22:06 /nix/var/nix/profiles/system-1163-link -> /nix/store/dvpdh0591v6sh10sjcmhfy0hk6c0wn2z-nixos-system-thin-27.05.20261206.f13cc22
@@ -24,7 +24,7 @@ ACPI Profile: balanced
 TLP Last Pwr: 0 0 (0=AC, 1=BAT)
 BAT0: Not charging | 81% | 0.00 W | cycles: 246 | thresholds: 72-82%
 --- ThinkPad Thermal & Fan ---
-temperatures:	53 -128 0 0 41 0 0 0
+temperatures:	52 -128 0 0 41 0 0 0
 status:		disabled
 speed:		0
 level:		0
@@ -39,34 +39,34 @@ Governor: powersave | EPP: balance_power | Freq: min=3.50G avg=3.50G max=3.50G (
 ```text
                total        used        free      shared  buff/cache   available
 Mem:            15Gi       5,9Gi       5,4Gi       1,1Gi       5,2Gi       9,5Gi
-Swap:           23Gi       1,2Gi        22Gi
+Swap:           23Gi       1,3Gi        22Gi
 --- ZRAM ---
-NAME       ALGORITHM DISKSIZE DATA COMPR  TOTAL STREAMS MOUNTPOINT
-/dev/zram0 zstd          7,7G 1,1G  257M 265,3M         [SWAP]
+NAME       ALGORITHM DISKSIZE DATA  COMPR  TOTAL STREAMS MOUNTPOINT
+/dev/zram0 zstd          7,7G 1,2G 262,9M 273,7M         [SWAP]
 --- Disk ---
 Filesystem      Size  Used Avail Use% Mounted on
 /dev/sda2       233G  206G   16G  94% /
 /dev/sda1      1022M   58M  965M   6% /boot
 --- Top 8 RSS ---
     PID COMMAND         %CPU   RSS
-96090   chrome              34.1%  1288.5 MiB
-37041   firefox              1.8%   631.3 MiB
-95081   chrome               5.2%   510.8 MiB
-764076  chrome              16.8%   448.2 MiB
+96090   chrome              34.1%  1288.1 MiB
+37041   firefox              1.8%   625.5 MiB
+95081   chrome               5.2%   506.0 MiB
+764076  chrome              16.7%   453.0 MiB
 745717  chrome               2.1%   404.2 MiB
 422501  Isolated             Web%     0.0 MiB
 39250   Isolated             Web%     0.0 MiB
 38171   Isolated             Web%     0.0 MiB
 --- Top 8 CPU ---
     PID COMMAND         %CPU   RSS
-96090   chrome              34.1%  1288.5 MiB
-882236  mpv                 30.7%   203.0 MiB
-764076  chrome              16.8%   448.2 MiB
-891564  bash                12.5%     4.3 MiB
-760788  .qbittorrent-wr      8.7%   131.9 MiB
-95131   chrome               8.4%   212.1 MiB
-95081   chrome               5.2%   510.8 MiB
-1934    wireplumber          4.7%    28.1 MiB
+96090   chrome              34.1%  1288.1 MiB
+882236  mpv                 30.4%   203.1 MiB
+764076  chrome              16.7%   453.0 MiB
+760788  .qbittorrent-wr      8.8%   131.8 MiB
+95131   chrome               8.4%   212.4 MiB
+95081   chrome               5.2%   506.0 MiB
+1934    wireplumber          4.7%    27.2 MiB
+789713  Isolated             Web%     0.0 MiB
 ```
 
 ## 4. Wayland, Outputs, Input Devices & GPU
@@ -86,7 +86,7 @@ eDP-1: active=true 1920x1080@60.033Hz scale=1.0
 0:0:HDA_Intel_PCH_Headphone | layout=English (US)
 lrwxrwxrwx 1 root root 9 дек 21 01:22 /dev/input/by-path/platform-i8042-serio-0-event-kbd -> ../event0
 --- Loaded Key Modules ---
-i915                 5177344  71
+i915                 5177344  75
 kvm_intel             450560  0
 thinkpad_acpi         204800  0
 zram                   81920  1
