@@ -114,8 +114,9 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 2adaee7 (HEAD -> refactor) fix(scripts): check nftables instead of firewall unit in runtime snapshot
-* 82ec136 (origin/refactor) chore(docs): update runtime snapshot (thin)
+* 4097b22 (HEAD -> refactor, origin/refactor) fix(bluetooth): disable experimental features to stop BAP ISO socket errors
+* 2adaee7 fix(scripts): check nftables instead of firewall unit in runtime snapshot
+* 82ec136 chore(docs): update runtime snapshot (thin)
 * ba05b66 refactor(scripts): deduplicate systemctl status and filter dbus noise in runtime snapshot
 * 28e1761 chore(docs): update runtime snapshot (thin)
 * 6c78aa1 fix(scripts): fix uptime format in runtime snapshot and add sys-push alias
