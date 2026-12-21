@@ -5,17 +5,17 @@
 ## 1. Host, Kernel & NixOS Generation
 ```text
 Host:       thin
-Timestamp:  2026-12-21T22:03:59+03:00
+Timestamp:  2026-12-21T22:11:37+03:00
 Kernel:     7.3.8
-Uptime:     20:41
+Uptime:     20:48
 Cmdline:    initrd=\EFI\nixos\w28jfbgs1s2gy2glmrkd1zbansihw087-initrd-linux-7.3.8-initrd.efi init=/nix/store/dfb16xbgnwai728fl1xq4v8p9fn129wq-nixos-system-thin-27.05.20261206.f13cc22/init i915.enable_fbc=1 i915.enable_psr=1 thinkpad_acpi.fan_control=1 transparent_hugepage=madvise root=fstab loglevel=4 lsm=landlock,yama,bpf
-Current:    /nix/store/p74azgmcwhx6spjasmpnpr1bjannr0rb-nixos-system-thin-27.05.20261206.f13cc22
-Repo HEAD:  4097b22 (refactor)
-Repo dirty: 2 uncommitted file(s)
+Current:    /nix/store/k3yfis1wzfbb3gb2yjy62075aj90y1ds-nixos-system-thin-27.05.20261206.f13cc22
+Repo HEAD:  4f00692 (refactor)
+Repo dirty: 1 uncommitted file(s)
 --- Recent Generations ---
-2026-12-20 22:10 /nix/var/nix/profiles/system-1164-link -> /nix/store/dfb16xbgnwai728fl1xq4v8p9fn129wq-nixos-system-thin-27.05.20261206.f13cc22
 2026-12-21 21:16 /nix/var/nix/profiles/system-1165-link -> /nix/store/yll2xn4dq3pm4mlxf640lwjmxphgkn27-nixos-system-thin-27.05.20261206.f13cc22
 2026-12-21 22:01 /nix/var/nix/profiles/system-1166-link -> /nix/store/p74azgmcwhx6spjasmpnpr1bjannr0rb-nixos-system-thin-27.05.20261206.f13cc22
+2026-12-21 22:10 /nix/var/nix/profiles/system-1167-link -> /nix/store/k3yfis1wzfbb3gb2yjy62075aj90y1ds-nixos-system-thin-27.05.20261206.f13cc22
 ```
 
 ## 2. Power, Thermals, CPU & Fan
@@ -24,7 +24,7 @@ ACPI Profile: balanced
 TLP Last Pwr: 0 0 (0=AC, 1=BAT)
 BAT0: Not charging | 81% | 0.00 W | cycles: 246 | thresholds: 72-82%
 --- ThinkPad Thermal & Fan ---
-temperatures:	52 -128 0 0 40 0 0 0
+temperatures:	54 -128 0 0 42 0 0 0
 status:		disabled
 speed:		0
 level:		0
@@ -32,41 +32,41 @@ commands:	level <level> (<level> is 0-7, auto, disengaged, full-speed)
 commands:	enable, disable
 commands:	watchdog <timeout> (<timeout> is 0 (off), 1-120 (seconds))
 --- CPU Frequency & Governor ---
-Governor: powersave | EPP: balance_power | Freq: min=1.90G avg=1.90G max=1.90G (8 threads)
+Governor: powersave | EPP: balance_power | Freq: min=1.00G avg=1.00G max=1.00G (8 threads)
 ```
 
 ## 3. Memory, ZRAM, Disk & Top Processes
 ```text
                total        used        free      shared  buff/cache   available
-Mem:            15Gi       6,3Gi       3,8Gi       1,0Gi       6,4Gi       9,1Gi
+Mem:            15Gi       6,1Gi       3,2Gi       1,1Gi       6,9Gi       9,3Gi
 Swap:           23Gi       1,2Gi        22Gi
 --- ZRAM ---
 NAME       ALGORITHM DISKSIZE DATA  COMPR  TOTAL STREAMS MOUNTPOINT
-/dev/zram0 zstd          7,7G 1,1G 249,9M 268,7M         [SWAP]
+/dev/zram0 zstd          7,7G 1,1G 249,7M 268,7M         [SWAP]
 --- Disk ---
 Filesystem      Size  Used Avail Use% Mounted on
 /dev/sda2       233G  200G   22G  91% /
 /dev/sda1      1022M   58M  965M   6% /boot
 --- Top 8 RSS ---
 PID       %CPU        RSS  COMMAND
-96090    32.0%  1271.4 MiB  chrome
-37041     2.0%   641.8 MiB  firefox
-95081     4.8%   505.4 MiB  chrome
-764076   11.8%   452.2 MiB  chrome
+96090    31.7%  1285.4 MiB  chrome
+37041     2.0%   640.8 MiB  firefox
+95081     4.8%   505.6 MiB  chrome
+764076   11.3%   451.4 MiB  chrome
 745717    1.6%   404.0 MiB  chrome
-794025    0.6%   381.0 MiB  Isolated Web Co
-422501    1.1%   364.4 MiB  Isolated Web Co
-39250     1.4%   357.4 MiB  Isolated Web Co
+422501    1.1%   365.7 MiB  Isolated Web Co
+794025    1.1%   360.8 MiB  Isolated Web Co
+39250     1.4%   353.0 MiB  Isolated Web Co
 --- Top 8 CPU ---
 PID       %CPU        RSS  COMMAND
-922463   63.4%   312.1 MiB  mpv
-96090    32.0%  1271.4 MiB  chrome
-764076   11.8%   452.2 MiB  chrome
-957316   11.1%     4.4 MiB  bash
-956598    8.2%   110.2 MiB  .kitty-wrapped
-95131     7.9%   212.1 MiB  chrome
-760788    7.2%   131.8 MiB  .qbittorrent-wr
-956658    5.7%     9.1 MiB  zsh
+968771  100.0%     4.0 MiB  ps
+922463   63.2%   319.4 MiB  mpv
+96090    31.7%  1285.4 MiB  chrome
+764076   11.3%   451.4 MiB  chrome
+968719   10.3%     4.3 MiB  bash
+95131     7.9%   212.4 MiB  chrome
+760788    6.9%   131.8 MiB  .qbittorrent-wr
+95081     4.8%   505.6 MiB  chrome
 ```
 
 ## 4. Wayland, Outputs, Input Devices & GPU

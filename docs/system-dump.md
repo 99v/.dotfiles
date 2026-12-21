@@ -114,7 +114,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* b3cddf8 (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* 4f00692 (HEAD -> refactor, origin/refactor) feat(net): ignore DHCP and RA DNS servers to enforce global nameservers
+* b3cddf8 chore(docs): update runtime snapshot (thin)
 * 4097b22 fix(bluetooth): disable experimental features to stop BAP ISO socket errors
 * 2adaee7 fix(scripts): check nftables instead of firewall unit in runtime snapshot
 * 82ec136 chore(docs): update runtime snapshot (thin)
