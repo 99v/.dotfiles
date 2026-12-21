@@ -126,7 +126,7 @@ section() {
   echo "Failed user units:   $(systemctl --user --failed --no-legend --plain | wc -l)"
   systemctl --user --failed --no-pager --no-legend || true
   echo "--- Key Services ---"
-  for u in kanata-keys thinkfan tlp systemd-resolved firewall; do
+  for u in kanata-keys thinkfan tlp systemd-resolved nftables; do
     printf "sys  %-20s %s\n" "$u" "$(systemctl is-active "$u" 2>/dev/null || true)"
   done
   for u in thinkpad-daemon llama-server swaync udiskie; do

@@ -114,7 +114,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* ba05b66 (HEAD -> refactor, origin/refactor) refactor(scripts): deduplicate systemctl status and filter dbus noise in runtime snapshot
+* 82ec136 (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* ba05b66 refactor(scripts): deduplicate systemctl status and filter dbus noise in runtime snapshot
 * 28e1761 chore(docs): update runtime snapshot (thin)
 * 6c78aa1 fix(scripts): fix uptime format in runtime snapshot and add sys-push alias
 * 9f4c0ca feat(scripts): add on-demand runtime snapshot generator (sys-snap)
@@ -6205,7 +6206,7 @@ section() {
   echo "Failed user units:   $(systemctl --user --failed --no-legend --plain | wc -l)"
   systemctl --user --failed --no-pager --no-legend || true
   echo "--- Key Services ---"
-  for u in kanata-keys thinkfan tlp systemd-resolved firewall; do
+  for u in kanata-keys thinkfan tlp systemd-resolved nftables; do
     printf "sys  %-20s %s\n" "$u" "$(systemctl is-active "$u" 2>/dev/null || true)"
   done
   for u in thinkpad-daemon llama-server swaync udiskie; do
