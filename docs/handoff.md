@@ -6,6 +6,9 @@ https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/system-
 Дополнительный слепок пользовательских конфигов (`config/`):
 https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/config-dump.md
 
+Живой срез состояния железа, сервисов и логов (обновляется по команде `sys-snap`):
+https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/runtime-dump.md
+
 Прочитай эти файлы перед ответом, учти контекст (`docs/context.md`, `docs/arch/*`, `docs/todo.md`) и придерживайся следующих правил во всех ответах:
 
 1. **Стек и ограничения:** NixOS unstable (`x86_64-linux`), Flakes + Lix, **без Home Manager**. По умолчанию используй системные модули NixOS или `flake.nix` + `.envrc` (`use flake`), избегая `home.packages` и императивных установок (`pip install`, `npm i -g`, `nix-env`), если я явно не попрошу обратного.

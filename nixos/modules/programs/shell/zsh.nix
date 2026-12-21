@@ -33,6 +33,7 @@
       gl = "git log --oneline --graph --decorate -n 15";
       nrs = "nh os switch -H $(hostname)";
       nrb = "nh os build -H $(hostname)";
+      sys-snap = "~/.dotfiles/scripts/build-runtime.sh";
       ssh = "TERM=xterm-256color ssh";
     ".." = "cd ..";
     "..." = "cd ../..";

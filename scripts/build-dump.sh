@@ -42,7 +42,7 @@ dump_files() {
   echo '```'
   echo ""
 
-  git ls-files | grep -Ev '(^|/)flake\.lock$|^docs/(system|config)-dump\.md$|^config/|^docs/wallpaper/|^nixos/modules/desktop/scripts/pulsar_wallpaper\.go$' | sort | dump_files
+  git ls-files | grep -Ev '(^|/)flake\.lock$|^docs/(system|config|runtime)-dump\.md$|^config/|^docs/wallpaper/|^nixos/modules/desktop/scripts/pulsar_wallpaper\.go$' | sort | dump_files
 } > "$SYS_OUT"
 
 # 2. Дамп пользовательских конфигов (волько config/)

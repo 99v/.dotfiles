@@ -20,6 +20,7 @@
   - **`lg`** -> `lazygit`; **`gs` / `gd` / `gp` / `gl`** -> `git status -sb` / `diff` / `push` / `log`.
   - **`nrs` / `nrb`** — `nh os switch` / `nh os build` для хоста `thinkpad`.
   - **`watts`** — живой мониторинг энергопотребления CPU/пакета (RAPL).
+  - **`sys-snap [N]`** — снять живой срез состояния железа, экранов, сети и ошибок в `docs/runtime-dump.md` (`N` — глубина логов `journalctl`, по умолчанию `15`).
 
 ## 2. File Manager (`Yazi` — `Mod+y` или `y`)
 - **`g d` / `g w` / `g n` / `g c` / `g t`** — быстрые прыжки в `~/.dotfiles`, `~/wrk`, `nixos/`, `config/`, `/tmp`.

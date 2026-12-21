@@ -57,6 +57,7 @@ docs/prompts/default.md
 docs/prompts/git.md
 docs/prompts/nix.md
 docs/prompts/sum.md
+docs/runtime-dump.md
 docs/system-dump.md
 docs/todo.md
 docs/tools.md
@@ -106,13 +107,15 @@ nixos/modules/programs/shell/zsh.nix
 nixos/modules/programs/virtualization.nix
 README.md
 scripts/build-dump.sh
+scripts/build-runtime.sh
 scripts/pre-commit
 scripts/sync-docs.py
 ```
 
 ## Commit History (all branches)
 ```text
-* 598e444 (HEAD -> refactor, origin/refactor) docs(todo): add 8BitDo Ultimate 2 udev hidraw rules and firmware notes for fat
+* f8e615d (HEAD -> refactor, origin/refactor) chore(scripts): exclude wallpaper generators and osd_clock.lua from dumps
+* 598e444 docs(todo): add 8BitDo Ultimate 2 udev hidraw rules and firmware notes for fat
 * 343aa9d docs(todo): add SteamOS/AMD APU optimizations (amd_pstate.epp_boost, ntsync, gamescope) for fat
 * 937147a docs(todo): refine Space->Super tap-hold protection task for kanata
 * 261e757 docs(todo): expand TUI and network diagnostic utilities list
@@ -931,6 +934,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - `config/` — Shared user dotfiles symlinked to `~/.config` + per-host overlays in `config/hosts/{thin,fat}/`.
 - `cheats/` — `navi` cheat sheets (`ai`, `files`, `git`, `net`, `nixos`, `ssh-crypto`, `system`, `virt`).
 - `docs/arch/` — Detailed subsystem docs (`shell.md`, `thinkpad.md`, `desktop.md`).
+- `docs/runtime-dump.md` — On-demand live system snapshot (`sys-snap` -> `scripts/build-runtime.sh`).
 
 ## 3. Custom Aliases & Commands
 <!-- AUTO:ALIASES -->
@@ -1004,6 +1008,9 @@ https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/system-
 
 Дополнительный слепок пользовательских конфигов (`config/`):
 https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/config-dump.md
+
+Живой срез состояния железа, сервисов и логов (обновляется по команде `sys-snap`):
+https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/runtime-dump.md
 
 Прочитай эти файлы перед ответом, учти контекст (`docs/context.md`, `docs/arch/*`, `docs/todo.md`) и придерживайся следующих правил во всех ответах:
 
@@ -1243,6 +1250,7 @@ Summarize the provided text, logs, or command output using clear technical bulle
   - **`lg`** -> `lazygit`; **`gs` / `gd` / `gp` / `gl`** -> `git status -sb` / `diff` / `push` / `log`.
   - **`nrs` / `nrb`** — `nh os switch` / `nh os build` для хоста `thinkpad`.
   - **`watts`** — живой мониторинг энергопотребления CPU/пакета (RAPL).
+  - **`sys-snap [N]`** — снять живой срез состояния железа, экранов, сети и ошибок в `docs/runtime-dump.md` (`N` — глубина логов `journalctl`, по умолчанию `15`).
 
 ## 2. File Manager (`Yazi` — `Mod+y` или `y`)
 - **`g d` / `g w` / `g n` / `g c` / `g t`** — быстрые прыжки в `~/.dotfiles`, `~/wrk`, `nixos/`, `config/`, `/tmp`.
@@ -5448,6 +5456,7 @@ in
       gl = "git log --oneline --graph --decorate -n 15";
       nrs = "nh os switch -H $(hostname)";
       nrb = "nh os build -H $(hostname)";
+      sys-snap = "~/.dotfiles/scripts/build-runtime.sh";
       ssh = "TERM=xterm-256color ssh";
     ".." = "cd ..";
     "..." = "cd ../..";
@@ -5888,6 +5897,7 @@ in
 │   │   └── git.md
 │   │   └── nix.md
 │   │   └── sum.md
+│   └── runtime-dump.md
 │   └── system-dump.md
 │   └── todo.md
 │   └── tools.md
@@ -5951,6 +5961,7 @@ in
 │   │   │   └── virtualization.nix
 ├── scripts/
 │   └── build-dump.sh
+│   └── build-runtime.sh
 │   └── pre-commit
 │   └── sync-docs.py
 ```
@@ -6039,7 +6050,7 @@ dump_files() {
   echo '```'
   echo ""
 
-  git ls-files | grep -Ev '(^|/)flake\.lock$|^docs/(system|config)-dump\.md$|^config/|^docs/wallpaper/|^nixos/modules/desktop/scripts/pulsar_wallpaper\.go$' | sort | dump_files
+  git ls-files | grep -Ev '(^|/)flake\.lock$|^docs/(system|config|runtime)-dump\.md$|^config/|^docs/wallpaper/|^nixos/modules/desktop/scripts/pulsar_wallpaper\.go$' | sort | dump_files
 } > "$SYS_OUT"
 
 # 2. Дамп пользовательских конфигов (волько config/)
@@ -6056,6 +6067,169 @@ dump_files() {
 
   git ls-files config/ | grep -Ev '^config/mpv/scripts/osd_clock\.lua$' | sort | dump_files
 } > "$CFG_OUT"
+
+```
+
+## `scripts/build-runtime.sh`
+```sh
+#!/usr/bin/env bash
+set -euo pipefail
+
+LINES="${1:-15}"
+OUT="docs/runtime-dump.md"
+mkdir -p "$(dirname "$OUT")"
+
+sanitize() {
+  sed -E \
+    -e 's/(SSID:|Connected network[[:space:]]+|station[[:space:]]+wlan[0-9]+[[:space:]]+show).*/\1 <REDACTED>/g' \
+    -e 's/([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}/<MAC>/g'
+}
+
+section() {
+  echo "## $1"
+  echo "\`\`\`text"
+  "${@:2}" 2>/dev/null | sanitize || echo "N/A"
+  echo "\`\`\`"
+  echo ""
+}
+
+{
+  echo "# Runtime System Snapshot (\`$(hostname)\`)"
+  echo ""
+  echo "> Generated on demand via \`sys-snap\` (log depth: $LINES lines). Contains live hardware, compositor, network, and service telemetry."
+  echo ""
+
+  echo "## 1. Host, Kernel & NixOS Generation"
+  echo "\`\`\`text"
+  echo "Host:       $(hostname)"
+  echo "Timestamp:  $(date -Iseconds)"
+  echo "Kernel:     $(uname -r)"
+  echo "Uptime:     $(uptime -p)"
+  echo "Cmdline:    $(cat /proc/cmdline)"
+  echo "Current:    $(readlink -f /run/current-system)"
+  echo "Repo HEAD:  $(git rev-parse --short HEAD 2>/dev/null || echo N/A) ($(git branch --show-current 2>/dev/null || echo N/A))"
+  echo "Repo dirty: $(git status -s 2>/dev/null | wc -l) uncommitted file(s)"
+  echo "--- Recent Generations ---"
+  ls -ld --time-style=long-iso /nix/var/nix/profiles/system-*-link 2>/dev/null | tail -n 3 | awk '{print $6, $7, $8, "->", $10}' || true
+  echo "\`\`\`"
+  echo ""
+
+  echo "## 2. Power, Thermals, CPU & Fan"
+  echo "\`\`\`text"
+  echo "ACPI Profile: $(cat /sys/firmware/acpi/platform_profile 2>/dev/null || echo N/A)"
+  echo "TLP Last Pwr: $(cat /run/tlp/last_pwr 2>/dev/null || echo N/A) (0=AC, 1=BAT)"
+  for bat in /sys/class/power_supply/BAT*; do
+    [ -d "$bat" ] || continue
+    bname=$(basename "$bat")
+    bst=$(cat "$bat/status" 2>/dev/null || echo "?")
+    bcap=$(cat "$bat/capacity" 2>/dev/null || echo "?")
+    bcyc=$(cat "$bat/cycle_count" 2>/dev/null || echo "?")
+    bstart=$(cat "$bat/charge_control_start_threshold" 2>/dev/null || echo "?")
+    bstop=$(cat "$bat/charge_control_end_threshold" 2>/dev/null || echo "?")
+    bpwr=$(awk '{printf "%.2f W", $1/1e6}' "$bat/power_now" 2>/dev/null || echo "0.00 W")
+    echo "$bname: $bst | $bcap% | $bpwr | cycles: $bcyc | thresholds: $bstart-$bstop%"
+  done
+  echo "--- ThinkPad Thermal & Fan ---"
+  cat /proc/acpi/ibm/thermal /proc/acpi/ibm/fan 2>/dev/null || echo "N/A"
+  echo "--- CPU Frequency & Governor ---"
+  gov=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo "N/A")
+  epp=$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null || echo "N/A")
+  freqs=$(awk '{sum+=$1; n++; if(min==""||$1<min)min=$1; if($1>max)max=$1} END{if(n>0) printf "min=%.2fG avg=%.2fG max=%.2fG (%d threads)", min/1e6, (sum/n)/1e6, max/1e6, n}' /sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq 2>/dev/null || echo "N/A")
+  echo "Governor: $gov | EPP: $epp | Freq: $freqs"
+  echo "\`\`\`"
+  echo ""
+
+  echo "## 3. Memory, ZRAM, Disk & Top Processes"
+  echo "\`\`\`text"
+  free -h
+  echo "--- ZRAM ---"
+  zramctl 2>/dev/null || echo "N/A"
+  echo "--- Disk ---"
+  df -h / /boot 2>/dev/null
+  echo "--- Top 8 RSS ---"
+  ps -eo pid,comm,%cpu,rss --sort=-rss | head -n 9 | awk 'NR==1{print; next} {printf "%-7s %-18s %5s%% %7.1f MiB\n", $1, $2, $3, $4/1024}'
+  echo "--- Top 8 CPU ---"
+  ps -eo pid,comm,%cpu,rss --sort=-%cpu | head -n 9 | awk 'NR==1{print; next} {printf "%-7s %-18s %5s%% %7.1f MiB\n", $1, $2, $3, $4/1024}'
+  echo "\`\`\`"
+  echo ""
+
+  echo "## 4. Wayland, Outputs, Input Devices & GPU"
+  echo "\`\`\`text"
+  echo "Desktop: ${XDG_CURRENT_DESKTOP:-unknown} | Wayland: ${WAYLAND_DISPLAY:-none}"
+  echo "--- Outputs ---"
+  if [ -n "${SWAYSOCK:-}" ]; then
+    swaymsg -t get_outputs -r 2>/dev/null | jq -r '.[] | "\(.name): active=\(.active) \(.current_mode.width // 0)x\(.current_mode.height // 0)@\(((.current_mode.refresh // 0)/1000))Hz scale=\(.scale // 1)"' || true
+  elif [ -n "${NIRI_SOCKET:-}" ]; then
+    niri msg outputs 2>/dev/null || true
+  fi
+  echo "--- Keyboards & Input Paths ---"
+  if [ -n "${SWAYSOCK:-}" ]; then
+    swaymsg -t get_inputs -r 2>/dev/null | jq -r '.[] | select(.type=="keyboard") | "\(.identifier) | layout=\(.xkb_active_layout_name)"' || true
+  fi
+  ls -la /dev/input/by-path/*kbd* 2>/dev/null || true
+  echo "--- Loaded Key Modules ---"
+  lsmod | grep -E '^(thinkpad_acpi|amdgpu|i915|kvm_amd|kvm_intel|zram|snd_usb_audio) ' || true
+  echo "\`\`\`"
+  echo ""
+
+  echo "## 5. Audio (PipeWire & LEDs)"
+  echo "\`\`\`text"
+  wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | sed 's/^/Sink:   /' || true
+  wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | sed 's/^/Source: /' || true
+  echo "LEDs: mute=$(cat /sys/class/leds/platform::mute/brightness 2>/dev/null || echo ?) micmute=$(cat /sys/class/leds/platform::micmute/brightness 2>/dev/null || echo ?) power=$(cat /proc/acpi/ibm/led 2>/dev/null | awk '/status:/{print $2}' || echo ?)"
+  echo "MPD socket: $(systemctl --user is-active mpd.socket 2>/dev/null || echo inactive) | service: $(systemctl --user is-active mpd.service 2>/dev/null || echo inactive)"
+  echo "\`\`\`"
+  echo ""
+
+  echo "## 6. Network, DNS & Listening Ports"
+  echo "\`\`\`text"
+  ip -br a | sanitize
+  echo "--- Default Route ---"
+  ip -4 route show default | sanitize
+  echo "--- Resolved DNS ---"
+  resolvectl status 2>/dev/null | grep -E '(Global|Link [0-9]+|Current Scopes|DNSOverTLS|DNSSEC|Current DNS Server|DNS Servers)' | sanitize || true
+  echo "--- Listening Sockets ---"
+  ss -tulnp 2>/dev/null | head -n 25
+  echo "\`\`\`"
+  echo ""
+
+  echo "## 7. Systemd Units & Recent Errors"
+  echo "\`\`\`text"
+  echo "Failed system units: $(systemctl --failed --no-legend --plain | wc -l)"
+  systemctl --failed --no-pager --no-legend || true
+  echo "Failed user units:   $(systemctl --user --failed --no-legend --plain | wc -l)"
+  systemctl --user --failed --no-pager --no-legend || true
+  echo "--- Key Services ---"
+  for u in kanata-keys thinkfan tlp systemd-resolved firewall; do
+    printf "sys  %-20s %s\n" "$u" "$(systemctl is-active "$u" 2>/dev/null || echo inactive)"
+  done
+  for u in thinkpad-daemon llama-server swaync udiskie; do
+    printf "user %-20s %s\n" "$u" "$(systemctl --user is-active "$u" 2>/dev/null || echo inactive)"
+  done
+  echo "--- Kernel Errors (last $LINES) ---"
+  journalctl -k -b -p err..emerg -n "$LINES" --no-pager --output=short-iso 2>/dev/null | sanitize || true
+  echo "--- System Errors (last $LINES) ---"
+  journalctl -b -p err..emerg -n "$LINES" --no-pager --output=short-iso 2>/dev/null | sanitize || true
+  echo "--- User Session Errors (last $LINES) ---"
+  journalctl --user -b -p err..emerg -n "$LINES" --no-pager --output=short-iso 2>/dev/null | sanitize || true
+  echo "\`\`\`"
+  echo ""
+
+  echo "## 8. Local AI Stack & Tool Versions"
+  echo "\`\`\`text"
+  echo "Active env: $(cat ~/.config/llama-models.env 2>/dev/null || echo "default (host config)")"
+  echo "Models dir:"
+  ls -lh ~/.local/share/llama-models/*.gguf 2>/dev/null | awk '{print "  ", $5, $9}' || echo "   none"
+  echo "llama-server health: $(curl -sf http://127.0.0.1:8080/health 2>/dev/null || echo offline)"
+  echo "Versions: $(nix --version 2>/dev/null) | $(sway --version 2>/dev/null) | $(nvim --version 2>/dev/null | head -n 1)"
+  echo "\`\`\`"
+} > "$OUT"
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks detect --source "$OUT" --no-git --no-banner --redact
+fi
+
+echo "Saved $OUT ($(du -h "$OUT" | cut -f1))"
 
 ```
 
