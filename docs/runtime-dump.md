@@ -5,12 +5,12 @@
 ## 1. Host, Kernel & NixOS Generation
 ```text
 Host:       thin
-Timestamp:  2026-12-21T22:16:55+03:00
+Timestamp:  2026-12-21T22:17:03+03:00
 Kernel:     7.3.8
 Uptime:     20:54
 Cmdline:    initrd=\EFI\nixos\w28jfbgs1s2gy2glmrkd1zbansihw087-initrd-linux-7.3.8-initrd.efi init=/nix/store/dfb16xbgnwai728fl1xq4v8p9fn129wq-nixos-system-thin-27.05.20261206.f13cc22/init i915.enable_fbc=1 i915.enable_psr=1 thinkpad_acpi.fan_control=1 transparent_hugepage=madvise root=fstab loglevel=4 lsm=landlock,yama,bpf
 Current:    /nix/store/k3yfis1wzfbb3gb2yjy62075aj90y1ds-nixos-system-thin-27.05.20261206.f13cc22
-Repo HEAD:  00c62da (refactor)
+Repo HEAD:  2b24bc8 (refactor)
 Repo dirty: 1 uncommitted file(s)
 --- Recent Generations ---
 2026-12-21 21:16 /nix/var/nix/profiles/system-1165-link -> /nix/store/yll2xn4dq3pm4mlxf640lwjmxphgkn27-nixos-system-thin-27.05.20261206.f13cc22
@@ -32,7 +32,7 @@ commands:	level <level> (<level> is 0-7, auto, disengaged, full-speed)
 commands:	enable, disable
 commands:	watchdog <timeout> (<timeout> is 0 (off), 1-120 (seconds))
 --- CPU Frequency & Governor ---
-Governor: powersave | EPP: balance_power | Freq: min=1.90G avg=1.90G max=1.90G (8 threads)
+Governor: powersave | EPP: balance_power | Freq: min=0.80G avg=0.80G max=0.80G (8 threads)
 ```
 
 ## 3. Memory, ZRAM, Disk & Top Processes
@@ -49,24 +49,24 @@ Filesystem      Size  Used Avail Use% Mounted on
 /dev/sda1      1022M   58M  965M   6% /boot
 --- Top 8 RSS ---
 PID       %CPU        RSS  COMMAND
-96090    31.5%  1299.4 MiB  chrome
+96090    31.5%  1299.9 MiB  chrome
 37041     2.1%   657.1 MiB  firefox
 95081     4.8%   505.6 MiB  chrome
 764076   11.0%   451.9 MiB  chrome
-794025    1.8%   423.3 MiB  Isolated Web Co
+794025    1.8%   405.4 MiB  Isolated Web Co
 745717    1.5%   404.0 MiB  chrome
 422501    1.1%   368.5 MiB  Isolated Web Co
-39250     1.4%   352.3 MiB  Isolated Web Co
+39250     1.4%   351.9 MiB  Isolated Web Co
 --- Top 8 CPU ---
 PID       %CPU        RSS  COMMAND
-922463   63.0%   322.4 MiB  mpv
-96090    31.5%  1299.4 MiB  chrome
+976636  200.0%     4.0 MiB  ps
+976630  112.0%     4.1 MiB  pgrep
+922463   62.9%   322.4 MiB  mpv
+96090    31.5%  1299.9 MiB  chrome
 764076   11.0%   451.9 MiB  chrome
+976577   10.5%     4.3 MiB  bash
+976623   10.0%     5.4 MiB  waybar-widgets
 95131     7.8%   212.1 MiB  chrome
-976077    7.6%     4.3 MiB  bash
-760788    6.7%   131.9 MiB  .qbittorrent-wr
-1934      4.8%    27.6 MiB  wireplumber
-95081     4.8%   505.6 MiB  chrome
 ```
 
 ## 4. Wayland, Outputs, Input Devices & GPU
