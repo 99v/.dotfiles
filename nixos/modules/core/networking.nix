@@ -37,8 +37,14 @@
         DHCP = "yes";
         IPv6AcceptRA = true;
       };
-      dhcpV4Config.RouteMetric = 300;
-      ipv6AcceptRAConfig.RouteMetric = 300;
+      dhcpV4Config = {
+        RouteMetric = 300;
+        UseDNS = false;
+      };
+      ipv6AcceptRAConfig = {
+        RouteMetric = 300;
+        UseDNS = false;
+      };
     };
     "30-wired" = {
       matchConfig.Type = "ether";
@@ -46,8 +52,14 @@
         DHCP = "yes";
         IPv6AcceptRA = true;
       };
-      dhcpV4Config.RouteMetric = 100;
-      ipv6AcceptRAConfig.RouteMetric = 100;
+      dhcpV4Config = {
+        RouteMetric = 100;
+        UseDNS = false;
+      };
+      ipv6AcceptRAConfig = {
+        RouteMetric = 100;
+        UseDNS = false;
+      };
     };
   };
 

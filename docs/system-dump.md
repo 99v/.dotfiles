@@ -114,7 +114,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 4097b22 (HEAD -> refactor, origin/refactor) fix(bluetooth): disable experimental features to stop BAP ISO socket errors
+* b3cddf8 (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* 4097b22 fix(bluetooth): disable experimental features to stop BAP ISO socket errors
 * 2adaee7 fix(scripts): check nftables instead of firewall unit in runtime snapshot
 * 82ec136 chore(docs): update runtime snapshot (thin)
 * ba05b66 refactor(scripts): deduplicate systemctl status and filter dbus noise in runtime snapshot
@@ -2335,8 +2336,14 @@ fi
         DHCP = "yes";
         IPv6AcceptRA = true;
       };
-      dhcpV4Config.RouteMetric = 300;
-      ipv6AcceptRAConfig.RouteMetric = 300;
+      dhcpV4Config = {
+        RouteMetric = 300;
+        UseDNS = false;
+      };
+      ipv6AcceptRAConfig = {
+        RouteMetric = 300;
+        UseDNS = false;
+      };
     };
     "30-wired" = {
       matchConfig.Type = "ether";
@@ -2344,8 +2351,14 @@ fi
         DHCP = "yes";
         IPv6AcceptRA = true;
       };
-      dhcpV4Config.RouteMetric = 100;
-      ipv6AcceptRAConfig.RouteMetric = 100;
+      dhcpV4Config = {
+        RouteMetric = 100;
+        UseDNS = false;
+      };
+      ipv6AcceptRAConfig = {
+        RouteMetric = 100;
+        UseDNS = false;
+      };
     };
   };
 
