@@ -299,7 +299,7 @@
 
     sys-push() {
       ~/.dotfiles/scripts/build-runtime.sh "$@" && \
-      git -C ~/.dotfiles add docs/runtime-dump.md && \
+      git -C ~/.dotfiles add docs/runtime-$(hostname)-dump.md && \
       git -C ~/.dotfiles commit -m "chore(docs): update runtime snapshot ($(hostname))" && \
       git -C ~/.dotfiles push
     }

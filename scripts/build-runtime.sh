@@ -2,7 +2,7 @@
 set -euo pipefail
 
 LINES="${1:-15}"
-OUT="docs/runtime-dump.md"
+OUT="docs/runtime-$(hostname)-dump.md"
 mkdir -p "$(dirname "$OUT")"
 
 sanitize() {

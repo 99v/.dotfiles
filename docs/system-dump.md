@@ -57,7 +57,6 @@ docs/prompts/default.md
 docs/prompts/git.md
 docs/prompts/nix.md
 docs/prompts/sum.md
-docs/runtime-dump.md
 docs/system-dump.md
 docs/todo.md
 docs/tools.md
@@ -114,7 +113,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 8b8157a (HEAD -> refactor, origin/refactor) fix(zsh): convert sys-push alias to function to forward log depth arg
+* 93d131e (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* 8b8157a fix(zsh): convert sys-push alias to function to forward log depth arg
 * 7d10e7e chore(docs): update runtime snapshot (thin)
 * 2b24bc8 chore(docs): update runtime snapshot (thin)
 * 00c62da chore(docs): update runtime snapshot (thin)
@@ -5746,7 +5746,7 @@ in
 
     sys-push() {
       ~/.dotfiles/scripts/build-runtime.sh "$@" && \
-      git -C ~/.dotfiles add docs/runtime-dump.md && \
+      git -C ~/.dotfiles add docs/runtime-$(hostname)-dump.md && \
       git -C ~/.dotfiles commit -m "chore(docs): update runtime snapshot ($(hostname))" && \
       git -C ~/.dotfiles push
     }
@@ -5928,7 +5928,6 @@ in
 │   │   └── git.md
 │   │   └── nix.md
 │   │   └── sum.md
-│   └── runtime-dump.md
 │   └── system-dump.md
 │   └── todo.md
 │   └── tools.md
@@ -6107,7 +6106,7 @@ dump_files() {
 set -euo pipefail
 
 LINES="${1:-15}"
-OUT="docs/runtime-dump.md"
+OUT="docs/runtime-$(hostname)-dump.md"
 mkdir -p "$(dirname "$OUT")"
 
 sanitize() {
