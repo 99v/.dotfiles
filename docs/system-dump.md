@@ -114,8 +114,9 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 7d10e7e (HEAD -> refactor) chore(docs): update runtime snapshot (thin)
-* 2b24bc8 (origin/refactor) chore(docs): update runtime snapshot (thin)
+* 8b8157a (HEAD -> refactor, origin/refactor) fix(zsh): convert sys-push alias to function to forward log depth arg
+* 7d10e7e chore(docs): update runtime snapshot (thin)
+* 2b24bc8 chore(docs): update runtime snapshot (thin)
 * 00c62da chore(docs): update runtime snapshot (thin)
 * 4f00692 feat(net): ignore DHCP and RA DNS servers to enforce global nameservers
 * b3cddf8 chore(docs): update runtime snapshot (thin)
