@@ -114,7 +114,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 82ec136 (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* 2adaee7 (HEAD -> refactor) fix(scripts): check nftables instead of firewall unit in runtime snapshot
+* 82ec136 (origin/refactor) chore(docs): update runtime snapshot (thin)
 * ba05b66 refactor(scripts): deduplicate systemctl status and filter dbus noise in runtime snapshot
 * 28e1761 chore(docs): update runtime snapshot (thin)
 * 6c78aa1 fix(scripts): fix uptime format in runtime snapshot and add sys-push alias
@@ -1385,7 +1386,6 @@ config/aichat/messages.md
   services.systembus-notify.enable = true;
 
   hardware.bluetooth.enable = true;
-  hardware.bluetooth.settings.General.Experimental = true;
   services.blueman.enable = true;
   services.power-profiles-daemon.enable = false;
   services.thermald.enable = false;

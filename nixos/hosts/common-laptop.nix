@@ -49,7 +49,6 @@
   services.systembus-notify.enable = true;
 
   hardware.bluetooth.enable = true;
-  hardware.bluetooth.settings.General.Experimental = true;
   services.blueman.enable = true;
   services.power-profiles-daemon.enable = false;
   services.thermald.enable = false;
