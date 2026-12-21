@@ -114,7 +114,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 28e1761 (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* ba05b66 (HEAD -> refactor, origin/refactor) refactor(scripts): deduplicate systemctl status and filter dbus noise in runtime snapshot
+* 28e1761 chore(docs): update runtime snapshot (thin)
 * 6c78aa1 fix(scripts): fix uptime format in runtime snapshot and add sys-push alias
 * 9f4c0ca feat(scripts): add on-demand runtime snapshot generator (sys-snap)
 * f8e615d chore(scripts): exclude wallpaper generators and osd_clock.lua from dumps

@@ -1,17 +1,17 @@
 # Runtime System Snapshot (`thin`)
 
-> Generated on demand via `sys-snap` (log depth: 37 lines). Contains live hardware, compositor, network, and service telemetry.
+> Generated on demand via `sys-snap` (log depth: 18 lines). Contains live hardware, compositor, network, and service telemetry.
 
 ## 1. Host, Kernel & NixOS Generation
 ```text
 Host:       thin
-Timestamp:  2026-12-21T21:19:35+03:00
+Timestamp:  2026-12-21T21:21:13+03:00
 Kernel:     7.3.8
-Uptime:     19:56
+Uptime:     19:58
 Cmdline:    initrd=\EFI\nixos\w28jfbgs1s2gy2glmrkd1zbansihw087-initrd-linux-7.3.8-initrd.efi init=/nix/store/dfb16xbgnwai728fl1xq4v8p9fn129wq-nixos-system-thin-27.05.20261206.f13cc22/init i915.enable_fbc=1 i915.enable_psr=1 thinkpad_acpi.fan_control=1 transparent_hugepage=madvise root=fstab loglevel=4 lsm=landlock,yama,bpf
 Current:    /nix/store/yll2xn4dq3pm4mlxf640lwjmxphgkn27-nixos-system-thin-27.05.20261206.f13cc22
-Repo HEAD:  28e1761 (refactor)
-Repo dirty: 2 uncommitted file(s)
+Repo HEAD:  ba05b66 (refactor)
+Repo dirty: 1 uncommitted file(s)
 --- Recent Generations ---
 2026-12-20 22:06 /nix/var/nix/profiles/system-1163-link -> /nix/store/dvpdh0591v6sh10sjcmhfy0hk6c0wn2z-nixos-system-thin-27.05.20261206.f13cc22
 2026-12-20 22:10 /nix/var/nix/profiles/system-1164-link -> /nix/store/dfb16xbgnwai728fl1xq4v8p9fn129wq-nixos-system-thin-27.05.20261206.f13cc22
@@ -24,7 +24,7 @@ ACPI Profile: balanced
 TLP Last Pwr: 0 0 (0=AC, 1=BAT)
 BAT0: Not charging | 81% | 0.00 W | cycles: 246 | thresholds: 72-82%
 --- ThinkPad Thermal & Fan ---
-temperatures:	52 -128 0 0 42 0 0 0
+temperatures:	54 -128 0 0 42 0 0 0
 status:		disabled
 speed:		0
 level:		0
@@ -32,41 +32,41 @@ commands:	level <level> (<level> is 0-7, auto, disengaged, full-speed)
 commands:	enable, disable
 commands:	watchdog <timeout> (<timeout> is 0 (off), 1-120 (seconds))
 --- CPU Frequency & Governor ---
-Governor: powersave | EPP: balance_power | Freq: min=1.00G avg=1.00G max=1.00G (8 threads)
+Governor: powersave | EPP: balance_power | Freq: min=0.80G avg=0.80G max=0.80G (8 threads)
 ```
 
 ## 3. Memory, ZRAM, Disk & Top Processes
 ```text
                total        used        free      shared  buff/cache   available
-Mem:            15Gi       6,1Gi       4,6Gi       1,0Gi       5,7Gi       9,3Gi
+Mem:            15Gi       6,2Gi       4,5Gi       1,1Gi       5,8Gi       9,2Gi
 Swap:           23Gi       1,3Gi        22Gi
 --- ZRAM ---
 NAME       ALGORITHM DISKSIZE DATA  COMPR  TOTAL STREAMS MOUNTPOINT
-/dev/zram0 zstd          7,7G 1,2G 262,4M 273,9M         [SWAP]
+/dev/zram0 zstd          7,7G 1,2G 261,8M 273,8M         [SWAP]
 --- Disk ---
 Filesystem      Size  Used Avail Use% Mounted on
-/dev/sda2       233G  209G   13G  95% /
+/dev/sda2       233G  210G   12G  95% /
 /dev/sda1      1022M   58M  965M   6% /boot
 --- Top 8 RSS ---
 PID       %CPU        RSS  COMMAND
-96090    33.8%  1303.7 MiB  chrome
-37041     1.8%   622.1 MiB  firefox
-95081     5.1%   505.8 MiB  chrome
-764076   15.7%   448.5 MiB  chrome
+96090    33.7%  1268.7 MiB  chrome
+37041     1.9%   628.9 MiB  firefox
+95081     5.1%   505.6 MiB  chrome
+764076   15.5%   449.1 MiB  chrome
 745717    2.0%   404.0 MiB  chrome
-422501    1.0%   381.8 MiB  Isolated Web Co
-39250     1.4%   363.4 MiB  Isolated Web Co
-882236   34.1%   358.2 MiB  mpv
+422501    1.1%   376.6 MiB  Isolated Web Co
+882236   34.8%   375.2 MiB  mpv
+39250     1.4%   348.6 MiB  Isolated Web Co
 --- Top 8 CPU ---
 PID       %CPU        RSS  COMMAND
-904563  100.0%     4.0 MiB  ps
-882236   34.1%   358.2 MiB  mpv
-96090    33.8%  1303.7 MiB  chrome
-764076   15.7%   448.5 MiB  chrome
-760788    9.4%   131.8 MiB  .qbittorrent-wr
-95131     8.3%   212.3 MiB  chrome
-904511    8.3%     4.3 MiB  bash
-95081     5.1%   505.8 MiB  chrome
+907043  200.0%     4.0 MiB  ps
+882236   34.8%   375.2 MiB  mpv
+96090    33.7%  1268.7 MiB  chrome
+764076   15.5%   449.1 MiB  chrome
+760788    9.5%   131.8 MiB  .qbittorrent-wr
+906586    9.3%   110.3 MiB  .kitty-wrapped
+95131     8.3%   212.1 MiB  chrome
+906991    7.4%     4.3 MiB  bash
 ```
 
 ## 4. Wayland, Outputs, Input Devices & GPU
@@ -86,7 +86,7 @@ eDP-1: active=true 1920x1080@60.033Hz scale=1.0
 0:0:HDA_Intel_PCH_Headphone | layout=English (US)
 lrwxrwxrwx 1 root root 9 дек 21 01:22 /dev/input/by-path/platform-i8042-serio-0-event-kbd -> ../event0
 --- Loaded Key Modules ---
-i915                 5177344  78
+i915                 5177344  81
 kvm_intel             450560  0
 thinkpad_acpi         204800  0
 zram                   81920  1
@@ -165,7 +165,7 @@ user thinkpad-daemon      active
 user llama-server         inactive
 user swaync               active
 user udiskie              active
---- Kernel Errors (last 37) ---
+--- Kernel Errors (last 18) ---
 2026-12-21T01:22:49+03:00 thin kernel: x86/cpu: SGX disabled or unsupported by BIOS.
 2026-12-21T01:22:49+03:00 thin kernel: ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.RP07.BRST], AE_ALREADY_EXISTS (20260408/dswload2-326)
 2026-12-21T01:22:49+03:00 thin kernel: ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)
@@ -180,7 +180,7 @@ user udiskie              active
 2026-12-21T01:22:56+03:00 thin kernel: iwlwifi 0000:00:14.3: BIOS contains WGDS but no WRDS
 2026-12-21T01:26:54+03:00 thin kernel: Bluetooth: hci0: SCO packet for unknown connection handle 257
 2026-12-21T07:55:43+03:00 thin kernel: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe A (start=76 end=77) time 3523 us, min 1073, max 1079, scanline start 915, end 15
---- System Errors (last 37) ---
+--- System Errors (last 18) ---
 2026-12-21T01:22:57+03:00 thin bluetoothd[1333]: profiles/audio/bap.c:bap_adapter_probe() BAP requires ISO Socket which is not enabled
 2026-12-21T01:22:57+03:00 thin bluetoothd[1333]: bap: Operation not supported (95)
 2026-12-21T01:23:11+03:00 thin login[2295]: gkr-pam: couldn't unlock the login keyring.
@@ -197,7 +197,7 @@ user udiskie              active
 2026-12-21T18:28:59+03:00 thin bluetoothd[1333]: src/profile.c:ext_io_disconnected() Unable to get io data for Hands-Free Voice gateway: getpeername: Transport endpoint is not connected (107)
 2026-12-21T19:16:44+03:00 thin bluetoothd[1333]: profiles/audio/bap.c:bap_adapter_probe() BAP requires ISO Socket which is not enabled
 2026-12-21T19:16:44+03:00 thin bluetoothd[1333]: bap: Operation not supported (95)
---- User Session Errors (last 37) ---
+--- User Session Errors (last 18) ---
 ```
 
 ## 8. Local AI Stack & Tool Versions
