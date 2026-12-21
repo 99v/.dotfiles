@@ -114,7 +114,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 6c78aa1 (HEAD -> refactor, origin/refactor) fix(scripts): fix uptime format in runtime snapshot and add sys-push alias
+* 28e1761 (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* 6c78aa1 fix(scripts): fix uptime format in runtime snapshot and add sys-push alias
 * 9f4c0ca feat(scripts): add on-demand runtime snapshot generator (sys-snap)
 * f8e615d chore(scripts): exclude wallpaper generators and osd_clock.lua from dumps
 * 598e444 docs(todo): add 8BitDo Ultimate 2 udev hidraw rules and firmware notes for fat
@@ -6150,9 +6151,9 @@ section() {
   echo "--- Disk ---"
   df -h / /boot 2>/dev/null
   echo "--- Top 8 RSS ---"
-  ps -eo pid,comm,%cpu,rss --sort=-rss | head -n 9 | awk 'NR==1{print; next} {printf "%-7s %-18s %5s%% %7.1f MiB\n", $1, $2, $3, $4/1024}'
+  ps -eo pid,pcpu,rss,comm --sort=-rss | head -n 9 | awk 'NR==1{printf "%-7s %6s %10s  %s\n", "PID", "%CPU", "RSS", "COMMAND"; next} {pid=$1; cpu=$2; rss=$3/1024; $1=$2=$3=""; sub(/^[[:space:]]+/, ""); printf "%-7s %5.1f%% %7.1f MiB  %s\n", pid, cpu, rss, $0}'
   echo "--- Top 8 CPU ---"
-  ps -eo pid,comm,%cpu,rss --sort=-%cpu | head -n 9 | awk 'NR==1{print; next} {printf "%-7s %-18s %5s%% %7.1f MiB\n", $1, $2, $3, $4/1024}'
+  ps -eo pid,pcpu,rss,comm --sort=-%cpu | head -n 9 | awk 'NR==1{printf "%-7s %6s %10s  %s\n", "PID", "%CPU", "RSS", "COMMAND"; next} {pid=$1; cpu=$2; rss=$3/1024; $1=$2=$3=""; sub(/^[[:space:]]+/, ""); printf "%-7s %5.1f%% %7.1f MiB  %s\n", pid, cpu, rss, $0}'
   echo "\`\`\`"
   echo ""
 
@@ -6180,7 +6181,7 @@ section() {
   wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | sed 's/^/Sink:   /' || true
   wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | sed 's/^/Source: /' || true
   echo "LEDs: mute=$(cat /sys/class/leds/platform::mute/brightness 2>/dev/null || echo ?) micmute=$(cat /sys/class/leds/platform::micmute/brightness 2>/dev/null || echo ?) power=$(cat /proc/acpi/ibm/led 2>/dev/null | awk '/status:/{print $2}' || echo ?)"
-  echo "MPD socket: $(systemctl --user is-active mpd.socket 2>/dev/null || echo inactive) | service: $(systemctl --user is-active mpd.service 2>/dev/null || echo inactive)"
+  echo "MPD socket: $(systemctl --user is-active mpd.socket 2>/dev/null || true) | service: $(systemctl --user is-active mpd.service 2>/dev/null || true)"
   echo "\`\`\`"
   echo ""
 
@@ -6204,17 +6205,17 @@ section() {
   systemctl --user --failed --no-pager --no-legend || true
   echo "--- Key Services ---"
   for u in kanata-keys thinkfan tlp systemd-resolved firewall; do
-    printf "sys  %-20s %s\n" "$u" "$(systemctl is-active "$u" 2>/dev/null || echo inactive)"
+    printf "sys  %-20s %s\n" "$u" "$(systemctl is-active "$u" 2>/dev/null || true)"
   done
   for u in thinkpad-daemon llama-server swaync udiskie; do
-    printf "user %-20s %s\n" "$u" "$(systemctl --user is-active "$u" 2>/dev/null || echo inactive)"
+    printf "user %-20s %s\n" "$u" "$(systemctl --user is-active "$u" 2>/dev/null || true)"
   done
   echo "--- Kernel Errors (last $LINES) ---"
   journalctl -k -b -p err..emerg -n "$LINES" --no-pager --output=short-iso 2>/dev/null | sanitize || true
   echo "--- System Errors (last $LINES) ---"
-  journalctl -b -p err..emerg -n "$LINES" --no-pager --output=short-iso 2>/dev/null | sanitize || true
+  journalctl -b -p err..emerg -n 100 --no-pager --output=short-iso 2>/dev/null | grep -v "Ignoring duplicate name" | tail -n "$LINES" | sanitize || true
   echo "--- User Session Errors (last $LINES) ---"
-  journalctl --user -b -p err..emerg -n "$LINES" --no-pager --output=short-iso 2>/dev/null | sanitize || true
+  journalctl --user -b -p err..emerg -n 100 --no-pager --output=short-iso 2>/dev/null | grep -v "Ignoring duplicate name" | tail -n "$LINES" | sanitize || true
   echo "\`\`\`"
   echo ""
 
@@ -6224,7 +6225,7 @@ section() {
   echo "Models dir:"
   ls -lh ~/.local/share/llama-models/*.gguf 2>/dev/null | awk '{print "  ", $5, $9}' || echo "   none"
   echo "llama-server health: $(curl -sf http://127.0.0.1:8080/health 2>/dev/null || echo offline)"
-  echo "Versions: $(nix --version 2>/dev/null) | $(sway --version 2>/dev/null) | $(nvim --version 2>/dev/null | head -n 1)"
+  echo "Versions: $(nix --version 2>/dev/null | head -n 1) | $(sway --version 2>/dev/null) | $(nvim --version 2>/dev/null | head -n 1)"
   echo "\`\`\`"
 } > "$OUT"
 
