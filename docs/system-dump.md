@@ -114,7 +114,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 2b24bc8 (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* 7d10e7e (HEAD -> refactor) chore(docs): update runtime snapshot (thin)
+* 2b24bc8 (origin/refactor) chore(docs): update runtime snapshot (thin)
 * 00c62da chore(docs): update runtime snapshot (thin)
 * 4f00692 feat(net): ignore DHCP and RA DNS servers to enforce global nameservers
 * b3cddf8 chore(docs): update runtime snapshot (thin)
@@ -5479,7 +5480,6 @@ in
       nrs = "nh os switch -H $(hostname)";
       nrb = "nh os build -H $(hostname)";
       sys-snap = "~/.dotfiles/scripts/build-runtime.sh";
-      sys-push = "~/.dotfiles/scripts/build-runtime.sh && git -C ~/.dotfiles add docs/runtime-dump.md && git -C ~/.dotfiles commit -m \"chore(docs): update runtime snapshot ($(hostname))\" && git -C ~/.dotfiles push";
       ssh = "TERM=xterm-256color ssh";
     ".." = "cd ..";
     "..." = "cd ../..";
@@ -5741,6 +5741,13 @@ in
 
     mkd() {
       mkdir -p "$1" && cd "$1"
+    }
+
+    sys-push() {
+      ~/.dotfiles/scripts/build-runtime.sh "$@" && \
+      git -C ~/.dotfiles add docs/runtime-dump.md && \
+      git -C ~/.dotfiles commit -m "chore(docs): update runtime snapshot ($(hostname))" && \
+      git -C ~/.dotfiles push
     }
 
     # Yazi wrapper: sync shell cwd on exit ('q' changes dir, 'Q' keeps original)

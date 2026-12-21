@@ -34,7 +34,6 @@
       nrs = "nh os switch -H $(hostname)";
       nrb = "nh os build -H $(hostname)";
       sys-snap = "~/.dotfiles/scripts/build-runtime.sh";
-      sys-push = "~/.dotfiles/scripts/build-runtime.sh && git -C ~/.dotfiles add docs/runtime-dump.md && git -C ~/.dotfiles commit -m \"chore(docs): update runtime snapshot ($(hostname))\" && git -C ~/.dotfiles push";
       ssh = "TERM=xterm-256color ssh";
     ".." = "cd ..";
     "..." = "cd ../..";
@@ -296,6 +295,13 @@
 
     mkd() {
       mkdir -p "$1" && cd "$1"
+    }
+
+    sys-push() {
+      ~/.dotfiles/scripts/build-runtime.sh "$@" && \
+      git -C ~/.dotfiles add docs/runtime-dump.md && \
+      git -C ~/.dotfiles commit -m "chore(docs): update runtime snapshot ($(hostname))" && \
+      git -C ~/.dotfiles push
     }
 
     # Yazi wrapper: sync shell cwd on exit ('q' changes dir, 'Q' keeps original)
