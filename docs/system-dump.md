@@ -116,22 +116,24 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 99a31ce (origin/refactor) chore(docs): update runtime snapshot (thin)
-* f061529 feat(git): enable push.autoSetupRemote globally
-* 0b7473f fix(sway): pipe flameshot raw png to wl-copy via temp file
-| * 87e40b6 (origin/feat/niri-parallel, feat/niri-parallel) fix(niri): skip portal restart when running nested inside sway
-| * e56e4eb feat(git): enable push.autoSetupRemote globally
-| *   1290505 Merge branch 'refactor' into feat/niri-parallel
-| |\  
-| | * d877778 fix(sway): pipe flameshot raw png to wl-copy via temp file
-| |/  
-|/|   
-* | 1506c43 docs(cheats): add git undo, reset, and stash cheatsheet
-* | 647bb41 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
+* 350675e (HEAD -> refactor) docs(cheats): add git undo, reset, and stash cheatsheet
+| * 99a31ce (origin/refactor) chore(docs): update runtime snapshot (thin)
+| * f061529 feat(git): enable push.autoSetupRemote globally
+| * 0b7473f fix(sway): pipe flameshot raw png to wl-copy via temp file
+| | * 87e40b6 (origin/feat/niri-parallel, feat/niri-parallel) fix(niri): skip portal restart when running nested inside sway
+| | * e56e4eb feat(git): enable push.autoSetupRemote globally
+| | *   1290505 Merge branch 'refactor' into feat/niri-parallel
+| | |\  
+| | | * d877778 fix(sway): pipe flameshot raw png to wl-copy via temp file
+| | |/  
+| |/|   
+| * | 1506c43 docs(cheats): add git undo, reset, and stash cheatsheet
+| * | 647bb41 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
+|/ /  
 | * d6b045b feat(niri,waybar): adapt niri scrolling workflow and isolated waybar
 | * b464ab8 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
 |/  
-* 9f8081c (HEAD -> refactor) feat(desktop): add polkit-gnome user service for graphical authentication
+* 9f8081c feat(desktop): add polkit-gnome user service for graphical authentication
 * 326aaa4 chore(desktop): disable blueman and remmina xdg autostart applets
 * 0a5b422 feat(sway): bind Mod+Shift+N to toggle swaync do-not-disturb
 * c3d87c2 chore(docs): update runtime snapshot (thin)
@@ -2755,6 +2757,7 @@ in
       safe.directory = "${homeDir}/.dotfiles";
       init.defaultBranch = "main";
       pull.rebase = true;
+      push.autoSetupRemote = true;
     };
   };
 
