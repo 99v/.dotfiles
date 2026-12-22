@@ -30,6 +30,7 @@ in
       safe.directory = "${homeDir}/.dotfiles";
       init.defaultBranch = "main";
       pull.rebase = true;
+      push.autoSetupRemote = true;
     };
   };
 

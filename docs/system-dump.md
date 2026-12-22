@@ -117,11 +117,14 @@ todo.md
 
 ## Commit History (all branches)
 ```text
-* d877778 (origin/refactor, refactor) fix(sway): pipe flameshot raw png to wl-copy via temp file
-* 1506c43 docs(cheats): add git undo, reset, and stash cheatsheet
-* 647bb41 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
-| * d6b045b (HEAD -> feat/niri-parallel) feat(niri,waybar): adapt niri scrolling workflow and isolated waybar
-| * b464ab8 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
+* 03ca23a (HEAD -> feat/niri-parallel) feat(git): enable push.autoSetupRemote globally
+*   1290505 Merge branch 'refactor' into feat/niri-parallel
+|\  
+| * d877778 (origin/refactor, refactor) fix(sway): pipe flameshot raw png to wl-copy via temp file
+| * 1506c43 docs(cheats): add git undo, reset, and stash cheatsheet
+| * 647bb41 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
+* | d6b045b feat(niri,waybar): adapt niri scrolling workflow and isolated waybar
+* | b464ab8 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
 |/  
 * 9f8081c feat(desktop): add polkit-gnome user service for graphical authentication
 * 326aaa4 chore(desktop): disable blueman and remmina xdg autostart applets
@@ -2758,6 +2761,7 @@ in
       safe.directory = "${homeDir}/.dotfiles";
       init.defaultBranch = "main";
       pull.rebase = true;
+      push.autoSetupRemote = true;
     };
   };
 
