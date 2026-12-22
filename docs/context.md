@@ -20,7 +20,7 @@
 - `config/` — Shared user dotfiles symlinked to `~/.config` + per-host overlays in `config/hosts/{thin,fat}/`.
 - `cheats/` — `navi` cheat sheets (`ai`, `files`, `git`, `net`, `nixos`, `ssh-crypto`, `system`, `virt`).
 - `docs/arch/` — Detailed subsystem docs (`shell.md`, `thinkpad.md`, `desktop.md`).
-- `docs/runtime-dump.md` — On-demand live system snapshot (`sys-snap` -> `scripts/build-runtime.sh`).
+- `docs/runtime-thin-dump.md` — On-demand live system snapshot (`sys-snap` -> `scripts/build-runtime.sh`).
 
 ## 3. Custom Aliases & Commands
 <!-- AUTO:ALIASES -->

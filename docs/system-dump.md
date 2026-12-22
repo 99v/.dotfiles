@@ -116,7 +116,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* b398f75 (HEAD -> refactor, origin/refactor) style(niri): set scale 1, inner border, and center-on-overflow
+* 93f39df (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* b398f75 style(niri): set scale 1, inner border, and center-on-overflow
 * 6dbbf2b fix(niri): launch clipse listener directly on startup
 * f0affc8 feat(niri,waybar): import configured niri layout and waybar styling
 * 32380b4 feat(git): enable push.autoSetupRemote globally
@@ -997,7 +998,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - `config/` — Shared user dotfiles symlinked to `~/.config` + per-host overlays in `config/hosts/{thin,fat}/`.
 - `cheats/` — `navi` cheat sheets (`ai`, `files`, `git`, `net`, `nixos`, `ssh-crypto`, `system`, `virt`).
 - `docs/arch/` — Detailed subsystem docs (`shell.md`, `thinkpad.md`, `desktop.md`).
-- `docs/runtime-dump.md` — On-demand live system snapshot (`sys-snap` -> `scripts/build-runtime.sh`).
+- `docs/runtime-thin-dump.md` — On-demand live system snapshot (`sys-snap` -> `scripts/build-runtime.sh`).
 
 ## 3. Custom Aliases & Commands
 <!-- AUTO:ALIASES -->
@@ -1073,7 +1074,7 @@ https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/system-
 https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/config-dump.md
 
 Живой срез состояния железа, сервисов и логов (обновляется по команде `sys-snap`):
-https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/runtime-dump.md
+https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/runtime-thin-dump.md
 
 Прочитай эти файлы перед ответом, учти контекст (`docs/context.md`, `docs/arch/*`, `docs/todo.md`) и придерживайся следующих правил во всех ответах:
 
