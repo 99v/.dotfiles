@@ -116,10 +116,10 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 53fcde9 (HEAD -> refactor) docs(cheats): add git undo, reset, and stash cheatsheet
-* 647bb41 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
-| * e71b8ff (origin/refactor) docs(cheats): add git undo, reset, and stash cheatsheet
-| * b464ab8 (feat/niri-parallel) docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
+* d6b045b (feat/niri-parallel) feat(niri,waybar): adapt niri scrolling workflow and isolated waybar
+* b464ab8 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
+| * 1506c43 (HEAD -> refactor, origin/refactor) docs(cheats): add git undo, reset, and stash cheatsheet
+| * 647bb41 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
 |/  
 * 9f8081c feat(desktop): add polkit-gnome user service for graphical authentication
 * 326aaa4 chore(desktop): disable blueman and remmina xdg autostart applets
