@@ -34,6 +34,12 @@ window#waybar {
     border-bottom: 2px solid #7aa2f7;
 }
 
+#workspaces button.urgent {
+    color: #1a1b26;
+    font-weight: bold;
+    background-color: #f7768e;
+}
+
 #mode {
     background-color: rgba(224, 175, 104, 0.16);
     color: #e0af68;
