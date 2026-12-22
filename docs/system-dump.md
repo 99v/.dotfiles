@@ -116,7 +116,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 6dbbf2b (HEAD -> refactor, origin/refactor) fix(niri): launch clipse listener directly on startup
+* b398f75 (HEAD -> refactor, origin/refactor) style(niri): set scale 1, inner border, and center-on-overflow
+* 6dbbf2b fix(niri): launch clipse listener directly on startup
 * f0affc8 feat(niri,waybar): import configured niri layout and waybar styling
 * 32380b4 feat(git): enable push.autoSetupRemote globally
 * 350675e docs(cheats): add git undo, reset, and stash cheatsheet
@@ -1156,26 +1157,26 @@ Summarize the provided text, logs, or command output using clear technical bulle
 ## 1. Host, Kernel & NixOS Generation
 ```text
 Host:       thin
-Timestamp:  2026-12-21T22:37:57+03:00
+Timestamp:  2026-12-23T01:26:53+03:00
 Kernel:     7.3.8
-Uptime:     21:15
-Cmdline:    initrd=\EFI\nixos\w28jfbgs1s2gy2glmrkd1zbansihw087-initrd-linux-7.3.8-initrd.efi init=/nix/store/dfb16xbgnwai728fl1xq4v8p9fn129wq-nixos-system-thin-27.05.20261206.f13cc22/init i915.enable_fbc=1 i915.enable_psr=1 thinkpad_acpi.fan_control=1 transparent_hugepage=madvise root=fstab loglevel=4 lsm=landlock,yama,bpf
-Current:    /nix/store/m73n5z7kx5p77n8v0fpkvvwxgpc8hams-nixos-system-thin-27.05.20261206.f13cc22
-Repo HEAD:  cdaa699 (refactor)
-Repo dirty: 1 uncommitted file(s)
+Uptime:     6:01
+Cmdline:    initrd=\EFI\nixos\w28jfbgs1s2gy2glmrkd1zbansihw087-initrd-linux-7.3.8-initrd.efi init=/nix/store/jcri9y0pf2lpf0yf82bwm0q9d7w21343-nixos-system-thin-27.05.20261206.f13cc22/init i915.enable_fbc=1 i915.enable_psr=1 thinkpad_acpi.fan_control=1 transparent_hugepage=madvise root=fstab loglevel=4 lsm=landlock,yama,bpf
+Current:    /nix/store/7kard2z5wnk2z0dc8qrgx8j35niwb58j-nixos-system-thin-27.05.20261206.f13cc22
+Repo HEAD:  b398f75 (refactor)
+Repo dirty: 2 uncommitted file(s)
 --- Recent Generations ---
-2026-12-21 22:10 /nix/var/nix/profiles/system-1167-link -> /nix/store/k3yfis1wzfbb3gb2yjy62075aj90y1ds-nixos-system-thin-27.05.20261206.f13cc22
-2026-12-21 22:22 /nix/var/nix/profiles/system-1168-link -> /nix/store/kkn7jwr4x5w79h16h2mkqgwj8lwrgm2x-nixos-system-thin-27.05.20261206.f13cc22
-2026-12-21 22:36 /nix/var/nix/profiles/system-1169-link -> /nix/store/m73n5z7kx5p77n8v0fpkvvwxgpc8hams-nixos-system-thin-27.05.20261206.f13cc22
+2026-12-23 00:32 /nix/var/nix/profiles/system-1183-link -> /nix/store/hwy1ik29x423j2i6rqrilqpbmzlhq16w-nixos-system-thin-27.05.20261206.f13cc22
+2026-12-23 00:45 /nix/var/nix/profiles/system-1184-link -> /nix/store/kycp4jzb0incm91lxz710vh45cprjv49-nixos-system-thin-27.05.20261206.f13cc22
+2026-12-23 00:49 /nix/var/nix/profiles/system-1185-link -> /nix/store/7kard2z5wnk2z0dc8qrgx8j35niwb58j-nixos-system-thin-27.05.20261206.f13cc22
 ```
 
 ## 2. Power, Thermals, CPU & Fan
 ```text
 ACPI Profile: balanced
 TLP Last Pwr: 0 0 (0=AC, 1=BAT)
-BAT0: Not charging | 81% | 0.00 W | cycles: 246 | thresholds: 72-82%
+BAT0: Not charging | 82% | 0.00 W | cycles: 247 | thresholds: 72-82%
 --- ThinkPad Thermal & Fan ---
-temperatures:	53 -128 0 0 43 0 0 0
+temperatures:	56 -128 0 0 42 0 0 -128
 status:		disabled
 speed:		0
 level:		0
@@ -1189,35 +1190,35 @@ Governor: powersave | EPP: balance_power | Freq: min=0.80G avg=0.80G max=0.80G (
 ## 3. Memory, ZRAM, Disk & Top Processes
 ```text
                total        used        free      shared  buff/cache   available
-Mem:            15Gi       6,4Gi       2,8Gi       1,1Gi       7,0Gi       9,0Gi
-Swap:           23Gi       1,1Gi        22Gi
+Mem:            15Gi       4,6Gi       5,9Gi       909Mi       4,9Gi        10Gi
+Swap:           23Gi          0B        23Gi
 --- ZRAM ---
-NAME       ALGORITHM DISKSIZE DATA COMPR  TOTAL STREAMS MOUNTPOINT
-/dev/zram0 zstd          7,7G 1,1G  245M 267,5M         [SWAP]
+NAME       ALGORITHM DISKSIZE DATA COMPR TOTAL STREAMS MOUNTPOINT
+/dev/zram0 zstd          7,7G   4K   64B   20K         [SWAP]
 --- Disk ---
 Filesystem      Size  Used Avail Use% Mounted on
-/dev/sda2       233G  200G   22G  91% /
-/dev/sda1      1022M   58M  965M   6% /boot
+/dev/sda2       233G  189G   33G  86% /
+/dev/sda1      1022M   59M  964M   6% /boot
 --- Top 8 RSS ---
 PID       %CPU        RSS  COMMAND
-96090    30.7%  1300.7 MiB  chrome
-37041     2.2%   834.5 MiB  firefox
-95081     4.7%   505.5 MiB  chrome
-794025    3.3%   461.4 MiB  Isolated Web Co
-764076    9.9%   448.3 MiB  chrome
-745717    1.4%   404.0 MiB  chrome
-922463   63.3%   383.8 MiB  mpv
-422501    1.0%   379.5 MiB  Isolated Web Co
+3502     10.3%   899.9 MiB  Isolated Web Co
+3084      5.1%   888.9 MiB  Isolated Web Co
+2644     17.3%   829.9 MiB  firefox
+176318   13.2%   751.5 MiB  Isolated Web Co
+540749   10.5%   557.3 MiB  Isolated Web Co
+3901      0.0%   330.4 MiB  Isolated Web Co
+556423   10.4%   295.6 MiB  Isolated Web Co
+2986      0.2%   237.8 MiB  Privileged Cont
 --- Top 8 CPU ---
 PID       %CPU        RSS  COMMAND
-922463   63.3%   383.8 MiB  mpv
-96090    30.7%  1300.7 MiB  chrome
-1005084  10.8%     4.3 MiB  bash
-764076    9.9%   448.3 MiB  chrome
-95131     7.6%   212.0 MiB  chrome
-760788    6.0%   131.9 MiB  .qbittorrent-wr
-1934      4.9%    27.6 MiB  wireplumber
-95081     4.7%   505.5 MiB  chrome
+567898  200.0%     3.9 MiB  ps
+2644     17.3%   829.9 MiB  firefox
+176318   13.2%   751.5 MiB  Isolated Web Co
+2950     12.7%   176.8 MiB  RDD Process
+567828   11.1%     4.2 MiB  bash
+540749   10.5%   557.3 MiB  Isolated Web Co
+556423   10.4%   295.6 MiB  Isolated Web Co
+3502     10.3%   899.9 MiB  Isolated Web Co
 ```
 
 ## 4. Wayland, Outputs, Input Devices & GPU
@@ -1227,7 +1228,6 @@ Desktop: sway | Wayland: wayland-1
 eDP-1: active=true 1920x1080@60.033Hz scale=1.0
 --- Keyboards & Input Paths ---
 0:0:Soundcore_Space_Q45_(AVRCP) | layout=English (US)
-0:0:thin_(MCS) | layout=English (US)
 1:1:kanata | layout=English (US)
 6058:20564:ThinkPad_Extra_Buttons | layout=English (US)
 1:1:AT_Translated_Set_2_keyboard | layout=English (US)
@@ -1235,9 +1235,9 @@ eDP-1: active=true 1920x1080@60.033Hz scale=1.0
 0:1:Power_Button | layout=English (US)
 0:6:Video_Bus | layout=English (US)
 0:0:HDA_Intel_PCH_Headphone | layout=English (US)
-lrwxrwxrwx 1 root root 9 дек 21 01:22 /dev/input/by-path/platform-i8042-serio-0-event-kbd -> ../event0
+lrwxrwxrwx 1 root root 9 дек 22 19:25 /dev/input/by-path/platform-i8042-serio-0-event-kbd -> ../event0
 --- Loaded Key Modules ---
-i915                 5177344  73
+i915                 5177344  44
 kvm_intel             450560  0
 thinkpad_acpi         204800  0
 zram                   81920  1
@@ -1245,7 +1245,7 @@ zram                   81920  1
 
 ## 5. Audio (PipeWire & LEDs)
 ```text
-Sink:   Volume: 1.05
+Sink:   Volume: 1.20
 Source: Volume: 1.00
 LEDs: mute=0 micmute=0 power=supported
 MPD socket: inactive | service: inactive
@@ -1261,43 +1261,32 @@ default via 192.168.1.1 dev wlan0 proto dhcp src 192.168.1.176 metric 300
 --- Resolved DNS ---
 Global
            Protocols: +LLMNR +mDNS -DNSOverTLS DNSSEC=allow-downgrade/supported
-  Current DNS Server: 1.1.1.1
+  Current DNS Server: 9.9.9.9
          DNS Servers: 1.1.1.1 9.9.9.9
 Fallback DNS Servers: 1.1.1.1 9.9.9.9
-Link 4 (wlan0)
-    Current Scopes: LLMNR/IPv4 LLMNR/IPv6
-         Protocols: -DefaultRoute +LLMNR -mDNS -DNSOverTLS
-                    DNSSEC=allow-downgrade/supported
 Link 2 (enp0s31f6)
     Current Scopes: none
          Protocols: -DefaultRoute +LLMNR -mDNS -DNSOverTLS
                     DNSSEC=allow-downgrade/supported
+Link 4 (wlan0)
+    Current Scopes: LLMNR/IPv4 LLMNR/IPv6
+         Protocols: -DefaultRoute +LLMNR -mDNS -DNSOverTLS
+                    DNSSEC=allow-downgrade/supported
 --- Listening Sockets ---
-Netid State  Recv-Q Send-Q                     Local Address:Port  Peer Address:PortProcess
-udp   UNCONN 0      0                                0.0.0.0:6771       0.0.0.0:*    users:((".qbittorrent-wr",pid=760788,fd=36))
-udp   UNCONN 0      0                                0.0.0.0:6771       0.0.0.0:*    users:((".qbittorrent-wr",pid=760788,fd=35))
-udp   UNCONN 0      0                             127.0.0.54:53         0.0.0.0:*   
-udp   UNCONN 0      0                          127.0.0.53%lo:53         0.0.0.0:*   
-udp   UNCONN 0      0                    192.168.1.176%wlan0:17776      0.0.0.0:*    users:((".qbittorrent-wr",pid=760788,fd=28))
-udp   UNCONN 0      0                           127.0.0.1%lo:17776      0.0.0.0:*    users:((".qbittorrent-wr",pid=760788,fd=27))
-udp   UNCONN 0      0                                0.0.0.0:5353       0.0.0.0:*   
-udp   UNCONN 0      0                            224.0.0.251:5353       0.0.0.0:*    users:(("chrome",pid=95081,fd=86))
-udp   UNCONN 0      0                            224.0.0.251:5353       0.0.0.0:*    users:(("chrome",pid=95132,fd=66))
-udp   UNCONN 0      0                            224.0.0.251:5353       0.0.0.0:*    users:(("chrome",pid=95132,fd=50))
-udp   UNCONN 0      0                                0.0.0.0:5355       0.0.0.0:*   
-udp   UNCONN 0      0                                      *:6771             *:*    users:((".qbittorrent-wr",pid=760788,fd=38))
-udp   UNCONN 0      0                                      *:6771             *:*    users:((".qbittorrent-wr",pid=760788,fd=37))
-udp   UNCONN 0      0      [fe80::da3b:bfff:fe84:caba]%wlan0:17776         [::]:*    users:((".qbittorrent-wr",pid=760788,fd=32))
-udp   UNCONN 0      0                               [::1]%lo:17776         [::]:*    users:((".qbittorrent-wr",pid=760788,fd=30))
-udp   UNCONN 0      0                                   [::]:5353          [::]:*   
-udp   UNCONN 0      0                                   [::]:5355          [::]:*   
-tcp   LISTEN 0      30                          127.0.0.1%lo:17776      0.0.0.0:*    users:((".qbittorrent-wr",pid=760788,fd=25))
-tcp   LISTEN 0      4096                             0.0.0.0:5355       0.0.0.0:*   
-tcp   LISTEN 0      4096                          127.0.0.54:53         0.0.0.0:*   
-tcp   LISTEN 0      30                   192.168.1.176%wlan0:17776      0.0.0.0:*    users:((".qbittorrent-wr",pid=760788,fd=13))
-tcp   LISTEN 0      4096                       127.0.0.53%lo:53         0.0.0.0:*   
-tcp   LISTEN 0      128                              0.0.0.0:22         0.0.0.0:*   
-tcp   LISTEN 0      30     [fe80::da3b:bfff:fe84:caba]%wlan0:17776         [::]:*    users:((".qbittorrent-wr",pid=760788,fd=31))
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+udp   UNCONN 0      0            0.0.0.0:5353      0.0.0.0:*   
+udp   UNCONN 0      0            0.0.0.0:5355      0.0.0.0:*   
+udp   UNCONN 0      0         127.0.0.54:53        0.0.0.0:*   
+udp   UNCONN 0      0      127.0.0.53%lo:53        0.0.0.0:*   
+udp   UNCONN 0      0               [::]:5353         [::]:*   
+udp   UNCONN 0      0               [::]:5355         [::]:*   
+tcp   LISTEN 0      4096         0.0.0.0:5355      0.0.0.0:*   
+tcp   LISTEN 0      4096   127.0.0.53%lo:53        0.0.0.0:*   
+tcp   LISTEN 0      4096      127.0.0.54:53        0.0.0.0:*   
+tcp   LISTEN 0      128          0.0.0.0:22        0.0.0.0:*   
+tcp   LISTEN 0      5                  *:6600            *:*   
+tcp   LISTEN 0      4096            [::]:5355         [::]:*   
+tcp   LISTEN 0      128             [::]:22           [::]:*   
 ```
 
 ## 7. Systemd Units & Recent Errors
@@ -1315,42 +1304,98 @@ user llama-server         inactive
 user swaync               active
 user udiskie              active
 --- Kernel Errors (last 37) ---
-2026-12-21T01:22:49+03:00 thin kernel: x86/cpu: SGX disabled or unsupported by BIOS.
-2026-12-21T01:22:49+03:00 thin kernel: ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.RP07.BRST], AE_ALREADY_EXISTS (20260408/dswload2-326)
-2026-12-21T01:22:49+03:00 thin kernel: ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)
-2026-12-21T01:22:49+03:00 thin kernel: ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.RP07.RSTX], AE_ALREADY_EXISTS (20260408/dswload2-326)
-2026-12-21T01:22:49+03:00 thin kernel: ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)
-2026-12-21T01:22:49+03:00 thin kernel: ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.RP07.RSTG], AE_ALREADY_EXISTS (20260408/dswload2-326)
-2026-12-21T01:22:49+03:00 thin kernel: ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)
-2026-12-21T01:22:49+03:00 thin kernel: ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.RP07.PXSX.L850], AE_ALREADY_EXISTS (20260408/dswload2-326)
-2026-12-21T01:22:49+03:00 thin kernel: ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)
-2026-12-21T01:22:49+03:00 thin kernel: ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.RP07.PXSX._RST], AE_ALREADY_EXISTS (20260408/dswload2-326)
-2026-12-21T01:22:49+03:00 thin kernel: ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)
-2026-12-21T01:22:56+03:00 thin kernel: iwlwifi 0000:00:14.3: BIOS contains WGDS but no WRDS
-2026-12-21T01:26:54+03:00 thin kernel: Bluetooth: hci0: SCO packet for unknown connection handle 257
-2026-12-21T07:55:43+03:00 thin kernel: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe A (start=76 end=77) time 3523 us, min 1073, max 1079, scanline start 915, end 15
+2026-12-22T19:25:06+03:00 thin kernel: x86/cpu: SGX disabled or unsupported by BIOS.
+2026-12-22T19:25:06+03:00 thin kernel: ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.RP07.BRST], AE_ALREADY_EXISTS (20260408/dswload2-326)
+2026-12-22T19:25:06+03:00 thin kernel: ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)
+2026-12-22T19:25:06+03:00 thin kernel: ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.RP07.RSTX], AE_ALREADY_EXISTS (20260408/dswload2-326)
+2026-12-22T19:25:06+03:00 thin kernel: ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)
+2026-12-22T19:25:06+03:00 thin kernel: ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.RP07.RSTG], AE_ALREADY_EXISTS (20260408/dswload2-326)
+2026-12-22T19:25:06+03:00 thin kernel: ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)
+2026-12-22T19:25:06+03:00 thin kernel: ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.RP07.PXSX.L850], AE_ALREADY_EXISTS (20260408/dswload2-326)
+2026-12-22T19:25:06+03:00 thin kernel: ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)
+2026-12-22T19:25:06+03:00 thin kernel: ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.RP07.PXSX._RST], AE_ALREADY_EXISTS (20260408/dswload2-326)
+2026-12-22T19:25:06+03:00 thin kernel: ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)
+2026-12-22T19:25:12+03:00 thin kernel: iwlwifi 0000:00:14.3: BIOS contains WGDS but no WRDS
+2026-12-22T19:35:03+03:00 thin kernel: Bluetooth: hci0: SCO packet for unknown connection handle 257
+2026-12-22T19:53:28+03:00 thin kernel: Bluetooth: hci0: SCO packet for unknown connection handle 257
+2026-12-22T20:56:01+03:00 thin kernel: Bluetooth: hci0: SCO packet for unknown connection handle 257
+2026-12-23T00:53:47+03:00 thin kernel: Bluetooth: hci0: corrupted SCO packet
 --- System Errors (last 37) ---
-2026-12-21T01:22:57+03:00 thin bluetoothd[1333]: profiles/audio/bap.c:bap_adapter_probe() BAP requires ISO Socket which is not enabled
-2026-12-21T01:22:57+03:00 thin bluetoothd[1333]: bap: Operation not supported (95)
-2026-12-21T01:23:11+03:00 thin login[2295]: gkr-pam: couldn't unlock the login keyring.
-2026-12-21T01:26:54+03:00 thin kernel: Bluetooth: hci0: SCO packet for unknown connection handle 257
-2026-12-21T02:21:16+03:00 thin bluetoothd[1333]: src/profile.c:ext_io_disconnected() Unable to get io data for Hands-Free Voice gateway: getpeername: Transport endpoint is not connected (107)
-2026-12-21T07:54:59+03:00 thin bluetoothd[1333]: profiles/audio/bap.c:bap_adapter_probe() BAP requires ISO Socket which is not enabled
-2026-12-21T07:54:59+03:00 thin bluetoothd[1333]: bap: Operation not supported (95)
-2026-12-21T07:55:43+03:00 thin kernel: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe A (start=76 end=77) time 3523 us, min 1073, max 1079, scanline start 915, end 15
-2026-12-21T07:55:44+03:00 thin bluetoothd[1333]: profiles/audio/bap.c:bap_adapter_probe() BAP requires ISO Socket which is not enabled
-2026-12-21T07:55:44+03:00 thin bluetoothd[1333]: bap: Operation not supported (95)
-2026-12-21T08:55:52+03:00 thin bluetoothd[1333]: profiles/audio/bap.c:bap_adapter_probe() BAP requires ISO Socket which is not enabled
-2026-12-21T08:55:52+03:00 thin bluetoothd[1333]: bap: Operation not supported (95)
-2026-12-21T14:20:52+03:00 thin bluetoothd[1333]: src/profile.c:ext_io_disconnected() Unable to get io data for Hands-Free Voice gateway: getpeername: Transport endpoint is not connected (107)
-2026-12-21T18:28:59+03:00 thin bluetoothd[1333]: src/profile.c:ext_io_disconnected() Unable to get io data for Hands-Free Voice gateway: getpeername: Transport endpoint is not connected (107)
-2026-12-21T19:16:44+03:00 thin bluetoothd[1333]: profiles/audio/bap.c:bap_adapter_probe() BAP requires ISO Socket which is not enabled
-2026-12-21T19:16:44+03:00 thin bluetoothd[1333]: bap: Operation not supported (95)
-2026-12-21T22:31:37+03:00 thin sudo[991121]: pam_unix(sudo:auth): conversation failed
-2026-12-21T22:31:37+03:00 thin sudo[991121]: pam_unix(sudo:auth): auth could not identify password for [user]
+                                                         Module libkdsingleapplication-qt6.so.1.2 without build-id.
+                                                         Module .flameshot-wrapped without build-id.
+                                                         Stack trace of thread 384731:
+                                                         #0  0x00007d4a7aca18ac __pthread_kill_implementation (libc.so.6 + 0xa18ac)
+                                                         #1  0x00007d4a7ac428be raise (libc.so.6 + 0x428be)
+                                                         #2  0x00007d4a7ac2943f abort (libc.so.6 + 0x2943f)
+                                                         #3  0x00007d4a7b4d34e0 _Z6qAbortv (libQt6Core.so.6 + 0xd34e0)
+                                                         #4  0x00007d4a7b5354b9 _ZL10qt_message9QtMsgTypeRK18QMessageLogContextPKcP13__va_list_tag (libQt6Core.so.6 + 0x1354b9)
+                                                         #5  0x00007d4a7b4d5331 _ZNK14QMessageLogger5fatalEPKcz (libQt6Core.so.6 + 0xd5331)
+                                                         #6  0x00007d4a7be1483c _ZL13init_platformRK7QStringS1_S1_RiPPc (libQt6Gui.so.6 + 0x21483c)
+                                                         #7  0x00007d4a7be177cc _ZN22QGuiApplicationPrivate25createPlatformIntegrationEv (libQt6Gui.so.6 + 0x2177cc)
+                                                         #8  0x00007d4a7be18430 _ZN22QGuiApplicationPrivate21createEventDispatcherEv (libQt6Gui.so.6 + 0x218430)
+                                                         #9  0x00007d4a7b5d83cd _ZN23QCoreApplicationPrivate4initEv (libQt6Core.so.6 + 0x1d83cd)
+                                                         #10 0x00007d4a7be1c706 _ZN22QGuiApplicationPrivate4initEv (libQt6Gui.so.6 + 0x21c706)
+                                                         #11 0x00007d4a7cdb3f95 _ZN19QApplicationPrivate4initEv (libQt6Widgets.so.6 + 0x1b3f95)
+                                                         #12 0x00005631c5ff73c6 main (.flameshot-wrapped + 0x7f3c6)
+                                                         #13 0x00007d4a7ac2b391 __libc_start_call_main (libc.so.6 + 0x2b391)
+                                                         #14 0x00007d4a7ac2b4a8 __libc_start_main@@GLIBC_2.34 (libc.so.6 + 0x2b4a8)
+                                                         #15 0x00005631c5ff9d75 _start (.flameshot-wrapped + 0x81d75)
+                                                         
+                                                         Stack trace of thread 384736:
+                                                         #0  0x00007d4a7aca8472 __syscall_cancel_arch (libc.so.6 + 0xa8472)
+                                                         #1  0x00007d4a7ad1c067 ppoll (libc.so.6 + 0x11c067)
+                                                         #2  0x00007d4a7a8cc156 g_main_context_iterate_unlocked.isra.0 (libglib-2.0.so.0 + 0x6a156)
+                                                         #3  0x00007d4a7a8cc99f g_main_context_iteration (libglib-2.0.so.0 + 0x6a99f)
+                                                         #4  0x00007d4a7b96375d _ZN20QEventDispatcherGlib13processEventsE6QFlagsIN10QEventLoop17ProcessEventsFlagEE (libQt6Core.so.6 + 0x56375d)
+                                                         #5  0x00007d4a7b5ded6b _ZN10QEventLoop4execE6QFlagsINS_17ProcessEventsFlagEE (libQt6Core.so.6 + 0x1ded6b)
+                                                         #6  0x00007d4a7b71cce3 _ZN7QThread4execEv (libQt6Core.so.6 + 0x31cce3)
+                                                         #7  0x00007d4a7cb57fd4 _ZN22QDBusConnectionManager3runEv (libQt6DBus.so.6 + 0x47fd4)
+                                                         #8  0x00007d4a7b7ddd40 _ZN14QThreadPrivate5startEPv (libQt6Core.so.6 + 0x3ddd40)
+                                                         #9  0x00007d4a7ac9f751 start_thread (libc.so.6 + 0x9f751)
+                                                         #10 0x00007d4a7ad2ba4c __clone3 (libc.so.6 + 0x12ba4c)
+                                                         ELF object binary architecture: AMD x86-64
+2026-12-23T00:01:31+03:00 thin bluetoothd[1190]: src/profile.c:ext_io_disconnected() Unable to get io data for Hands-Free Voice gateway: getpeername: Transport endpoint is not connected (107)
+2026-12-23T00:53:17+03:00 thin login[524238]: gkr-pam: couldn't unlock the login keyring.
+2026-12-23T00:53:47+03:00 thin kernel: Bluetooth: hci0: corrupted SCO packet
+2026-12-23T00:53:48+03:00 thin login[525184]: gkr-pam: couldn't unlock the login keyring.
 --- User Session Errors (last 37) ---
-2026-12-21T22:31:37+03:00 thin sudo[991121]: pam_unix(sudo:auth): conversation failed
-2026-12-21T22:31:37+03:00 thin sudo[991121]: pam_unix(sudo:auth): auth could not identify password for [user]
+                                                         Module libgcc_s.so.1 without build-id.
+                                                         Module libstdc++.so.6 without build-id.
+                                                         Module libOpenGL.so.0 without build-id.
+                                                         Module libGLX.so.0 without build-id.
+                                                         Module libkdsingleapplication-qt6.so.1.2 without build-id.
+                                                         Module .flameshot-wrapped without build-id.
+                                                         Stack trace of thread 384731:
+                                                         #0  0x00007d4a7aca18ac __pthread_kill_implementation (libc.so.6 + 0xa18ac)
+                                                         #1  0x00007d4a7ac428be raise (libc.so.6 + 0x428be)
+                                                         #2  0x00007d4a7ac2943f abort (libc.so.6 + 0x2943f)
+                                                         #3  0x00007d4a7b4d34e0 _Z6qAbortv (libQt6Core.so.6 + 0xd34e0)
+                                                         #4  0x00007d4a7b5354b9 _ZL10qt_message9QtMsgTypeRK18QMessageLogContextPKcP13__va_list_tag (libQt6Core.so.6 + 0x1354b9)
+                                                         #5  0x00007d4a7b4d5331 _ZNK14QMessageLogger5fatalEPKcz (libQt6Core.so.6 + 0xd5331)
+                                                         #6  0x00007d4a7be1483c _ZL13init_platformRK7QStringS1_S1_RiPPc (libQt6Gui.so.6 + 0x21483c)
+                                                         #7  0x00007d4a7be177cc _ZN22QGuiApplicationPrivate25createPlatformIntegrationEv (libQt6Gui.so.6 + 0x2177cc)
+                                                         #8  0x00007d4a7be18430 _ZN22QGuiApplicationPrivate21createEventDispatcherEv (libQt6Gui.so.6 + 0x218430)
+                                                         #9  0x00007d4a7b5d83cd _ZN23QCoreApplicationPrivate4initEv (libQt6Core.so.6 + 0x1d83cd)
+                                                         #10 0x00007d4a7be1c706 _ZN22QGuiApplicationPrivate4initEv (libQt6Gui.so.6 + 0x21c706)
+                                                         #11 0x00007d4a7cdb3f95 _ZN19QApplicationPrivate4initEv (libQt6Widgets.so.6 + 0x1b3f95)
+                                                         #12 0x00005631c5ff73c6 main (.flameshot-wrapped + 0x7f3c6)
+                                                         #13 0x00007d4a7ac2b391 __libc_start_call_main (libc.so.6 + 0x2b391)
+                                                         #14 0x00007d4a7ac2b4a8 __libc_start_main@@GLIBC_2.34 (libc.so.6 + 0x2b4a8)
+                                                         #15 0x00005631c5ff9d75 _start (.flameshot-wrapped + 0x81d75)
+                                                         
+                                                         Stack trace of thread 384736:
+                                                         #0  0x00007d4a7aca8472 __syscall_cancel_arch (libc.so.6 + 0xa8472)
+                                                         #1  0x00007d4a7ad1c067 ppoll (libc.so.6 + 0x11c067)
+                                                         #2  0x00007d4a7a8cc156 g_main_context_iterate_unlocked.isra.0 (libglib-2.0.so.0 + 0x6a156)
+                                                         #3  0x00007d4a7a8cc99f g_main_context_iteration (libglib-2.0.so.0 + 0x6a99f)
+                                                         #4  0x00007d4a7b96375d _ZN20QEventDispatcherGlib13processEventsE6QFlagsIN10QEventLoop17ProcessEventsFlagEE (libQt6Core.so.6 + 0x56375d)
+                                                         #5  0x00007d4a7b5ded6b _ZN10QEventLoop4execE6QFlagsINS_17ProcessEventsFlagEE (libQt6Core.so.6 + 0x1ded6b)
+                                                         #6  0x00007d4a7b71cce3 _ZN7QThread4execEv (libQt6Core.so.6 + 0x31cce3)
+                                                         #7  0x00007d4a7cb57fd4 _ZN22QDBusConnectionManager3runEv (libQt6DBus.so.6 + 0x47fd4)
+                                                         #8  0x00007d4a7b7ddd40 _ZN14QThreadPrivate5startEPv (libQt6Core.so.6 + 0x3ddd40)
+                                                         #9  0x00007d4a7ac9f751 start_thread (libc.so.6 + 0x9f751)
+                                                         #10 0x00007d4a7ad2ba4c __clone3 (libc.so.6 + 0x12ba4c)
+                                                         ELF object binary architecture: AMD x86-64
 ```
 
 ## 8. Local AI Stack & Tool Versions
