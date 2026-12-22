@@ -116,7 +116,23 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 326aaa4 (HEAD -> refactor, origin/refactor) chore(desktop): disable blueman and remmina xdg autostart applets
+* 99a31ce (origin/refactor) chore(docs): update runtime snapshot (thin)
+* f061529 feat(git): enable push.autoSetupRemote globally
+* 0b7473f fix(sway): pipe flameshot raw png to wl-copy via temp file
+| * 87e40b6 (origin/feat/niri-parallel, feat/niri-parallel) fix(niri): skip portal restart when running nested inside sway
+| * e56e4eb feat(git): enable push.autoSetupRemote globally
+| *   1290505 Merge branch 'refactor' into feat/niri-parallel
+| |\  
+| | * d877778 fix(sway): pipe flameshot raw png to wl-copy via temp file
+| |/  
+|/|   
+* | 1506c43 docs(cheats): add git undo, reset, and stash cheatsheet
+* | 647bb41 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
+| * d6b045b feat(niri,waybar): adapt niri scrolling workflow and isolated waybar
+| * b464ab8 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
+|/  
+* 9f8081c (HEAD -> refactor) feat(desktop): add polkit-gnome user service for graphical authentication
+* 326aaa4 chore(desktop): disable blueman and remmina xdg autostart applets
 * 0a5b422 feat(sway): bind Mod+Shift+N to toggle swaync do-not-disturb
 * c3d87c2 chore(docs): update runtime snapshot (thin)
 * cdaa699 feat(scripts): split runtime snapshots per host (runtime-<host>-dump.md)
@@ -641,6 +657,31 @@ git status -s | awk '{print $2}' | fzf -m --preview 'git diff --color=always {} 
 git commit -m "<cc_type>(<scope>): <description>"
 
 $ cc_type: printf "feat\tNew feature, module, package, or keybind\nfix\tBug fix, typo, or broken behavior\nrefactor\tCode restructuring without changing behavior\nstyle\tFormatting, colors, prompt layout, or theme tweaks\nchore\tMaintenance: dead code cleanup, flake.lock updates\ndocs\tDocumentation only (README.md, AI.md, cheats/)\nperf\tPerformance, RAM usage, or thermal optimization\n" | awk -F'\t' '{printf "%-10s | %s\n", $1, $2}' --- --column 1 --delimiter '\s*\|'
+
+% git, undo, stash
+
+# Отменить несохранённые правки в одном файле
+git restore <modified_file>
+
+# Отменить все несохранённые правки в рабочей папке (оставить последний коммит)
+git reset --hard HEAD
+
+# Удалить все новые неотслеживаемые файлы (??) в рабочей папке
+git clean -fd
+
+# Отменить последний коммит, но сохранить все изменения в индексе (Stage)
+git reset --soft HEAD~1
+
+# Отменить последний коммит и полностью удалить его изменения (на 1 шаг назад)
+git reset --hard HEAD~1
+
+# Спрятать все текущие правки (включая новые файлы) в карман (stash)
+git stash push -u -m "<stash_msg>"
+
+# Достать последние спрятанные правки из кармана и удалить запись из stash
+git stash pop
+
+$ modified_file: git status -s | awk '{print $2}'
 
 ```
 
