@@ -100,7 +100,7 @@ bindsym --to-code $mod+Shift+n exec swaync-client -d -sw
 bindsym --to-code $mod+Shift+d exec kitty --app-id="floating_clip" -e clipse
 bindsym --to-code $mod+y exec kitty -e yazi
 bindsym --to-code $mod+t exec kitty --app-id="btop_full" -e sudo -E btop
-bindsym Print exec XDG_CURRENT_DESKTOP=sway flameshot gui
+bindsym Print exec sh -c 'tmp=$(mktemp --suffix=.png); XDG_CURRENT_DESKTOP=sway flameshot gui --raw > "$tmp"; [ -s "$tmp" ] && wl-copy --type image/png < "$tmp"; rm -f "$tmp"'
 bindsym --to-code $mod+c exec sh -c 'if wl-paste --list-types | grep -q "image/"; then wl-paste | feh -. -; else kitty --app-id="floating_clip" -e sh -c "wl-paste | bat --paging=always --style=plain"; fi'
 
 # Window & Bar Management
