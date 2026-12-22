@@ -116,7 +116,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 0a5b422 (HEAD -> refactor, origin/refactor) feat(sway): bind Mod+Shift+N to toggle swaync do-not-disturb
+* 326aaa4 (HEAD -> refactor, origin/refactor) chore(desktop): disable blueman and remmina xdg autostart applets
+* 0a5b422 feat(sway): bind Mod+Shift+N to toggle swaync do-not-disturb
 * c3d87c2 chore(docs): update runtime snapshot (thin)
 * cdaa699 feat(scripts): split runtime snapshots per host (runtime-<host>-dump.md)
 * 93d131e chore(docs): update runtime snapshot (thin)
@@ -4300,6 +4301,20 @@ func main() {
     description = "udiskie automounter";
     wantedBy = [ "graphical-session.target" "default.target" ];
     serviceConfig.ExecStart = "${pkgs.udiskie}/bin/udiskie";
+  };
+
+  systemd.user.services.polkit-gnome-authentication-agent-1 = {
+    description = "polkit-gnome-authentication-agent-1";
+    wantedBy = [ "graphical-session.target" "default.target" ];
+    wants = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
+    serviceConfig = {
+      Type = "simple";
+      ExecStart = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1";
+      Restart = "on-failure";
+      RestartSec = 1;
+      TimeoutStopSec = 10;
+    };
   };
   security.pam.services.login.enableGnomeKeyring = true;
 }
