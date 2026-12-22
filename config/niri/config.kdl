@@ -16,9 +16,13 @@ input {
     trackpoint { accel-speed 0.22; accel-profile "flat"; scroll-method "on-button-down"; }
 }
 
+output "eDP-1" {
+    scale 1
+}
+
 layout {
     gaps 0
-    center-focused-column "never"
+    center-focused-column "on-overflow"
 
     preset-column-widths {
         proportion 0.33333
@@ -29,17 +33,19 @@ layout {
     default-column-width { proportion 0.5; }
 
     focus-ring {
+        off
+    }
+
+    border {
         width 2
         active-color "#7aa2f7"
         inactive-color "#414868"
     }
-
-    border { off; }
     shadow { off; }
 }
 
 spawn-at-startup "sh" "-c" "if [ \"$WAYLAND_DISPLAY\" = \"wayland-1\" ] || [ -z \"$DISPLAY\" ]; then dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=niri QT_QPA_PLATFORM=wayland && systemctl --user restart polkit-gnome-authentication-agent-1 xdg-desktop-portal-wlr xdg-desktop-portal; fi"
-spawn-at-startup "sh" "-c" "python3 -c 'import json,os; d=json.load(open(os.path.expanduser(\"~/.config/waybar/config\"))); d[\"modules-left\"]=[m for m in d[\"modules-left\"] if not m.startswith(\"sway/\")]+[\"niri/workspaces\"]; d[\"modules-center\"]=[\"niri/window\"]; json.dump(d,open(\"/tmp/waybar-niri.json\",\"w\"))' && [ -f /tmp/waybar-niri.pid ] && kill $(cat /tmp/waybar-niri.pid) 2>/dev/null || true; waybar -c /tmp/waybar-niri.json & echo $! > /tmp/waybar-niri.pid"
+spawn-at-startup "sh" "-c" "python3 -c 'import json,os; raw=open(os.path.expanduser(\"~/.config/waybar/config\")).read().replace(\"pkill -RTMIN+10 -x .waybar-wrapped\",\"kill -RTMIN+10 $(cat /tmp/waybar-niri.pid 2>/dev/null)\"); d=json.loads(raw); d[\"modules-left\"]=[m for m in d[\"modules-left\"] if not m.startswith(\"sway/\")]+[\"niri/workspaces\"]; d[\"modules-center\"]=[\"niri/window\"]; json.dump(d,open(\"/tmp/waybar-niri.json\",\"w\"))' && [ -f /tmp/waybar-niri.pid ] && kill $(cat /tmp/waybar-niri.pid) 2>/dev/null || true; waybar -c /tmp/waybar-niri.json & echo $! > /tmp/waybar-niri.pid"
 spawn-at-startup "clipse" "-listen"
 spawn-at-startup "sh" "-c" "pgrep -x swaync >/dev/null || exec swaync"
 

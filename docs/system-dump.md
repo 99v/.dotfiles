@@ -116,7 +116,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* f0affc8 (HEAD -> refactor, origin/refactor) feat(niri,waybar): import configured niri layout and waybar styling
+* 6dbbf2b (HEAD -> refactor, origin/refactor) fix(niri): launch clipse listener directly on startup
+* f0affc8 feat(niri,waybar): import configured niri layout and waybar styling
 * 32380b4 feat(git): enable push.autoSetupRemote globally
 * 350675e docs(cheats): add git undo, reset, and stash cheatsheet
 | * 87e40b6 (origin/feat/niri-parallel, feat/niri-parallel) fix(niri): skip portal restart when running nested inside sway
