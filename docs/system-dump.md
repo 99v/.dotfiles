@@ -117,7 +117,11 @@ todo.md
 
 ## Commit History (all branches)
 ```text
-* 9f8081c (HEAD -> refactor, origin/refactor) feat(desktop): add polkit-gnome user service for graphical authentication
+* 1506c43 (origin/refactor, refactor) docs(cheats): add git undo, reset, and stash cheatsheet
+* 647bb41 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
+| * b464ab8 (HEAD -> feat/niri-parallel) docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
+|/  
+* 9f8081c feat(desktop): add polkit-gnome user service for graphical authentication
 * 326aaa4 chore(desktop): disable blueman and remmina xdg autostart applets
 * 0a5b422 feat(sway): bind Mod+Shift+N to toggle swaync do-not-disturb
 * c3d87c2 chore(docs): update runtime snapshot (thin)
