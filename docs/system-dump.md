@@ -112,12 +112,16 @@ scripts/build-dump.sh
 scripts/build-runtime.sh
 scripts/pre-commit
 scripts/sync-docs.py
-todo.md
 ```
 
 ## Commit History (all branches)
 ```text
-* 9f8081c (HEAD -> refactor, origin/refactor) feat(desktop): add polkit-gnome user service for graphical authentication
+* 53fcde9 (HEAD -> refactor) docs(cheats): add git undo, reset, and stash cheatsheet
+* 647bb41 docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
+| * e71b8ff (origin/refactor) docs(cheats): add git undo, reset, and stash cheatsheet
+| * b464ab8 (feat/niri-parallel) docs(todo): add niri parallel session setup and kanata space+f1-f4 tty switching tasks
+|/  
+* 9f8081c feat(desktop): add polkit-gnome user service for graphical authentication
 * 326aaa4 chore(desktop): disable blueman and remmina xdg autostart applets
 * 0a5b422 feat(sway): bind Mod+Shift+N to toggle swaync do-not-disturb
 * c3d87c2 chore(docs): update runtime snapshot (thin)
@@ -643,6 +647,31 @@ git status -s | awk '{print $2}' | fzf -m --preview 'git diff --color=always {} 
 git commit -m "<cc_type>(<scope>): <description>"
 
 $ cc_type: printf "feat\tNew feature, module, package, or keybind\nfix\tBug fix, typo, or broken behavior\nrefactor\tCode restructuring without changing behavior\nstyle\tFormatting, colors, prompt layout, or theme tweaks\nchore\tMaintenance: dead code cleanup, flake.lock updates\ndocs\tDocumentation only (README.md, AI.md, cheats/)\nperf\tPerformance, RAM usage, or thermal optimization\n" | awk -F'\t' '{printf "%-10s | %s\n", $1, $2}' --- --column 1 --delimiter '\s*\|'
+
+% git, undo, stash
+
+# Отменить несохранённые правки в одном файле
+git restore <modified_file>
+
+# Отменить все несохранённые правки в рабочей папке (оставить последний коммит)
+git reset --hard HEAD
+
+# Удалить все новые неотслеживаемые файлы (??) в рабочей папке
+git clean -fd
+
+# Отменить последний коммит, но сохранить все изменения в индексе (Stage)
+git reset --soft HEAD~1
+
+# Отменить последний коммит и полностью удалить его изменения (на 1 шаг назад)
+git reset --hard HEAD~1
+
+# Спрятать все текущие правки (включая новые файлы) в карман (stash)
+git stash push -u -m "<stash_msg>"
+
+# Достать последние спрятанные правки из кармана и удалить запись из stash
+git stash pop
+
+$ modified_file: git status -s | awk '{print $2}'
 
 ```
 
@@ -1467,6 +1496,17 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
 - [ ] **Компактные TUI и сетевые утилиты в `cli.nix` (из Garuda Sway и Kali/BlackArch):**
   - *Системные TUI для выпадающего терминала:* `dust` (анализ диска), `bluetui` (TUI для Bluetooth) и `impala` (TUI для `iwd`, если переходить с NetworkManager на iwd).
   - *Сетевая диагностика и сниффинг (под `learn-net.md`):* `bandwhich` (трафик по процессам в реальном времени), `termshark` / `tshark` (консольный Wireshark), `doggo` (цветной DNS-клиент), `gping` (графический ping) и `mitmproxy` (инспекция HTTP/HTTPS-трафика).
+
+## Niri (параллельно со Sway)
+- [ ] Доработать `config/niri/config.kdl` (Tokyo Night фокус-кольцо, `prefer-no-csd`, бинды под скролл-тайлинг: `Mod+C` center-column, `Mod+J/K` window-or-workspace, `Mod+O` overview, нативные скриншоты `Print`, правила окон и `switch-events` для крышки).
+- [ ] Разделить окружение Sway и Niri при параллельной работе в рамках одной user-сессии:
+  - Изолированные инстансы `waybar` (без взаимного `pkill`), стили `#workspaces button.urgent` в `style.css`.
+  - Защита от дублей `clipse -listen` и `swaync`.
+  - Синхронизация `WAYLAND_DISPLAY` и перезапуск `polkit-gnome-authentication-agent-1` + `xdg-desktop-portal` при переключении активного TTY.
+- [ ] Добавить поддержку `NIRI_SOCKET` (`niri msg -j keyboard-layouts`) в `nixos/modules/hardware/thinkpad-daemon.go` для индикации русской раскладки светодиодом кнопки питания.
+
+## Kanata
+- [ ] Добавить переключение TTY1–TTY4 по удержанию `Space + F1..F4` (без необходимости зажимать `Fn` на ThinkPad: перехват `f1..f4` и мультимедиа-кодов `mute`, `vold`, `volu`, `f20` через `fork` с `release-key` + `devices = [ ]` для объединения `AT Translated Set 2` и `ThinkPad Extra Buttons`).
 
 ```
 
@@ -6243,7 +6283,6 @@ in
 │   └── build-runtime.sh
 │   └── pre-commit
 │   └── sync-docs.py
-└── todo.md
 ```
 
 </details>
@@ -6597,22 +6636,6 @@ for nix_file in sorted(Path("nixos").rglob("*.nix")):
 
 if opt_lines:
     replace_marker(Path("docs/context.md"), "OPTIONS", "\n".join(sorted(set(opt_lines))))
-
-```
-
-## `todo.md`
-```md
-# TODO
-## Niri (параллельно со Sway)
-- [ ] Доработать `config/niri/config.kdl` (Tokyo Night фокус-кольцо, `prefer-no-csd`, бинды под скролл-тайлинг: `Mod+C` center-column, `Mod+J/K` window-or-workspace, `Mod+O` overview, нативные скриншоты `Print`, правила окон и `switch-events` для крышки).
-- [ ] Разделить окружение Sway и Niri при параллельной работе в рамках одной user-сессии:
-  - Изолированные инстансы `waybar` (без взаимного `pkill`), стили `#workspaces button.urgent` в `style.css`.
-  - Защита от дублей `clipse -listen` и `swaync`.
-  - Синхронизация `WAYLAND_DISPLAY` и перезапуск `polkit-gnome-authentication-agent-1` + `xdg-desktop-portal` при переключении активного TTY.
-- [ ] Добавить поддержку `NIRI_SOCKET` (`niri msg -j keyboard-layouts`) в `nixos/modules/hardware/thinkpad-daemon.go` для индикации русской раскладки светодиодом кнопки питания.
-
-## Kanata
-- [ ] Добавить переключение TTY1–TTY4 по удержанию `Space + F1..F4` (без необходимости зажимать `Fn` на ThinkPad: перехват `f1..f4` и мультимедиа-кодов `mute`, `vold`, `volu`, `f20` через `fork` с `release-key` + `devices = [ ]` для объединения `AT Translated Set 2` и `ThinkPad Extra Buttons`).
 
 ```
 
