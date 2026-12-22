@@ -117,7 +117,7 @@ todo.md
 
 ## Commit History (all branches)
 ```text
-* 03ca23a (HEAD -> feat/niri-parallel) feat(git): enable push.autoSetupRemote globally
+* e56e4eb (HEAD -> feat/niri-parallel, origin/feat/niri-parallel) feat(git): enable push.autoSetupRemote globally
 *   1290505 Merge branch 'refactor' into feat/niri-parallel
 |\  
 | * d877778 (origin/refactor, refactor) fix(sway): pipe flameshot raw png to wl-copy via temp file
