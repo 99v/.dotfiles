@@ -1404,7 +1404,7 @@ layout {
 
 spawn-at-startup "sh" "-c" "if [ \"$WAYLAND_DISPLAY\" = \"wayland-1\" ] || [ -z \"$DISPLAY\" ]; then dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=niri QT_QPA_PLATFORM=wayland && systemctl --user restart polkit-gnome-authentication-agent-1 xdg-desktop-portal-wlr xdg-desktop-portal; fi"
 spawn-at-startup "sh" "-c" "python3 -c 'import json,os; d=json.load(open(os.path.expanduser(\"~/.config/waybar/config\"))); d[\"modules-left\"]=[m for m in d[\"modules-left\"] if not m.startswith(\"sway/\")]+[\"niri/workspaces\"]; d[\"modules-center\"]=[\"niri/window\"]; json.dump(d,open(\"/tmp/waybar-niri.json\",\"w\"))' && [ -f /tmp/waybar-niri.pid ] && kill $(cat /tmp/waybar-niri.pid) 2>/dev/null || true; waybar -c /tmp/waybar-niri.json & echo $! > /tmp/waybar-niri.pid"
-spawn-at-startup "sh" "-c" "pgrep -x clipse >/dev/null || exec clipse -listen"
+spawn-at-startup "clipse" "-listen"
 spawn-at-startup "sh" "-c" "pgrep -x swaync >/dev/null || exec swaync"
 
 hotkey-overlay { skip-at-startup; }
