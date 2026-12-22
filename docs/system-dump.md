@@ -14,6 +14,8 @@ cheats/ssh-crypto.cheat
 cheats/system.cheat
 cheats/virt.cheat
 config/aichat/config.yaml
+config/autostart/blueman.desktop
+config/autostart/remmina-applet.desktop
 config/btop/btop.conf
 config/clipse/config.json
 config/clipse/custom_theme.json
@@ -114,7 +116,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* c3d87c2 (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* 0a5b422 (HEAD -> refactor, origin/refactor) feat(sway): bind Mod+Shift+N to toggle swaync do-not-disturb
+* c3d87c2 chore(docs): update runtime snapshot (thin)
 * cdaa699 feat(scripts): split runtime snapshots per host (runtime-<host>-dump.md)
 * 93d131e chore(docs): update runtime snapshot (thin)
 * 8b8157a fix(zsh): convert sys-push alias to function to forward log depth arg
@@ -2771,7 +2774,7 @@ in
         [ -e "$f" ] && link_item "$f" "$CFG/sway/$(basename "$f")"
       done
 
-      for dir in waybar swaync niri foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
+      for dir in waybar swaync niri autostart foot kitty yazi btop flameshot lazygit imv gtk-3.0 gtk-4.0; do
         [ -d "$DOTFILES/$dir" ] && link_item "$DOTFILES/$dir" "$CFG/$dir"
       done
 
@@ -6083,6 +6086,9 @@ in
 ├── config/
 │   ├── aichat/
 │   │   └── config.yaml
+│   ├── autostart/
+│   │   └── blueman.desktop
+│   │   └── remmina-applet.desktop
 │   ├── btop/
 │   │   └── btop.conf
 │   ├── clipse/

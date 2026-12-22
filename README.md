@@ -30,6 +30,9 @@
 ├── config/
 │   ├── aichat/
 │   │   └── config.yaml
+│   ├── autostart/
+│   │   └── blueman.desktop
+│   │   └── remmina-applet.desktop
 │   ├── btop/
 │   │   └── btop.conf
 │   ├── clipse/

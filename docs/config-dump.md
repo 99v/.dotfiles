@@ -5,6 +5,8 @@
 ## Config Tree
 ```text
 config/aichat/config.yaml
+config/autostart/blueman.desktop
+config/autostart/remmina-applet.desktop
 config/btop/btop.conf
 config/clipse/config.json
 config/clipse/custom_theme.json
@@ -56,6 +58,20 @@ clients:
     models:
       - name: default
         max_input_tokens: 8192
+
+```
+
+## `config/autostart/blueman.desktop`
+```desktop
+[Desktop Entry]
+Hidden=true
+
+```
+
+## `config/autostart/remmina-applet.desktop`
+```desktop
+[Desktop Entry]
+Hidden=true
 
 ```
 
