@@ -21,7 +21,7 @@ PARAMS = [
 ]
 
 PRESETS = {
-    "1": ("Active (Default)",   dict(hz=250, alpha=0.42, base=3.10, slope=0.45, power=1.00, **{"max-gain":9.5},  deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.55})),
+    "1": ("Active (Saved)",     dict(hz=250, alpha=0.68, base=3.90, slope=1.45, power=1.80, **{"max-gain":9.5},  deadzone=0.0, **{"y-ratio":1.00, "sway-accel":-0.55})),
     "2": ("Balanced (Gold)",    dict(hz=250, alpha=0.41, base=2.50, slope=0.98, power=0.88, **{"max-gain":12.0}, deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.65})),
     "3": ("Nearly Flat",        dict(hz=250, alpha=0.40, base=2.40, slope=0.08, power=1.00, **{"max-gain":4.0},  deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.75})),
     "4": ("High Responsive",    dict(hz=250, alpha=0.48, base=2.80, slope=1.15, power=0.90, **{"max-gain":14.0}, deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.55})),

@@ -19,7 +19,7 @@ static int find_tp(char *po, size_t psz, char *no, size_t nsz) {
     struct dirent *e;
     while ((e = readdir(d))) {
         if (strncmp(e->d_name, "event", 5)) continue;
-        char sp[256], nm[256] = {0}, lw[256];
+        char sp[512], nm[256] = {0}, lw[256];
         snprintf(sp, sizeof(sp), "/sys/class/input/%s/device/name", e->d_name);
         FILE *f = fopen(sp, "r");
         if (!f) continue;
@@ -43,7 +43,7 @@ static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
 }
 
 int main(int argc, char **argv) {
-    Config c = { 250, 0.42, 3.10, 0.45, 1.0, 9.5, 0.0, 1.15 };
+    Config c = { 250, 0.68, 3.90, 1.45, 1.80, 9.5, 0.0, 1.00 };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--hz"))       c.hz       = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--alpha"))    c.alpha    = atof(argv[++i]);
@@ -57,7 +57,7 @@ int main(int argc, char **argv) {
     if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
     if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
 
-    char sp[128], dn[256];
+    char sp[512], dn[256];
     if (find_tp(sp, sizeof(sp), dn, sizeof(dn)) < 0) return 1;
     int sfd = open(sp, O_RDONLY | O_NONBLOCK);
     if (sfd < 0 || ioctl(sfd, EVIOCGRAB, 1) < 0) return 1;

@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* f75b092 (HEAD -> refactor, origin/refactor) feat(waybar,sway): launch trackpoint TUI on middle-click of snowflake
+* b0f8b91 (HEAD -> refactor, origin/refactor) feat(thinkpad): normalize curve power around mag/1.5 for Elan sensor
+* f75b092 feat(waybar,sway): launch trackpoint TUI on middle-click of snowflake
 * ad7a7e4 feat(thinkpad): add interactive TUI tuner for trackpoint-smooth
 * b0277f7 feat(thinkpad): add interactive TUI tuner for trackpoint-smooth
 * 6031e64 docs(thinkpad): add min/max parameter ranges for trackpoint-smooth
@@ -2406,7 +2407,7 @@ static int find_tp(char *po, size_t psz, char *no, size_t nsz) {
     struct dirent *e;
     while ((e = readdir(d))) {
         if (strncmp(e->d_name, "event", 5)) continue;
-        char sp[256], nm[256] = {0}, lw[256];
+        char sp[512], nm[256] = {0}, lw[256];
         snprintf(sp, sizeof(sp), "/sys/class/input/%s/device/name", e->d_name);
         FILE *f = fopen(sp, "r");
         if (!f) continue;
@@ -2430,7 +2431,7 @@ static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
 }
 
 int main(int argc, char **argv) {
-    Config c = { 250, 0.42, 3.10, 0.45, 1.0, 9.5, 0.0, 1.15 };
+    Config c = { 250, 0.68, 3.90, 1.45, 1.80, 9.5, 0.0, 1.00 };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--hz"))       c.hz       = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--alpha"))    c.alpha    = atof(argv[++i]);
@@ -2444,7 +2445,7 @@ int main(int argc, char **argv) {
     if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
     if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
 
-    char sp[128], dn[256];
+    char sp[512], dn[256];
     if (find_tp(sp, sizeof(sp), dn, sizeof(dn)) < 0) return 1;
     int sfd = open(sp, O_RDONLY | O_NONBLOCK);
     if (sfd < 0 || ioctl(sfd, EVIOCGRAB, 1) < 0) return 1;
@@ -6901,7 +6902,7 @@ PARAMS = [
 ]
 
 PRESETS = {
-    "1": ("Active (Default)",   dict(hz=250, alpha=0.42, base=3.10, slope=0.45, power=1.00, **{"max-gain":9.5},  deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.55})),
+    "1": ("Active (Saved)",     dict(hz=250, alpha=0.68, base=3.90, slope=1.45, power=1.80, **{"max-gain":9.5},  deadzone=0.0, **{"y-ratio":1.00, "sway-accel":-0.55})),
     "2": ("Balanced (Gold)",    dict(hz=250, alpha=0.41, base=2.50, slope=0.98, power=0.88, **{"max-gain":12.0}, deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.65})),
     "3": ("Nearly Flat",        dict(hz=250, alpha=0.40, base=2.40, slope=0.08, power=1.00, **{"max-gain":4.0},  deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.75})),
     "4": ("High Responsive",    dict(hz=250, alpha=0.48, base=2.80, slope=1.15, power=0.90, **{"max-gain":14.0}, deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.55})),
