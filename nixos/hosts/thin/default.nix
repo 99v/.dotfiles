@@ -83,6 +83,21 @@
     contextSize = 8192;
   };
 
+  systemd.services.trackpoint-smooth = {
+    description = "Smooth Elan TrackPoint via uinput sub-pixel interpolation";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "systemd-udev-settle.service" ];
+    serviceConfig = {
+      Restart = "always";
+      RestartSec = 2;
+      Nice = -15;
+      ExecStart = "${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } ''
+        mkdir -p $out/bin
+        gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth
+      ''}/bin/trackpoint-smooth --hz 250 --alpha 0.42 --base 3.10 --slope 0.45 --power 1.0 --max-gain 9.5 --deadzone 0.0 --y-ratio 1.15";
+    };
+  };
+
   mySystem.kanata.configFile = ./kanata.kbd;
 
   system.stateVersion = "25.11";

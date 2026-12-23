@@ -1722,6 +1722,11 @@ input "type:pointer" {
     accel_profile flat
 }
 
+input "6127:24585:Elan_TrackPoint_Smooth" {
+    pointer_accel -0.55
+    accel_profile flat
+}
+
 # Window Rules
 for_window [app_id="flameshot"] border pixel 0, floating enable, fullscreen disable, move absolute position 0 0
 for_window [app_id="floating_clip"] floating enable, border pixel 10, resize set 920 640, move position center

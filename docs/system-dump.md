@@ -117,7 +117,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 5a87546 (HEAD -> refactor, origin/refactor) feat(waybar,cli): replace custom/sys RMB action with systemctl-tui and fix atuin trailing newline filter
+* fc27b71 (HEAD -> refactor, origin/refactor) docs(thinkpad): document X390 trackpoint-smooth parameters and presets
+* 5a87546 feat(waybar,cli): replace custom/sys RMB action with systemctl-tui and fix atuin trailing newline filter
 * 7a485c6 chore(docs): correct runtime md dump for thin
 * 93f39df chore(docs): update runtime snapshot (thin)
 * b398f75 style(niri): set scale 1, inner border, and center-on-overflow
@@ -976,33 +977,44 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
   - **`SIGUSR1`:** forces immediate layout resync (used by `ai.nix` and `CodeCompanion` after LLM streaming finishes).
 ## Elan TrackPoint Smoother (`nixos/hosts/scripts/trackpoint-smooth.c`)
 - **Проблема:** Контроллер Elan на `thin` (ThinkPad X390) имеет низкую частоту опроса (~40–60 Гц) и грубое квантование шага, из-за чего при стандартном ускорении `libinput` курсор перескакивает через пиксели.
-- **Принцип работы:** Демон эксклюзивно захватывает физическое устройство (`EVIOCGRAB`), рассчитывает нелинейный/линейный множитель `gain = min(max_gain, base + slope * mag^power)` и сглаживает смещение по времени (EMA + sub-pixel accumulator) на частоте `--hz` в виртуальное устройство `6127:24585:Elan_TrackPoint_Smooth` (`/dev/uinput`).
+- **Архитектура:** Системный сервис `trackpoint-smooth.service` (только на `thin`, `Nice = -15`) эксклюзивно захватывает физический TrackPoint (`EVIOCGRAB`), вычисляет коэффициент `gain = min(max_gain, base + slope * mag^power)` и сглаживает движение по времени (EMA + sub-pixel accumulator) на частоте `--hz` в виртуальное устройство `6127:24585:Elan_TrackPoint_Smooth` (`/dev/uinput`).
+- **Интеграция с Wayland (`libinput`):** Поскольку `common-laptop.nix` задаёт `services.libinput.mouse.accelSpeed = "1"`, для виртуального устройства в `config/sway/config` прописаны `pointer_accel -0.55` и `accel_profile flat` (диапазон `pointer_accel` в Sway/libinput ограничен `[-1.0 .. 1.0]`).
 
-### Ручная сборка и запуск для тюнинга
+### Ручная сборка и запуск для живого тюнинга
 ```bash
+sudo systemctl stop trackpoint-smooth
 gcc -O2 nixos/hosts/scripts/trackpoint-smooth.c -lm -o /tmp/tp-smooth
 sudo pkill -9 -x tp-smooth 2>/dev/null || true; sleep 0.2
-sudo /tmp/tp-smooth --hz 250 --alpha 0.41 --base 2.50 --slope 0.98 --power 0.88 --max-gain 12.0 --deadzone 0.0 --y-ratio 1.15 >/tmp/tp.log 2>&1 &
-sleep 0.3 && swaymsg -q 'input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel -0.65; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat' && cat /tmp/tp.log
+sudo /tmp/tp-smooth --hz 250 --alpha 0.42 --base 3.10 --slope 0.45 --power 1.0 --max-gain 9.5 --deadzone 0.0 --y-ratio 1.15 >/tmp/tp.log 2>&1 &
+sleep 0.3 && swaymsg -q 'input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel -0.55; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat' && cat /tmp/tp.log
 ```
 
 ### CLI-параметры
-- `--hz` *(по умолчанию `250`, `30..1000`)* — частота отправки интерполированных микрошагов в `uinput`.
-- `--alpha` *(по умолчанию `0.22`, `0.01..1.0`)* — коэффициент сглаживания EMA: меньше (`0.20`) = более плавный/вязкий ход; больше (`0.40–0.48`) = более резкий отклик без инерции.
-- `--base` *(по умолчанию `0.65`)* — базовый множитель на слабом старте (`mag = 1`); отвечает за попиксельную наводку.
-- `--slope` *(по умолчанию `0.55`)* — коэффициент разгона при увеличении давления на трекпоинт.
+- `--hz` *(по умолчанию `250`, `30..1000`)* — частота отправки интерполированных микрошагов в `uinput` (`250` = тик каждые 4 мс).
+- `--alpha` *(по умолчанию `0.42`, `0.01..1.0`)* — коэффициент сглаживания EMA: меньше (`0.20`) = более плавный/вязкий ход; больше (`0.40–0.48`) = более резкий отклик без ощущения инерции.
+- `--base` *(по умолчанию `3.10`)* — базовый множитель скорости на слабом старте (`mag = 1`); определяет общую лёгкость страгивания курсора.
+- `--slope` *(по умолчанию `0.45`)* — линейная добавка скорости по мере увеличения давления на трекпоинт.
 - `--power` *(по умолчанию `1.0`)* — показатель степени кривой (`1.0` — строго линейный рост; `< 1.0` — быстрый старт и пологий верх; `> 1.0` — прогрессивный рывок).
-- `--max-gain` *(по умолчанию `12.0`)* — жёсткий потолок множителя скорости (защита от перелётов через экран).
+- `--max-gain` *(по умолчанию `9.5`)* — жёсткий потолок множителя скорости (защита от перелётов через экран).
 - `--deadzone` *(по умолчанию `0.0`)* — порог отсечения паразитного дрейфа датчика в покое.
-- `--y-ratio` *(по умолчанию `1.0`)* — компенсация вертикальной оси (`1.15` выравнивает усилие вверх-вниз на экранах 16:9).
+- `--y-ratio` *(по умолчанию `1.15`)* — компенсация вертикальной оси для выравнивания усилия вверх-вниз на экранах 16:9.
 
-### Проверенные пресеты (в связке с `pointer_accel -0.65` .. `-0.75` в Sway/Niri)
-- **Сбалансированный («золотая середина» — быстрый, точный, без инерции):**
-  `--hz 250 --alpha 0.41 --base 2.50 --slope 0.98 --power 0.88 --max-gain 12.0 --deadzone 0.0 --y-ratio 1.15` *(в Sway: `pointer_accel -0.65`)*
+### Проверенные пресеты (в связке с `pointer_accel` в Sway)
+- **Активный (текущий дефолт — быстрый старт + линейный разгон на сильном нажатии):**
+  `--hz 250 --alpha 0.42 --base 3.10 --slope 0.45 --power 1.0 --max-gain 9.5 --deadzone 0.0 --y-ratio 1.15` *(Sway: `pointer_accel -0.55`)*
+- **Сбалансированный («золотая середина» — чуть мягче старт, активнее разгон):**
+  `--hz 250 --alpha 0.41 --base 2.50 --slope 0.98 --power 0.88 --max-gain 12.0 --deadzone 0.0 --y-ratio 1.15` *(Sway: `pointer_accel -0.65`)*
+- **Почти плоский (минимальная зависимость от силы нажатия):**
+  `--hz 250 --alpha 0.40 --base 2.40 --slope 0.08 --power 1.0 --max-gain 4.0 --deadzone 0.0 --y-ratio 1.15` *(Sway: `pointer_accel -0.75`)*
 - **Высокая отзывчивость (максимально лёгкий и быстрый ход):**
-  `--hz 250 --alpha 0.48 --base 2.80 --slope 1.15 --power 0.90 --max-gain 14.0 --deadzone 0.0 --y-ratio 1.15` *(в Sway: `pointer_accel -0.55`)*
-- **Попиксельная точность с зажатым потолком (лёгкий старт, спокойный верх):**
-  `--hz 250 --alpha 0.30 --base 1.80 --slope 0.35 --power 0.75 --max-gain 6.2 --deadzone 0.0 --y-ratio 1.15` *(в Sway: `pointer_accel -0.75`)*
+  `--hz 250 --alpha 0.48 --base 2.80 --slope 1.15 --power 0.90 --max-gain 14.0 --deadzone 0.0 --y-ratio 1.15` *(Sway: `pointer_accel -0.55`)*
+- **Попиксельная точность с зажатым потолком:**
+  `--hz 250 --alpha 0.30 --base 1.80 --slope 0.35 --power 0.75 --max-gain 6.2 --deadzone 0.0 --y-ratio 1.15` *(Sway: `pointer_accel -0.75`)*
+
+### Диагностика и управление сервисом
+- Статус и параметры запуска: `systemctl status trackpoint-smooth`
+- Список устройств ввода в Sway: `swaymsg -t get_inputs | grep -A 10 -i trackpoint`
+- Перезапуск сервиса: `sudo systemctl restart trackpoint-smooth`
 
 ```
 
@@ -2380,182 +2392,109 @@ func main() {
 #include <linux/input.h>
 #include <linux/uinput.h>
 
-typedef struct {
-    int hz;
-    double alpha;
-    double base;
-    double slope;
-    double power;
-    double max_gain;
-    double deadzone;
-    double y_ratio;
-} Config;
+typedef struct { int hz; double alpha, base, slope, power, max_gain, deadzone, y_ratio; } Config;
 
-static int find_trackpoint(char *path_out, size_t path_sz, char *name_out, size_t name_sz) {
+static int find_tp(char *po, size_t psz, char *no, size_t nsz) {
     DIR *d = opendir("/dev/input");
     if (!d) return -1;
-    struct dirent *ent;
-    while ((ent = readdir(d))) {
-        if (strncmp(ent->d_name, "event", 5) != 0) continue;
-        char sys_path[256], name[256] = {0};
-        snprintf(sys_path, sizeof(sys_path), "/sys/class/input/%s/device/name", ent->d_name);
-        FILE *f = fopen(sys_path, "r");
+    struct dirent *e;
+    while ((e = readdir(d))) {
+        if (strncmp(e->d_name, "event", 5)) continue;
+        char sp[256], nm[256] = {0}, lw[256];
+        snprintf(sp, sizeof(sp), "/sys/class/input/%s/device/name", e->d_name);
+        FILE *f = fopen(sp, "r");
         if (!f) continue;
-        if (fgets(name, sizeof(name), f)) {
-            name[strcspn(name, "\r\n")] = 0;
-            char low[256];
-            for (size_t i = 0; i <= strlen(name); i++) low[i] = tolower((unsigned char)name[i]);
-            if (strstr(low, "trackpoint")) {
-                snprintf(path_out, path_sz, "/dev/input/%s", ent->d_name);
-                snprintf(name_out, name_sz, "%s", name);
-                fclose(f);
-                closedir(d);
-                return 0;
+        if (fgets(nm, sizeof(nm), f)) {
+            nm[strcspn(nm, "\r\n")] = 0;
+            for (size_t i = 0; i <= strlen(nm); i++) lw[i] = tolower((unsigned char)nm[i]);
+            if (strstr(lw, "trackpoint")) {
+                snprintf(po, psz, "/dev/input/%s", e->d_name);
+                snprintf(no, nsz, "%s", nm);
+                fclose(f); closedir(d); return 0;
             }
         }
         fclose(f);
     }
-    closedir(d);
-    return -1;
+    closedir(d); return -1;
 }
 
-static void emit(int fd, uint16_t type, uint16_t code, int32_t val) {
-    struct input_event ie = {0};
-    ie.type = type;
-    ie.code = code;
-    ie.value = val;
+static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
+    struct input_event ie = { .type = t, .code = c, .value = v };
     write(fd, &ie, sizeof(ie));
 }
 
-static void parse_args(int argc, char **argv, Config *cfg) {
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
-            printf("Usage: %s [--hz N] [--alpha F] [--base F] [--slope F] [--power F] [--max-gain F] [--deadzone F] [--y-ratio F]\n", argv[0]);
-            exit(0);
-        }
-        if (i + 1 >= argc) continue;
-        if      (strcmp(argv[i], "--hz") == 0)       cfg->hz       = atoi(argv[++i]);
-        else if (strcmp(argv[i], "--alpha") == 0)    cfg->alpha    = atof(argv[++i]);
-        else if (strcmp(argv[i], "--base") == 0)     cfg->base     = atof(argv[++i]);
-        else if (strcmp(argv[i], "--slope") == 0)    cfg->slope    = atof(argv[++i]);
-        else if (strcmp(argv[i], "--power") == 0)    cfg->power    = atof(argv[++i]);
-        else if (strcmp(argv[i], "--max-gain") == 0) cfg->max_gain = atof(argv[++i]);
-        else if (strcmp(argv[i], "--deadzone") == 0) cfg->deadzone = atof(argv[++i]);
-        else if (strcmp(argv[i], "--y-ratio") == 0)  cfg->y_ratio  = atof(argv[++i]);
-    }
-    if (cfg->hz < 30) cfg->hz = 30;
-    if (cfg->hz > 1000) cfg->hz = 1000;
-    if (cfg->alpha <= 0.0) cfg->alpha = 0.01;
-    if (cfg->alpha > 1.0) cfg->alpha = 1.0;
-}
-
 int main(int argc, char **argv) {
-    Config cfg = {
-        .hz       = 250,
-        .alpha    = 0.22,
-        .base     = 0.65,
-        .slope    = 0.55,
-        .power    = 1.0,
-        .max_gain = 12.0,
-        .deadzone = 0.0,
-        .y_ratio  = 1.0,
-    };
-    parse_args(argc, argv, &cfg);
-
-    char src_path[128], dev_name[256];
-    if (find_trackpoint(src_path, sizeof(src_path), dev_name, sizeof(dev_name)) < 0) {
-        fprintf(stderr, "TrackPoint not found\n");
-        return 1;
+    Config c = { 250, 0.42, 3.10, 0.45, 1.0, 9.5, 0.0, 1.15 };
+    for (int i = 1; i + 1 < argc; i++) {
+        if      (!strcmp(argv[i], "--hz"))       c.hz       = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--alpha"))    c.alpha    = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--base"))     c.base     = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--slope"))    c.slope    = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--power"))    c.power    = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--max-gain")) c.max_gain = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--deadzone")) c.deadzone = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--y-ratio"))  c.y_ratio  = atof(argv[++i]);
     }
-    int sfd = open(src_path, O_RDONLY | O_NONBLOCK);
-    if (sfd < 0) { perror("open src"); return 1; }
-    if (ioctl(sfd, EVIOCGRAB, 1) < 0) { perror("EVIOCGRAB"); return 1; }
+    if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
+    if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
+
+    char sp[128], dn[256];
+    if (find_tp(sp, sizeof(sp), dn, sizeof(dn)) < 0) return 1;
+    int sfd = open(sp, O_RDONLY | O_NONBLOCK);
+    if (sfd < 0 || ioctl(sfd, EVIOCGRAB, 1) < 0) return 1;
 
     int ufd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
-    if (ufd < 0) { perror("open uinput"); return 1; }
+    if (ufd < 0) return 1;
+    ioctl(ufd, UI_SET_EVBIT, EV_KEY); ioctl(ufd, UI_SET_EVBIT, EV_REL);
+    ioctl(ufd, UI_SET_KEYBIT, BTN_LEFT); ioctl(ufd, UI_SET_KEYBIT, BTN_RIGHT); ioctl(ufd, UI_SET_KEYBIT, BTN_MIDDLE);
+    ioctl(ufd, UI_SET_RELBIT, REL_X); ioctl(ufd, UI_SET_RELBIT, REL_Y);
+    ioctl(ufd, UI_SET_RELBIT, REL_WHEEL); ioctl(ufd, UI_SET_RELBIT, REL_HWHEEL);
 
-    ioctl(ufd, UI_SET_EVBIT, EV_KEY);
-    ioctl(ufd, UI_SET_EVBIT, EV_REL);
-    ioctl(ufd, UI_SET_KEYBIT, BTN_LEFT);
-    ioctl(ufd, UI_SET_KEYBIT, BTN_RIGHT);
-    ioctl(ufd, UI_SET_KEYBIT, BTN_MIDDLE);
-    ioctl(ufd, UI_SET_RELBIT, REL_X);
-    ioctl(ufd, UI_SET_RELBIT, REL_Y);
-    ioctl(ufd, UI_SET_RELBIT, REL_WHEEL);
-    ioctl(ufd, UI_SET_RELBIT, REL_HWHEEL);
-
-    struct uinput_setup usetup = {0};
-    usetup.id.bustype = BUS_USB;
-    usetup.id.vendor  = 0x17ef;
-    usetup.id.product = 0x6009;
-    strcpy(usetup.name, "Elan TrackPoint Smooth");
-    ioctl(ufd, UI_DEV_SETUP, &usetup);
-    ioctl(ufd, UI_DEV_CREATE);
+    struct uinput_setup us = { .id = { BUS_USB, 0x17ef, 0x6009, 1 } };
+    strcpy(us.name, "Elan TrackPoint Smooth");
+    ioctl(ufd, UI_DEV_SETUP, &us); ioctl(ufd, UI_DEV_CREATE);
     usleep(150000);
-
-    printf("Active: %s (%s) | hz=%d alpha=%.2f base=%.2f slope=%.2f power=%.2f max_gain=%.1f deadzone=%.2f y_ratio=%.2f\n",
-           src_path, dev_name, cfg.hz, cfg.alpha, cfg.base, cfg.slope, cfg.power, cfg.max_gain, cfg.deadzone, cfg.y_ratio);
+    printf("Active: %s (%s) | hz=%d alpha=%.2f base=%.2f slope=%.2f power=%.2f max=%.1f dz=%.2f yr=%.2f\n",
+           sp, dn, c.hz, c.alpha, c.base, c.slope, c.power, c.max_gain, c.deadzone, c.y_ratio);
     fflush(stdout);
 
     struct pollfd pfd = { .fd = sfd, .events = POLLIN };
-    double target_x = 0, target_y = 0, rem_x = 0, rem_y = 0;
-    int32_t acc_x = 0, acc_y = 0;
-    int poll_ms = 1000 / cfg.hz;
-    if (poll_ms < 1) poll_ms = 1;
+    double tx = 0, ty = 0, rx = 0, ry = 0;
+    int32_t ax = 0, ay = 0;
+    int ms = 1000 / c.hz < 1 ? 1 : 1000 / c.hz;
 
     while (1) {
-        int ret = poll(&pfd, 1, poll_ms);
-        if (ret > 0 && (pfd.revents & POLLIN)) {
+        if (poll(&pfd, 1, ms) > 0 && (pfd.revents & POLLIN)) {
             struct input_event ie;
             while (read(sfd, &ie, sizeof(ie)) == sizeof(ie)) {
                 if (ie.type == EV_REL) {
-                    if (ie.code == REL_X) acc_x += ie.value;
-                    else if (ie.code == REL_Y) acc_y += ie.value;
+                    if (ie.code == REL_X) ax += ie.value;
+                    else if (ie.code == REL_Y) ay += ie.value;
                     else { emit(ufd, EV_REL, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0); }
                 } else if (ie.type == EV_KEY) {
-                    emit(ufd, EV_KEY, ie.code, ie.value);
-                    emit(ufd, EV_SYN, SYN_REPORT, 0);
-                } else if (ie.type == EV_SYN) {
-                    if (acc_x || acc_y) {
-                        double dx = (double)acc_x;
-                        double dy = (double)acc_y * cfg.y_ratio;
-                        double mag = hypot(dx, dy);
-                        if (mag > cfg.deadzone) {
-                            double gain = cfg.base + cfg.slope * pow(mag, cfg.power);
-                            if (gain > cfg.max_gain) gain = cfg.max_gain;
-                            target_x += dx * gain;
-                            target_y += dy * gain;
-                        }
-                        acc_x = acc_y = 0;
+                    emit(ufd, EV_KEY, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0);
+                } else if (ie.type == EV_SYN && (ax || ay)) {
+                    double dx = ax, dy = ay * c.y_ratio, mag = hypot(dx, dy);
+                    if (mag > c.deadzone) {
+                        double g = c.base + c.slope * pow(mag, c.power);
+                        if (g > c.max_gain) g = c.max_gain;
+                        tx += dx * g; ty += dy * g;
                     }
+                    ax = ay = 0;
                 }
             }
         }
-
-        if (fabs(target_x) < 0.01 && fabs(target_y) < 0.01) {
-            target_x = target_y = 0;
-            continue;
-        }
-
-        double sx = target_x * cfg.alpha;
-        double sy = target_y * cfg.alpha;
-        target_x -= sx;
-        target_y -= sy;
-        rem_x += sx;
-        rem_y += sy;
-
-        int32_t ox = (int32_t)trunc(rem_x);
-        int32_t oy = (int32_t)trunc(rem_y);
-        rem_x -= ox;
-        rem_y -= oy;
-
+        if (fabs(tx) < 0.01 && fabs(ty) < 0.01) { tx = ty = 0; continue; }
+        double sx = tx * c.alpha, sy = ty * c.alpha;
+        tx -= sx; ty -= sy; rx += sx; ry += sy;
+        int32_t ox = (int32_t)trunc(rx), oy = (int32_t)trunc(ry);
+        rx -= ox; ry -= oy;
         if (ox || oy) {
             if (ox) emit(ufd, EV_REL, REL_X, ox);
             if (oy) emit(ufd, EV_REL, REL_Y, oy);
             emit(ufd, EV_SYN, SYN_REPORT, 0);
         }
     }
-    return 0;
 }
 
 ```
@@ -2683,6 +2622,21 @@ fi
     }/.local/share/llama-models/qwen2.5-coder-7b-instruct-q4_k_m.gguf";
     threads = 4;
     contextSize = 8192;
+  };
+
+  systemd.services.trackpoint-smooth = {
+    description = "Smooth Elan TrackPoint via uinput sub-pixel interpolation";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "systemd-udev-settle.service" ];
+    serviceConfig = {
+      Restart = "always";
+      RestartSec = 2;
+      Nice = -15;
+      ExecStart = "${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } ''
+        mkdir -p $out/bin
+        gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth
+      ''}/bin/trackpoint-smooth --hz 250 --alpha 0.42 --base 3.10 --slope 0.45 --power 1.0 --max-gain 9.5 --deadzone 0.0 --y-ratio 1.15";
+    };
   };
 
   mySystem.kanata.configFile = ./kanata.kbd;
