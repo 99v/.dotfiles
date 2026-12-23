@@ -223,7 +223,8 @@ def main(stdscr):
     subprocess.run(["gcc", "-O2", str(C_SRC), "-lm", "-o", TMP_BIN], check=True)
     subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
 
-    vals = load_current()
+    saved = load_current()
+    vals = dict(saved)
     idx = 0
     dirty = False
     status = "Live mode active (systemd service paused)"
@@ -299,12 +300,11 @@ def main(stdscr):
                 dirty = False
                 status = f"Applied preset: {pname}"
             elif ch in (curses.KEY_BACKSPACE, 127, 8):
-                saved = load_current()
                 vals[key] = saved[key]
                 dirty = True
                 status = f"Reset {label} -> {vals[key]} (press Enter to apply)"
             elif ch in (ord("r"), ord("R")):
-                vals = load_current()
+                vals = dict(saved)
                 apply_live(vals)
                 dirty = False
                 status = "Reset & applied saved nix/sway values"
@@ -313,281 +313,21 @@ def main(stdscr):
                     apply_live(vals)
                     dirty = False
                 save_to_repo(vals)
+                saved = dict(vals)
                 status = "Saved to nixos/hosts/thin/default.nix & config/sway/config!"
     finally:
-        subprocess.run(["sudo", "pkill", "-9", "-x", "tp-smooth-tui"], stderr=subprocess.DEVNULL)
-        if os.path.exists(TMP_BIN):
-            os.remove(TMP_BIN)
-        subprocess.run(["sudo", "systemctl", "start", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
-
-if __name__ == "__main__":
-    curses.wrapper(main)
-
-def safe_addstr(win, y, x, text, attr=0):
-    h, w = win.getmaxyx()
-    if 0 <= y < h and x < w:
         try:
-            win.addstr(y, x, text[:max(0, w - x - 1)], attr)
-        except curses.error:
+            curses.endwin()
+        except Exception:
             pass
-
-def prompt_value(stdscr, label, current, vmin, vmax, is_int):
-    h, w = stdscr.getmaxyx()
-    safe_addstr(stdscr, h - 2, 2, " " * max(0, w - 4), 0)
-    prompt = f"Enter {label} [{vmin}..{vmax}] (cur {current}): "
-    safe_addstr(stdscr, h - 2, 2, prompt, curses.A_BOLD)
-    curses.echo()
-    curses.curs_set(1)
-    stdscr.refresh()
-    try:
-        raw = stdscr.getstr(h - 2, min(w - 12, 2 + len(prompt)), 16).decode("utf-8", errors="ignore").strip()
-        if not raw:
-            return None
-        val = int(float(raw)) if is_int else float(raw.replace(",", "."))
-        val = max(vmin, min(vmax, val))
-        return val if is_int else round(val, 2)
-    except Exception:
-        return None
-    finally:
-        curses.noecho()
-        curses.curs_set(0)
-
-def main(stdscr):
-    curses.curs_set(0)
-    stdscr.keypad(True)
-    if hasattr(curses, "set_escdelay"):
-        curses.set_escdelay(25)
-    curses.use_default_colors()
-    curses.init_pair(1, curses.COLOR_CYAN, -1)
-    curses.init_pair(2, curses.COLOR_GREEN, -1)
-    curses.init_pair(3, curses.COLOR_YELLOW, -1)
-
-    subprocess.run(["gcc", "-O2", str(C_SRC), "-lm", "-o", TMP_BIN], check=True)
-    subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
-
-    vals = load_current()
-    idx = 0
-    dirty = False
-    status = "Live mode active (systemd service paused)"
-    apply_live(vals)
-
-    try:
-        while True:
-            stdscr.erase()
-            safe_addstr(stdscr, 1, 2, "Elan TrackPoint Live Tuner (thin)", curses.A_BOLD | curses.color_pair(1))
-            safe_addstr(stdscr, 2, 2, "j/k or Up/Down: select | h/l or Left/Right: adjust (H/L: fast) | e: type | Bksp: reset item", curses.A_DIM)
-            safe_addstr(stdscr, 3, 2, "Enter: apply live | 1-5: presets | r: reset | s: save to repo | q: quit", curses.A_DIM)
-
-            for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(PARAMS):
-                y = 5 + i
-                sel = (i == idx)
-                v = vals[key]
-                ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
-                bar_w = 24
-                filled = int(round(ratio * bar_w))
-                bar = "#" * filled + "-" * (bar_w - filled)
-                v_str = f"{int(v):4d}" if is_int else f"{v:6.2f}"
-                attr = curses.A_REVERSE | curses.A_BOLD if sel else 0
-                safe_addstr(stdscr, y, 2, f" {label:<18} [{bar}] {v_str} ", attr)
-
-            safe_addstr(stdscr, 15, 2, "Presets: [1] Active  [2] Balanced  [3] Flat  [4] HighResp  [5] Precision", curses.color_pair(3))
-            st_color = curses.color_pair(3) | curses.A_BOLD if dirty else curses.color_pair(2)
-            safe_addstr(stdscr, 19, 2, f"Status: {status}", st_color)
-            stdscr.refresh()
-
-            try:
-                ch = stdscr.getch()
-            except KeyboardInterrupt:
-                break
-            if ch == -1 or ch == curses.KEY_RESIZE:
-                continue
-
-            key, label, _, vmin, vmax, step, big, is_int = PARAMS[idx]
-
-            if ch in (ord("q"), ord("Q"), 27):
-                break
-            elif ch in (curses.KEY_UP, ord("k"), ord("K")):
-                idx = (idx - 1) % len(PARAMS)
-            elif ch in (curses.KEY_DOWN, ord("j"), ord("J")):
-                idx = (idx + 1) % len(PARAMS)
-            elif ch in (curses.KEY_LEFT, ord("h"), curses.KEY_SLEFT, ord("H")):
-                delta = big if ch in (curses.KEY_SLEFT, ord("H")) else step
-                nv = max(vmin, vals[key] - delta)
-                vals[key] = int(round(nv)) if is_int else round(nv, 2)
-                dirty = True
-                status = f"Pending: {label} = {vals[key]} (press Enter to apply)"
-            elif ch in (curses.KEY_RIGHT, ord("l"), curses.KEY_SRIGHT, ord("L")):
-                delta = big if ch in (curses.KEY_SRIGHT, ord("L")) else step
-                nv = min(vmax, vals[key] + delta)
-                vals[key] = int(round(nv)) if is_int else round(nv, 2)
-                dirty = True
-                status = f"Pending: {label} = {vals[key]} (press Enter to apply)"
-            elif ch in (ord("e"), ord("E")):
-                nv = prompt_value(stdscr, label, vals[key], vmin, vmax, is_int)
-                if nv is not None:
-                    vals[key] = nv
-                    dirty = True
-                    status = f"Pending: {label} = {vals[key]} (press Enter to apply)"
-            elif ch in (10, 13, curses.KEY_ENTER):
-                apply_live(vals)
-                dirty = False
-                status = "Applied live! Test TrackPoint now."
-            elif 49 <= ch <= 53 and chr(ch) in PRESETS:
-                pname, pvals = PRESETS[chr(ch)]
-                vals.update(pvals)
-                apply_live(vals)
-                dirty = False
-                status = f"Applied preset: {pname}"
-            elif ch in (ord("r"), ord("R")):
-                vals = load_current()
-                apply_live(vals)
-                dirty = False
-                status = "Reset & applied saved nix/sway values"
-            elif ch in (ord("s"), ord("S")):
-                if dirty:
-                    apply_live(vals)
-                    dirty = False
-                save_to_repo(vals)
-                status = "Saved to nixos/hosts/thin/default.nix & config/sway/config!"
-    finally:
+        print("Restoring trackpoint-smooth.service...")
         subprocess.run(["sudo", "pkill", "-9", "-x", "tp-smooth-tui"], stderr=subprocess.DEVNULL)
         if os.path.exists(TMP_BIN):
             os.remove(TMP_BIN)
-        subprocess.run(["sudo", "systemctl", "start", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
-
-if __name__ == "__main__":
-    curses.wrapper(main)
-
-def safe_addstr(win, y, x, text, attr=0):
-    h, w = win.getmaxyx()
-    if 0 <= y < h and x < w:
-        try:
-            win.addstr(y, x, text[:max(0, w - x - 1)], attr)
-        except curses.error:
-            pass
-
-def prompt_value(stdscr, label, current, vmin, vmax, is_int):
-    h, w = stdscr.getmaxyx()
-    safe_addstr(stdscr, h - 2, 2, " " * max(0, w - 4), 0)
-    prompt = f"Enter {label} [{vmin}..{vmax}] (cur {current}): "
-    safe_addstr(stdscr, h - 2, 2, prompt, curses.A_BOLD)
-    curses.echo()
-    curses.curs_set(1)
-    stdscr.refresh()
-    try:
-        raw = stdscr.getstr(h - 2, min(w - 12, 2 + len(prompt)), 16).decode("utf-8", errors="ignore").strip()
-        if not raw:
-            return None
-        val = int(float(raw)) if is_int else float(raw.replace(",", "."))
-        val = max(vmin, min(vmax, val))
-        return val if is_int else round(val, 2)
-    except Exception:
-        return None
-    finally:
-        curses.noecho()
-        curses.curs_set(0)
-
-def main(stdscr):
-    curses.curs_set(0)
-    stdscr.keypad(True)
-    if hasattr(curses, "set_escdelay"):
-        curses.set_escdelay(25)
-    curses.use_default_colors()
-    curses.init_pair(1, curses.COLOR_CYAN, -1)
-    curses.init_pair(2, curses.COLOR_GREEN, -1)
-    curses.init_pair(3, curses.COLOR_YELLOW, -1)
-
-    subprocess.run(["gcc", "-O2", str(C_SRC), "-lm", "-o", TMP_BIN], check=True)
-    subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
-
-    vals = load_current()
-    idx = 0
-    dirty = False
-    status = "Live mode active (systemd service paused)"
-    apply_live(vals)
-
-    try:
-        while True:
-            stdscr.erase()
-            safe_addstr(stdscr, 1, 2, "Elan TrackPoint Live Tuner (thin)", curses.A_BOLD | curses.color_pair(1))
-            safe_addstr(stdscr, 2, 2, "j/k or Up/Down: select | h/l or Left/Right: adjust (H/L: fast) | e: type | Bksp: reset item", curses.A_DIM)
-            safe_addstr(stdscr, 3, 2, "Enter: apply live | 1-5: presets | r: reset | s: save to repo | q: quit", curses.A_DIM)
-
-            for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(PARAMS):
-                y = 5 + i
-                sel = (i == idx)
-                v = vals[key]
-                ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
-                bar_w = 24
-                filled = int(round(ratio * bar_w))
-                bar = "#" * filled + "-" * (bar_w - filled)
-                v_str = f"{int(v):4d}" if is_int else f"{v:6.2f}"
-                attr = curses.A_REVERSE | curses.A_BOLD if sel else 0
-                safe_addstr(stdscr, y, 2, f" {label:<18} [{bar}] {v_str} ", attr)
-
-            safe_addstr(stdscr, 15, 2, "Presets: [1] Active  [2] Balanced  [3] Flat  [4] HighResp  [5] Precision", curses.color_pair(3))
-            st_color = curses.color_pair(3) | curses.A_BOLD if dirty else curses.color_pair(2)
-            safe_addstr(stdscr, 19, 2, f"Status: {status}", st_color)
-            stdscr.refresh()
-
-            try:
-                ch = stdscr.getch()
-            except KeyboardInterrupt:
-                break
-            if ch == -1 or ch == curses.KEY_RESIZE:
-                continue
-
-            key, label, _, vmin, vmax, step, big, is_int = PARAMS[idx]
-
-            if ch in (ord("q"), ord("Q"), 27):
-                break
-            elif ch in (curses.KEY_UP, ord("k"), ord("K")):
-                idx = (idx - 1) % len(PARAMS)
-            elif ch in (curses.KEY_DOWN, ord("j"), ord("J")):
-                idx = (idx + 1) % len(PARAMS)
-            elif ch in (curses.KEY_LEFT, ord("h"), curses.KEY_SLEFT, ord("H")):
-                delta = big if ch in (curses.KEY_SLEFT, ord("H")) else step
-                nv = max(vmin, vals[key] - delta)
-                vals[key] = int(round(nv)) if is_int else round(nv, 2)
-                dirty = True
-                status = f"Pending: {label} = {vals[key]} (press Enter to apply)"
-            elif ch in (curses.KEY_RIGHT, ord("l"), curses.KEY_SRIGHT, ord("L")):
-                delta = big if ch in (curses.KEY_SRIGHT, ord("L")) else step
-                nv = min(vmax, vals[key] + delta)
-                vals[key] = int(round(nv)) if is_int else round(nv, 2)
-                dirty = True
-                status = f"Pending: {label} = {vals[key]} (press Enter to apply)"
-            elif ch in (ord("e"), ord("E")):
-                nv = prompt_value(stdscr, label, vals[key], vmin, vmax, is_int)
-                if nv is not None:
-                    vals[key] = nv
-                    dirty = True
-                    status = f"Pending: {label} = {vals[key]} (press Enter to apply)"
-            elif ch in (10, 13, curses.KEY_ENTER):
-                apply_live(vals)
-                dirty = False
-                status = "Applied live! Test TrackPoint now."
-            elif 49 <= ch <= 53 and chr(ch) in PRESETS:
-                pname, pvals = PRESETS[chr(ch)]
-                vals.update(pvals)
-                apply_live(vals)
-                dirty = False
-                status = f"Applied preset: {pname}"
-            elif ch in (ord("r"), ord("R")):
-                vals = load_current()
-                apply_live(vals)
-                dirty = False
-                status = "Reset & applied saved nix/sway values"
-            elif ch in (ord("s"), ord("S")):
-                if dirty:
-                    apply_live(vals)
-                    dirty = False
-                save_to_repo(vals)
-                status = "Saved to nixos/hosts/thin/default.nix & config/sway/config!"
-    finally:
-        subprocess.run(["sudo", "pkill", "-9", "-x", "tp-smooth-tui"], stderr=subprocess.DEVNULL)
-        if os.path.exists(TMP_BIN):
-            os.remove(TMP_BIN)
+        subprocess.run([
+            "swaymsg", "-q",
+            f'input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel {saved["sway-accel"]:.2f}; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat'
+        ], stderr=subprocess.DEVNULL)
         subprocess.run(["sudo", "systemctl", "start", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
 
 if __name__ == "__main__":
