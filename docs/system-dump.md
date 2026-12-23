@@ -78,6 +78,7 @@ nixos/hosts/fat/default.nix
 nixos/hosts/fat/hardware.nix
 nixos/hosts/fat/kanata.kbd
 nixos/hosts/scripts/thinkpad-daemon.go
+nixos/hosts/scripts/trackpoint-smooth.c
 nixos/hosts/scripts/watts-step.sh
 nixos/hosts/thin/default.nix
 nixos/hosts/thin/hardware.nix
@@ -116,7 +117,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 7a485c6 (HEAD -> refactor, origin/refactor) chore(docs): correct runtime md dump for thin
+* 5a87546 (HEAD -> refactor, origin/refactor) feat(waybar,cli): replace custom/sys RMB action with systemctl-tui and fix atuin trailing newline filter
+* 7a485c6 chore(docs): correct runtime md dump for thin
 * 93f39df chore(docs): update runtime snapshot (thin)
 * b398f75 style(niri): set scale 1, inner border, and center-on-overflow
 * 6dbbf2b fix(niri): launch clipse listener directly on startup
@@ -972,6 +974,35 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
   - **US layout active:** LED `0 off`.
   - **Battery < 15% (Discharging):** pulses `0 blink` for 1.5s every 15s.
   - **`SIGUSR1`:** forces immediate layout resync (used by `ai.nix` and `CodeCompanion` after LLM streaming finishes).
+## Elan TrackPoint Smoother (`nixos/hosts/scripts/trackpoint-smooth.c`)
+- **Проблема:** Контроллер Elan на `thin` (ThinkPad X390) имеет низкую частоту опроса (~40–60 Гц) и грубое квантование шага, из-за чего при стандартном ускорении `libinput` курсор перескакивает через пиксели.
+- **Принцип работы:** Демон эксклюзивно захватывает физическое устройство (`EVIOCGRAB`), рассчитывает нелинейный/линейный множитель `gain = min(max_gain, base + slope * mag^power)` и сглаживает смещение по времени (EMA + sub-pixel accumulator) на частоте `--hz` в виртуальное устройство `6127:24585:Elan_TrackPoint_Smooth` (`/dev/uinput`).
+
+### Ручная сборка и запуск для тюнинга
+```bash
+gcc -O2 nixos/hosts/scripts/trackpoint-smooth.c -lm -o /tmp/tp-smooth
+sudo pkill -9 -x tp-smooth 2>/dev/null || true; sleep 0.2
+sudo /tmp/tp-smooth --hz 250 --alpha 0.41 --base 2.50 --slope 0.98 --power 0.88 --max-gain 12.0 --deadzone 0.0 --y-ratio 1.15 >/tmp/tp.log 2>&1 &
+sleep 0.3 && swaymsg -q 'input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel -0.65; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat' && cat /tmp/tp.log
+```
+
+### CLI-параметры
+- `--hz` *(по умолчанию `250`, `30..1000`)* — частота отправки интерполированных микрошагов в `uinput`.
+- `--alpha` *(по умолчанию `0.22`, `0.01..1.0`)* — коэффициент сглаживания EMA: меньше (`0.20`) = более плавный/вязкий ход; больше (`0.40–0.48`) = более резкий отклик без инерции.
+- `--base` *(по умолчанию `0.65`)* — базовый множитель на слабом старте (`mag = 1`); отвечает за попиксельную наводку.
+- `--slope` *(по умолчанию `0.55`)* — коэффициент разгона при увеличении давления на трекпоинт.
+- `--power` *(по умолчанию `1.0`)* — показатель степени кривой (`1.0` — строго линейный рост; `< 1.0` — быстрый старт и пологий верх; `> 1.0` — прогрессивный рывок).
+- `--max-gain` *(по умолчанию `12.0`)* — жёсткий потолок множителя скорости (защита от перелётов через экран).
+- `--deadzone` *(по умолчанию `0.0`)* — порог отсечения паразитного дрейфа датчика в покое.
+- `--y-ratio` *(по умолчанию `1.0`)* — компенсация вертикальной оси (`1.15` выравнивает усилие вверх-вниз на экранах 16:9).
+
+### Проверенные пресеты (в связке с `pointer_accel -0.65` .. `-0.75` в Sway/Niri)
+- **Сбалансированный («золотая середина» — быстрый, точный, без инерции):**
+  `--hz 250 --alpha 0.41 --base 2.50 --slope 0.98 --power 0.88 --max-gain 12.0 --deadzone 0.0 --y-ratio 1.15` *(в Sway: `pointer_accel -0.65`)*
+- **Высокая отзывчивость (максимально лёгкий и быстрый ход):**
+  `--hz 250 --alpha 0.48 --base 2.80 --slope 1.15 --power 0.90 --max-gain 14.0 --deadzone 0.0 --y-ratio 1.15` *(в Sway: `pointer_accel -0.55`)*
+- **Попиксельная точность с зажатым потолком (лёгкий старт, спокойный верх):**
+  `--hz 250 --alpha 0.30 --base 1.80 --slope 0.35 --power 0.75 --max-gain 6.2 --deadzone 0.0 --y-ratio 1.15` *(в Sway: `pointer_accel -0.75`)*
 
 ```
 
@@ -2330,6 +2361,201 @@ func main() {
 		conn.Close()
 		time.Sleep(500 * time.Millisecond)
 	}
+}
+
+```
+
+## `nixos/hosts/scripts/trackpoint-smooth.c`
+```c
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <dirent.h>
+#include <math.h>
+#include <poll.h>
+#include <ctype.h>
+#include <linux/input.h>
+#include <linux/uinput.h>
+
+typedef struct {
+    int hz;
+    double alpha;
+    double base;
+    double slope;
+    double power;
+    double max_gain;
+    double deadzone;
+    double y_ratio;
+} Config;
+
+static int find_trackpoint(char *path_out, size_t path_sz, char *name_out, size_t name_sz) {
+    DIR *d = opendir("/dev/input");
+    if (!d) return -1;
+    struct dirent *ent;
+    while ((ent = readdir(d))) {
+        if (strncmp(ent->d_name, "event", 5) != 0) continue;
+        char sys_path[256], name[256] = {0};
+        snprintf(sys_path, sizeof(sys_path), "/sys/class/input/%s/device/name", ent->d_name);
+        FILE *f = fopen(sys_path, "r");
+        if (!f) continue;
+        if (fgets(name, sizeof(name), f)) {
+            name[strcspn(name, "\r\n")] = 0;
+            char low[256];
+            for (size_t i = 0; i <= strlen(name); i++) low[i] = tolower((unsigned char)name[i]);
+            if (strstr(low, "trackpoint")) {
+                snprintf(path_out, path_sz, "/dev/input/%s", ent->d_name);
+                snprintf(name_out, name_sz, "%s", name);
+                fclose(f);
+                closedir(d);
+                return 0;
+            }
+        }
+        fclose(f);
+    }
+    closedir(d);
+    return -1;
+}
+
+static void emit(int fd, uint16_t type, uint16_t code, int32_t val) {
+    struct input_event ie = {0};
+    ie.type = type;
+    ie.code = code;
+    ie.value = val;
+    write(fd, &ie, sizeof(ie));
+}
+
+static void parse_args(int argc, char **argv, Config *cfg) {
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
+            printf("Usage: %s [--hz N] [--alpha F] [--base F] [--slope F] [--power F] [--max-gain F] [--deadzone F] [--y-ratio F]\n", argv[0]);
+            exit(0);
+        }
+        if (i + 1 >= argc) continue;
+        if      (strcmp(argv[i], "--hz") == 0)       cfg->hz       = atoi(argv[++i]);
+        else if (strcmp(argv[i], "--alpha") == 0)    cfg->alpha    = atof(argv[++i]);
+        else if (strcmp(argv[i], "--base") == 0)     cfg->base     = atof(argv[++i]);
+        else if (strcmp(argv[i], "--slope") == 0)    cfg->slope    = atof(argv[++i]);
+        else if (strcmp(argv[i], "--power") == 0)    cfg->power    = atof(argv[++i]);
+        else if (strcmp(argv[i], "--max-gain") == 0) cfg->max_gain = atof(argv[++i]);
+        else if (strcmp(argv[i], "--deadzone") == 0) cfg->deadzone = atof(argv[++i]);
+        else if (strcmp(argv[i], "--y-ratio") == 0)  cfg->y_ratio  = atof(argv[++i]);
+    }
+    if (cfg->hz < 30) cfg->hz = 30;
+    if (cfg->hz > 1000) cfg->hz = 1000;
+    if (cfg->alpha <= 0.0) cfg->alpha = 0.01;
+    if (cfg->alpha > 1.0) cfg->alpha = 1.0;
+}
+
+int main(int argc, char **argv) {
+    Config cfg = {
+        .hz       = 250,
+        .alpha    = 0.22,
+        .base     = 0.65,
+        .slope    = 0.55,
+        .power    = 1.0,
+        .max_gain = 12.0,
+        .deadzone = 0.0,
+        .y_ratio  = 1.0,
+    };
+    parse_args(argc, argv, &cfg);
+
+    char src_path[128], dev_name[256];
+    if (find_trackpoint(src_path, sizeof(src_path), dev_name, sizeof(dev_name)) < 0) {
+        fprintf(stderr, "TrackPoint not found\n");
+        return 1;
+    }
+    int sfd = open(src_path, O_RDONLY | O_NONBLOCK);
+    if (sfd < 0) { perror("open src"); return 1; }
+    if (ioctl(sfd, EVIOCGRAB, 1) < 0) { perror("EVIOCGRAB"); return 1; }
+
+    int ufd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+    if (ufd < 0) { perror("open uinput"); return 1; }
+
+    ioctl(ufd, UI_SET_EVBIT, EV_KEY);
+    ioctl(ufd, UI_SET_EVBIT, EV_REL);
+    ioctl(ufd, UI_SET_KEYBIT, BTN_LEFT);
+    ioctl(ufd, UI_SET_KEYBIT, BTN_RIGHT);
+    ioctl(ufd, UI_SET_KEYBIT, BTN_MIDDLE);
+    ioctl(ufd, UI_SET_RELBIT, REL_X);
+    ioctl(ufd, UI_SET_RELBIT, REL_Y);
+    ioctl(ufd, UI_SET_RELBIT, REL_WHEEL);
+    ioctl(ufd, UI_SET_RELBIT, REL_HWHEEL);
+
+    struct uinput_setup usetup = {0};
+    usetup.id.bustype = BUS_USB;
+    usetup.id.vendor  = 0x17ef;
+    usetup.id.product = 0x6009;
+    strcpy(usetup.name, "Elan TrackPoint Smooth");
+    ioctl(ufd, UI_DEV_SETUP, &usetup);
+    ioctl(ufd, UI_DEV_CREATE);
+    usleep(150000);
+
+    printf("Active: %s (%s) | hz=%d alpha=%.2f base=%.2f slope=%.2f power=%.2f max_gain=%.1f deadzone=%.2f y_ratio=%.2f\n",
+           src_path, dev_name, cfg.hz, cfg.alpha, cfg.base, cfg.slope, cfg.power, cfg.max_gain, cfg.deadzone, cfg.y_ratio);
+    fflush(stdout);
+
+    struct pollfd pfd = { .fd = sfd, .events = POLLIN };
+    double target_x = 0, target_y = 0, rem_x = 0, rem_y = 0;
+    int32_t acc_x = 0, acc_y = 0;
+    int poll_ms = 1000 / cfg.hz;
+    if (poll_ms < 1) poll_ms = 1;
+
+    while (1) {
+        int ret = poll(&pfd, 1, poll_ms);
+        if (ret > 0 && (pfd.revents & POLLIN)) {
+            struct input_event ie;
+            while (read(sfd, &ie, sizeof(ie)) == sizeof(ie)) {
+                if (ie.type == EV_REL) {
+                    if (ie.code == REL_X) acc_x += ie.value;
+                    else if (ie.code == REL_Y) acc_y += ie.value;
+                    else { emit(ufd, EV_REL, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0); }
+                } else if (ie.type == EV_KEY) {
+                    emit(ufd, EV_KEY, ie.code, ie.value);
+                    emit(ufd, EV_SYN, SYN_REPORT, 0);
+                } else if (ie.type == EV_SYN) {
+                    if (acc_x || acc_y) {
+                        double dx = (double)acc_x;
+                        double dy = (double)acc_y * cfg.y_ratio;
+                        double mag = hypot(dx, dy);
+                        if (mag > cfg.deadzone) {
+                            double gain = cfg.base + cfg.slope * pow(mag, cfg.power);
+                            if (gain > cfg.max_gain) gain = cfg.max_gain;
+                            target_x += dx * gain;
+                            target_y += dy * gain;
+                        }
+                        acc_x = acc_y = 0;
+                    }
+                }
+            }
+        }
+
+        if (fabs(target_x) < 0.01 && fabs(target_y) < 0.01) {
+            target_x = target_y = 0;
+            continue;
+        }
+
+        double sx = target_x * cfg.alpha;
+        double sy = target_y * cfg.alpha;
+        target_x -= sx;
+        target_y -= sy;
+        rem_x += sx;
+        rem_y += sy;
+
+        int32_t ox = (int32_t)trunc(rem_x);
+        int32_t oy = (int32_t)trunc(rem_y);
+        rem_x -= ox;
+        rem_y -= oy;
+
+        if (ox || oy) {
+            if (ox) emit(ufd, EV_REL, REL_X, ox);
+            if (oy) emit(ufd, EV_REL, REL_Y, oy);
+            emit(ufd, EV_SYN, SYN_REPORT, 0);
+        }
+    }
+    return 0;
 }
 
 ```
@@ -6288,6 +6514,7 @@ in
 │   │   │   └── kanata.kbd
 │   │   ├── scripts/
 │   │   │   └── thinkpad-daemon.go
+│   │   │   └── trackpoint-smooth.c
 │   │   │   └── watts-step.sh
 │   │   ├── thin/
 │   │   │   └── default.nix

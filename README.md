@@ -126,6 +126,7 @@
 │   │   │   └── kanata.kbd
 │   │   ├── scripts/
 │   │   │   └── thinkpad-daemon.go
+│   │   │   └── trackpoint-smooth.c
 │   │   │   └── watts-step.sh
 │   │   ├── thin/
 │   │   │   └── default.nix
