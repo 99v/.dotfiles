@@ -37,6 +37,11 @@ MORPH_MODES = [
         (50,  dict(alpha=0.65, base=2.15, slope=1.35, power=1.55, **{"max-gain":18.0}, **{"sway-accel":-0.65})),
         (100, dict(alpha=0.85, base=2.45, slope=2.40, power=2.05, **{"max-gain":30.0}, **{"sway-accel":-0.55})),
     ]),
+    ("Plateau-Cruise", [
+        (0,   dict(alpha=0.45, base=2.40, slope=0.06, power=0.70, **{"max-gain":4.0},  **{"sway-accel":-0.70})),
+        (50,  dict(alpha=0.55, base=3.10, slope=0.10, power=0.65, **{"max-gain":5.5},  **{"sway-accel":-0.60})),
+        (100, dict(alpha=0.65, base=3.80, slope=0.15, power=0.60, **{"max-gain":7.0},  **{"sway-accel":-0.50})),
+    ]),
 ]
 
 def apply_morph(vals, pct, mode_idx=0):
@@ -117,11 +122,11 @@ PARAM_HELP = {
     "feel": [
         "Мета-морф (клавиша m = режим):",
         "1. Balanced: общий баланс.",
-        "2. Heavy-Sniper: плотный, вязкий",
-        "   ход без срывов и разгона.",
+        "2. Heavy-Sniper: вязкий контроль.",
         "3. Feather-Flick: точный старт",
-        "   + резкий бросок на размахе",
-        "   (как трекпад macOS).",
+        "   + резкий бросок на размахе.",
+        "4. Plateau-Cruise: ровная полка",
+        "   скорости без пинков сверху.",
     ],
     "hz": [
         "Частота вывода (uinput):",
