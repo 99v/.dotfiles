@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* b0f8b91 (HEAD -> refactor, origin/refactor) feat(thinkpad): normalize curve power around mag/1.5 for Elan sensor
+* d2a68e9 (HEAD -> refactor, origin/refactor) chore(thinkpad): sync trackpoint-smooth defaults and silence format warning
+* b0f8b91 feat(thinkpad): normalize curve power around mag/1.5 for Elan sensor
 * f75b092 feat(waybar,sway): launch trackpoint TUI on middle-click of snowflake
 * ad7a7e4 feat(thinkpad): add interactive TUI tuner for trackpoint-smooth
 * b0277f7 feat(thinkpad): add interactive TUI tuner for trackpoint-smooth
@@ -2642,7 +2643,7 @@ fi
       ExecStart = "${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } ''
         mkdir -p $out/bin
         gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth
-      ''}/bin/trackpoint-smooth --hz 250 --alpha 0.68 --base 3.30 --slope 4.65 --power 2.55 --max-gain 7.5 --deadzone 0.10 --y-ratio 1.00";
+      ''}/bin/trackpoint-smooth --hz 60 --alpha 0.80 --base 2.30 --slope 0.65 --power 0.80 --max-gain 13.5 --deadzone 0.10 --y-ratio 1.00";
     };
   };
 
@@ -6901,6 +6902,40 @@ PARAMS = [
     ("sway-accel", "Sway Libinput",   -0.55,-1.00, 1.00, 0.05, 0.20, False),
 ]
 
+
+MORPH_MODES = [
+    ("Balanced", [
+        (0,   dict(alpha=0.25, base=1.90, slope=0.35, power=0.80, **{"max-gain":6.5},  **{"sway-accel":-0.75})),
+        (50,  dict(alpha=0.60, base=2.40, slope=1.10, power=1.25, **{"max-gain":15.0}, **{"sway-accel":-0.60})),
+        (100, dict(alpha=0.80, base=3.40, slope=1.65, power=1.55, **{"max-gain":22.0}, **{"sway-accel":-0.50})),
+    ]),
+    ("Heavy-Sniper", [
+        (0,   dict(alpha=0.20, base=1.70, slope=0.20, power=0.85, **{"max-gain":5.0},  **{"sway-accel":-0.80})),
+        (50,  dict(alpha=0.26, base=2.50, slope=0.35, power=0.95, **{"max-gain":7.5},  **{"sway-accel":-0.65})),
+        (100, dict(alpha=0.32, base=3.50, slope=0.50, power=1.00, **{"max-gain":10.0}, **{"sway-accel":-0.55})),
+    ]),
+    ("Feather-Flick", [
+        (0,   dict(alpha=0.45, base=1.80, slope=0.50, power=1.10, **{"max-gain":8.0},  **{"sway-accel":-0.75})),
+        (50,  dict(alpha=0.65, base=2.15, slope=1.35, power=1.55, **{"max-gain":18.0}, **{"sway-accel":-0.65})),
+        (100, dict(alpha=0.85, base=2.45, slope=2.40, power=2.05, **{"max-gain":30.0}, **{"sway-accel":-0.55})),
+    ]),
+]
+
+def apply_morph(vals, pct, mode_idx=0):
+    pct = max(0, min(100, int(pct)))
+    _, nodes = MORPH_MODES[mode_idx % len(MORPH_MODES)]
+    if pct <= 50:
+        p0, n0 = nodes[0]
+        p1, n1 = nodes[1]
+    else:
+        p0, n0 = nodes[1]
+        p1, n1 = nodes[2]
+    t = (pct - p0) / float(p1 - p0)
+    t = t * t * (3.0 - 2.0 * t)
+    for k in n0:
+        v = n0[k] + (n1[k] - n0[k]) * t
+        vals[k] = round(v, 1) if k == "max-gain" else round(v, 2)
+
 PRESETS = {
     "1": ("Active (Saved)",     dict(hz=250, alpha=0.68, base=3.90, slope=1.45, power=1.80, **{"max-gain":9.5},  deadzone=0.0, **{"y-ratio":1.00, "sway-accel":-0.55})),
     "2": ("Balanced (Gold)",    dict(hz=250, alpha=0.41, base=2.50, slope=0.98, power=0.88, **{"max-gain":12.0}, deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.65})),
@@ -6911,6 +6946,7 @@ PRESETS = {
 
 def load_current():
     vals = {k: d for k, _, d, *_ in PARAMS}
+    vals["feel"] = 50
     if THIN_NIX.exists():
         txt = THIN_NIX.read_text()
         for k in vals:
@@ -6960,6 +6996,15 @@ def save_to_repo(vals):
 
 
 PARAM_HELP = {
+    "feel": [
+        "Мета-морф (клавиша m = режим):",
+        "1. Balanced: общий баланс.",
+        "2. Heavy-Sniper: плотный, вязкий",
+        "   ход без срывов и разгона.",
+        "3. Feather-Flick: точный старт",
+        "   + резкий бросок на размахе",
+        "   (как трекпад macOS).",
+    ],
     "hz": [
         "Частота вывода (uinput):",
         "Сколько раз в секунду микрошаги",
@@ -7104,9 +7149,11 @@ def main(stdscr):
     subprocess.run(["gcc", "-O2", str(C_SRC), "-lm", "-o", TMP_BIN], check=True)
     subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
 
+    UI_ITEMS = [("feel", "Feel Morph (%)", 50, 0, 100, 5, 15, True)] + PARAMS
     saved = load_current()
     vals = dict(saved)
     idx = 0
+    morph_mode = 0
     dirty = False
     status = "Live mode active (systemd service paused)"
     apply_live(vals)
@@ -7116,9 +7163,9 @@ def main(stdscr):
             stdscr.erase()
             safe_addstr(stdscr, 1, 2, "Elan TrackPoint Live Tuner (thin)", curses.A_BOLD | curses.color_pair(1))
             safe_addstr(stdscr, 2, 2, "j/k or Up/Down: select | h/l or Left/Right: adjust (H/L: fast) | e: type | Bksp: reset item", curses.A_DIM)
-            safe_addstr(stdscr, 3, 2, "Enter: apply live | 1-5: presets | r: reset | s: save to repo | q: quit", curses.A_DIM)
+            safe_addstr(stdscr, 3, 2, "Enter: apply | m: morph mode | 1-5: presets | r: reset | s: save | q: quit", curses.A_DIM)
 
-            for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(PARAMS):
+            for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(UI_ITEMS):
                 y = 5 + i
                 sel = (i == idx)
                 v = vals[key]
@@ -7127,14 +7174,15 @@ def main(stdscr):
                 filled = int(round(ratio * bar_w))
                 bar = "#" * filled + "-" * (bar_w - filled)
                 v_str = f"{int(v):4d}" if is_int else f"{v:6.2f}"
+                if key == "feel": label = f"Feel [{MORPH_MODES[morph_mode][0]}]"
                 attr = curses.A_REVERSE | curses.A_BOLD if sel else 0
                 safe_addstr(stdscr, y, 2, f" {label:<18} [{bar}] {v_str} ", attr)
 
-            cur_key = PARAMS[idx][0]
+            cur_key = UI_ITEMS[idx][0]
             draw_help_panel(stdscr, cur_key, vals[cur_key])
-            safe_addstr(stdscr, 17, 2, "Presets: [1] Active  [2] Balanced  [3] Flat  [4] HighResp  [5] Precision", curses.color_pair(3))
+            safe_addstr(stdscr, 18, 2, "Presets: [1] Active  [2] Balanced  [3] Flat  [4] HighResp  [5] Precision", curses.color_pair(3))
             st_color = curses.color_pair(3) | curses.A_BOLD if dirty else curses.color_pair(2)
-            safe_addstr(stdscr, 19, 2, f"Status: {status}", st_color)
+            safe_addstr(stdscr, 20, 2, f"Status: {status}", st_color)
             stdscr.refresh()
 
             try:
@@ -7144,30 +7192,36 @@ def main(stdscr):
             if ch == -1 or ch == curses.KEY_RESIZE:
                 continue
 
-            key, label, _, vmin, vmax, step, big, is_int = PARAMS[idx]
+            key, label, _, vmin, vmax, step, big, is_int = UI_ITEMS[idx]
 
             if ch in (ord("q"), ord("Q"), 27):
                 break
             elif ch in (curses.KEY_UP, ord("k"), ord("K")):
-                idx = (idx - 1) % len(PARAMS)
+                idx = (idx - 1) % len(UI_ITEMS)
             elif ch in (curses.KEY_DOWN, ord("j"), ord("J")):
-                idx = (idx + 1) % len(PARAMS)
+                idx = (idx + 1) % len(UI_ITEMS)
             elif ch in (curses.KEY_LEFT, ord("h"), curses.KEY_SLEFT, ord("H")):
                 delta = big if ch in (curses.KEY_SLEFT, ord("H")) else step
                 nv = max(vmin, vals[key] - delta)
                 vals[key] = int(round(nv)) if is_int else round(nv, 2)
+                if key == "feel":
+                    apply_morph(vals, vals["feel"], morph_mode)
                 dirty = True
                 status = f"Pending: {label} = {vals[key]} (press Enter to apply)"
             elif ch in (curses.KEY_RIGHT, ord("l"), curses.KEY_SRIGHT, ord("L")):
                 delta = big if ch in (curses.KEY_SRIGHT, ord("L")) else step
                 nv = min(vmax, vals[key] + delta)
                 vals[key] = int(round(nv)) if is_int else round(nv, 2)
+                if key == "feel":
+                    apply_morph(vals, vals["feel"], morph_mode)
                 dirty = True
                 status = f"Pending: {label} = {vals[key]} (press Enter to apply)"
             elif ch in (ord("e"), ord("E")):
                 nv = prompt_value(stdscr, label, vals[key], vmin, vmax, is_int)
                 if nv is not None:
                     vals[key] = nv
+                    if key == "feel":
+                        apply_morph(vals, vals["feel"], morph_mode)
                     dirty = True
                     status = f"Pending: {label} = {vals[key]} (press Enter to apply)"
             elif ch in (10, 13, curses.KEY_ENTER):
@@ -7184,6 +7238,11 @@ def main(stdscr):
                 vals[key] = saved[key]
                 dirty = True
                 status = f"Reset {label} -> {vals[key]} (press Enter to apply)"
+            elif ch in (ord("m"), ord("M")):
+                morph_mode = (morph_mode + 1) % len(MORPH_MODES)
+                apply_morph(vals, vals["feel"], morph_mode)
+                dirty = True
+                status = f"Morph mode: {MORPH_MODES[morph_mode][0]} ({vals['feel']}%) - Enter to apply"
             elif ch in (ord("r"), ord("R")):
                 vals = dict(saved)
                 apply_live(vals)
