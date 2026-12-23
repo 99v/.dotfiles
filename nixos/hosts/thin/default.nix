@@ -94,7 +94,7 @@
       ExecStart = "${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } ''
         mkdir -p $out/bin
         gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth
-      ''}/bin/trackpoint-smooth --hz 250 --alpha 0.42 --base 3.10 --slope 0.45 --power 1.0 --max-gain 9.5 --deadzone 0.0 --y-ratio 1.15";
+      ''}/bin/trackpoint-smooth --hz 250 --alpha 0.68 --base 3.90 --slope 1.45 --power 1.80 --max-gain 9.5 --deadzone 0.00 --y-ratio 1.00";
     };
   };
 
