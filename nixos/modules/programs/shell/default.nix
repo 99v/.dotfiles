@@ -214,7 +214,7 @@
       search_mode = "fuzzy";
       filter_mode = "global";
       history_filter = [
-        "(?s).*\\n.*"
+        "(?s).+\\n.+"
         "^#"
         "^python3 -c"
       ];

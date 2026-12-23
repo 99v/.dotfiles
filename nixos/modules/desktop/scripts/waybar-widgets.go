@@ -1063,7 +1063,7 @@ func runSys() {
 		unitLine = fmt.Sprintf("<span color='#f7768e'>%d failed units</span>", totalFailed)
 	}
 
-	tip := fmt.Sprintf("<b>Local AI (llama-server):</b> %s\n<b>Systemd:</b> %s\n<i>LMB: toggle AI • RMB: inspect units</i>", aiState, unitLine)
+	tip := fmt.Sprintf("<b>Local AI (llama-server):</b> %s\n<b>Systemd:</b> %s\n<i>LMB: toggle AI • RMB: systemctl-tui</i>", aiState, unitLine)
 
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetEscapeHTML(false)

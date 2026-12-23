@@ -116,7 +116,8 @@ scripts/sync-docs.py
 
 ## Commit History (all branches)
 ```text
-* 93f39df (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* 7a485c6 (HEAD -> refactor, origin/refactor) chore(docs): correct runtime md dump for thin
+* 93f39df chore(docs): update runtime snapshot (thin)
 * b398f75 style(niri): set scale 1, inner border, and center-on-overflow
 * 6dbbf2b fix(niri): launch clipse listener directly on startup
 * f0affc8 feat(niri,waybar): import configured niri layout and waybar styling
@@ -4138,7 +4139,7 @@ func runSys() {
 		unitLine = fmt.Sprintf("<span color='#f7768e'>%d failed units</span>", totalFailed)
 	}
 
-	tip := fmt.Sprintf("<b>Local AI (llama-server):</b> %s\n<b>Systemd:</b> %s\n<i>LMB: toggle AI • RMB: inspect units</i>", aiState, unitLine)
+	tip := fmt.Sprintf("<b>Local AI (llama-server):</b> %s\n<b>Systemd:</b> %s\n<i>LMB: toggle AI • RMB: systemctl-tui</i>", aiState, unitLine)
 
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetEscapeHTML(false)
@@ -4482,6 +4483,7 @@ func main() {
     espeak-ng
     nh
     navi
+    systemctl-tui
     bluetui
     bluetuith
     nvd
@@ -5667,7 +5669,7 @@ in
       search_mode = "fuzzy";
       filter_mode = "global";
       history_filter = [
-        "(?s).*\\n.*"
+        "(?s).+\\n.+"
         "^#"
         "^python3 -c"
       ];

@@ -68,6 +68,7 @@
     espeak-ng
     nh
     navi
+    systemctl-tui
     bluetui
     bluetuith
     nvd
