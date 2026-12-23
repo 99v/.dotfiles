@@ -118,7 +118,7 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 8975455 (HEAD -> refactor, origin/refactor) feat(thinkpad): add interactive TUI tuner for trackpoint-smooth
+* ad7a7e4 (HEAD -> refactor, origin/refactor) feat(thinkpad): add interactive TUI tuner for trackpoint-smooth
 * b0277f7 feat(thinkpad): add interactive TUI tuner for trackpoint-smooth
 * 6031e64 docs(thinkpad): add min/max parameter ranges for trackpoint-smooth
 * a36ee91 feat(thinkpad): add declarative X390 trackpoint-smooth daemon
@@ -2640,7 +2640,7 @@ fi
       ExecStart = "${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } ''
         mkdir -p $out/bin
         gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth
-      ''}/bin/trackpoint-smooth --hz 250 --alpha 0.68 --base 3.90 --slope 1.45 --power 1.80 --max-gain 9.5 --deadzone 0.00 --y-ratio 1.00";
+      ''}/bin/trackpoint-smooth --hz 250 --alpha 0.68 --base 3.30 --slope 4.65 --power 2.55 --max-gain 7.5 --deadzone 0.10 --y-ratio 1.00";
     };
   };
 

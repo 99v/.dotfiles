@@ -1730,6 +1730,7 @@ input "6127:24585:Elan_TrackPoint_Smooth" {
 # Window Rules
 for_window [app_id="flameshot"] border pixel 0, floating enable, fullscreen disable, move absolute position 0 0
 for_window [app_id="floating_clip"] floating enable, border pixel 10, resize set 920 640, move position center
+for_window [app_id="tp-tui"] floating enable, border pixel 2, resize set 1020 560, move position center
 for_window [app_id="btop_full"] fullscreen enable
 for_window [class="(?i)feh"] floating enable, move position center
 for_window [app_id="(?i)swayimg"] floating enable, move position center
@@ -2265,7 +2266,8 @@ switch slider {
         "interval": 1,
         "signal": 12,
         "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server; pkill -RTMIN+12 -x .waybar-wrapped'",
-        "on-click-right": "kitty --app-id=floating_clip -e systemctl-tui"
+        "on-click-right": "kitty --app-id=floating_clip -e systemctl-tui",
+        "on-click-middle": "foot --app-id=tp-tui -e sh -c 'sudo -v && python3 ~/.dotfiles/scripts/tp-tui.py'"
     },
     "custom/language": {
         "exec": "waybar-widgets lang-watch",
