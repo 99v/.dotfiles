@@ -95,7 +95,7 @@ int main(int argc, char **argv) {
                 } else if (ie.type == EV_SYN && (ax || ay)) {
                     double dx = ax, dy = ay * c.y_ratio, mag = hypot(dx, dy);
                     if (mag > c.deadzone) {
-                        double g = c.base + c.slope * pow(mag, c.power);
+                        double g = c.base + c.slope * pow(mag / 1.5, c.power);
                         if (g > c.max_gain) g = c.max_gain;
                         tx += dx * g; ty += dy * g;
                     }

@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* ad7a7e4 (HEAD -> refactor, origin/refactor) feat(thinkpad): add interactive TUI tuner for trackpoint-smooth
+* f75b092 (HEAD -> refactor, origin/refactor) feat(waybar,sway): launch trackpoint TUI on middle-click of snowflake
+* ad7a7e4 feat(thinkpad): add interactive TUI tuner for trackpoint-smooth
 * b0277f7 feat(thinkpad): add interactive TUI tuner for trackpoint-smooth
 * 6031e64 docs(thinkpad): add min/max parameter ranges for trackpoint-smooth
 * a36ee91 feat(thinkpad): add declarative X390 trackpoint-smooth daemon
@@ -2481,7 +2482,7 @@ int main(int argc, char **argv) {
                 } else if (ie.type == EV_SYN && (ax || ay)) {
                     double dx = ax, dy = ay * c.y_ratio, mag = hypot(dx, dy);
                     if (mag > c.deadzone) {
-                        double g = c.base + c.slope * pow(mag, c.power);
+                        double g = c.base + c.slope * pow(mag / 1.5, c.power);
                         if (g > c.max_gain) g = c.max_gain;
                         tx += dx * g; ty += dy * g;
                     }
@@ -6995,13 +6996,13 @@ PARAM_HELP = {
         "  сильном давлении пальцем.",
     ],
     "power": [
-        "Форма кривой разгона:",
-        "Степень в формуле ускорения.",
-        "1.00: строго линейный рост.",
-        "< 1.00 (0.75): быстрый старт",
-        "  и пологий спокойный верх.",
-        "> 1.00 (1.30): медленный старт",
-        "  и резкий рывок в конце.",
+        "Форма кривой (mag / 1.5)^p:",
+        "Нормирована под шаг Elan.",
+        "1.00: линейный рост от усилия.",
+        "< 1.00 (0.60): легче старт на",
+        "  mag=1 и спокойнее верх.",
+        "> 1.00 (1.60): точнее старт,",
+        "  но резкий рывок при нажиме.",
     ],
     "max-gain": [
         "Потолок множителя (Clamp):",
