@@ -13,6 +13,8 @@ COMMON_TAIL = [
     ("y-ratio",    "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.05,  0.25, False),
     ("scale",        "Output Scale",    0.50,  0.10,  2.00,  0.05,  0.25, False),
     ("scroll-speed", "Hi-Res Scroll",   1.00,  0.00,  3.00,  0.01,  0.10, False),
+    ("snapback-ms",  "Snapback (ms)",     35,     0,    80,     5,    15, True),
+    ("vec-smooth",   "Vector Angle",    0.65,  0.00,  1.00,  0.05,  0.20, False),
 ]
 
 PARAMS_V1 = [
@@ -137,17 +139,17 @@ def load_current():
         if "--engine v2" in txt: engine = "v2"
         for k in vals:
             m = re.search(rf"--{k}\s+([0-9.]+)", txt)
-            if m: vals[k] = int(float(m.group(1))) if k in ("hz", "sens", "speed") else float(m.group(1))
+            if m: vals[k] = int(float(m.group(1))) if k in ("hz", "sens", "speed", "snapback-ms") else float(m.group(1))
     return engine, morph_mode, vals
 
 def build_flags(engine, vals):
     if engine == "v1":
         return (f"--engine v1 --hz {int(vals['hz'])} --alpha {vals['alpha']:.2f} --base {vals['base']:.2f} "
                 f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} "
-                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f}")
+                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f}")
     return (f"--engine v2 --hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
             f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} "
-            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f}")
+            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f}")
 
 def apply_live(engine, vals):
     subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
@@ -308,6 +310,21 @@ PARAM_HELP = {
         "1.12-1.20: компенсирует",
         "  широкий экран 16:9.",
     ],
+    "vec-smooth": [
+        "Радиальное сглаживание угла:",
+        "Выравнивает вектор диагонали",
+        "между дискретными тиками Elan,",
+        "убирая лесенку на малых углах.",
+        "0.00: поканальный X/Y.",
+        "0.60-0.85: гладкие диагонали.",
+    ],
+    "snapback-ms": [
+        "Защита от отскока (Anti-Snapback):",
+        "Окно (мс) после броска, когда",
+        "игнорируется обратный тик от",
+        "распрямления резинки шляпки.",
+        "0: выкл | 35 мс: оптимум.",
+    ],
     "scroll-speed": [
         "Плавный Hi-Res скролл (СКМ):",
         "120 ед. = 1 шаг колеса (попикс.).",
@@ -390,8 +407,8 @@ def main(stdscr):
             cur_key = params[idx][0]
             draw_help_panel(stdscr, cur_key, vals[cur_key])
             p_bar = "  ".join(f"[{k}] {v[0]}" for k, v in presets.items())
-            safe_addstr(stdscr, 17, 2, f"Presets: {p_bar}", curses.color_pair(3))
-            safe_addstr(stdscr, 19, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
+            safe_addstr(stdscr, 19, 2, f"Presets: {p_bar}", curses.color_pair(3))
+            safe_addstr(stdscr, 21, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
             stdscr.refresh()
             ch = stdscr.getch()
             if ch in (-1, curses.KEY_RESIZE): continue

@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 54ae9e0 (HEAD -> refactor, origin/refactor) fix(thinkpad): remove leftover SWAY_CFG lookup in load_current
+* 2769886 (HEAD -> refactor, origin/refactor) feat(thinkpad): add reverse-direction braking and anti-snapback filter
+* 54ae9e0 fix(thinkpad): remove leftover SWAY_CFG lookup in load_current
 * a99fa92 feat(thinkpad): save and restore full tp-tui state including Feel Morph position
 * 8bd811e fix(thinkpad): pass TP_ARGS cleanly via systemd Environment without bash brace expansion
 * d57eca2 feat(thinkpad): expose Knee Threshold slider and morph bindings in tp-tui
@@ -2439,10 +2440,10 @@ func main() {
 
 typedef struct {
     int engine; // 1 = impulse EMA, 2 = X250 velocity + One-Euro
-    int hz, sens, speed;
+    int hz, sens, speed, snapback_ms;
     double alpha, base, slope, power, max_gain;
     double min_cutoff, beta, curve;
-    double deadzone, y_ratio, scale, scroll_speed;
+    double deadzone, y_ratio, scale, scroll_speed, vec_smooth;
 } Config;
 
 static double now_sec(void) {
@@ -2487,14 +2488,15 @@ static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
 
 int main(int argc, char **argv) {
     Config c = {
-        .engine = 1, .hz = 250, .sens = 175, .speed = 135,
+        .engine = 1, .hz = 250, .snapback_ms = 35, .sens = 175, .speed = 135,
         .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1,
         .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
-        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00
+        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65
     };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--engine"))     c.engine     = (!strcmp(argv[++i], "v2") || !strcmp(argv[i], "2")) ? 2 : 1;
         else if (!strcmp(argv[i], "--hz"))         c.hz         = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--snapback-ms")) c.snapback_ms = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--alpha"))      c.alpha      = atof(argv[++i]);
         else if (!strcmp(argv[i], "--base"))       c.base       = atof(argv[++i]);
         else if (!strcmp(argv[i], "--slope"))      c.slope      = atof(argv[++i]);
@@ -2509,6 +2511,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--y-ratio"))    c.y_ratio    = atof(argv[++i]);
         else if (!strcmp(argv[i], "--scale"))        c.scale        = atof(argv[++i]);
         else if (!strcmp(argv[i], "--scroll-speed")) c.scroll_speed = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--vec-smooth"))   c.vec_smooth   = atof(argv[++i]);
     }
     if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
     if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
@@ -2540,7 +2543,7 @@ int main(int argc, char **argv) {
     struct pollfd pfd = { .fd = sfd, .events = POLLIN };
     double tx = 0, ty = 0, rx = 0, ry = 0;
     double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0;
-    double last_pkt = 0, last_tick = now_sec(), last_fast_t = 0, last_dir_x = 0, last_dir_y = 0;
+    double last_pkt = 0, last_tick = now_sec(), last_fast_t = 0, last_dir_x = 0, last_dir_y = 0, dir_x = 0, dir_y = 0;
     int32_t ax = 0, ay = 0;
     int mid_down = 0, mid_scrolled = 0, scroll_axis = 0; // 0=none, 1=Y, 2=X
     double scr_rx = 0, scr_ry = 0, scr_vx = 0, scr_vy = 0;
@@ -2587,7 +2590,7 @@ int main(int argc, char **argv) {
                     double now_ev = now_sec();
                     double dx = ax, dy = ay * c.y_ratio, mag = hypot(dx, dy);
                     // Anti-Snapback: подавление одиночного обратного тика от распрямления резинки в течение 35 мс после броска
-                    if (mag > 0.0 && mag <= 1.5 && (now_ev - last_fast_t) < 0.035 && (dx * last_dir_x + dy * last_dir_y) < 0.0) {
+                    if (mag > 0.0 && mag <= 1.5 && c.snapback_ms > 0 && (now_ev - last_fast_t) < (c.snapback_ms / 1000.0) && (dx * last_dir_x + dy * last_dir_y) < 0.0) {
                         ax = ay = 0;
                         continue;
                     }
@@ -2603,6 +2606,24 @@ int main(int argc, char **argv) {
                     } else {
                         if (dx * cvx < 0.0) { cvx = 0.0; dvx = 0.0; }
                         if (dy * cvy < 0.0) { cvy = 0.0; dvy = 0.0; }
+                    }
+                    // Векторное (радиальное) сглаживание угла на малой тяге против «лесенки»
+                    if (mag > 0.0) {
+                        double ux = dx / mag, uy = dy / mag;
+                        if ((now_ev - last_pkt) > 0.045 || (ux * dir_x + uy * dir_y) < 0.0 || c.vec_smooth <= 0.0) {
+                            dir_x = ux; dir_y = uy;
+                        } else {
+                            // На малой тяге (mag <= 3) сглаживаем угол сильнее, на бросках — ослабляем
+                            double speed_fade = (mag >= 4.0) ? 0.15 : (1.0 - 0.2 * (mag - 1.0));
+                            double w = c.vec_smooth * speed_fade;
+                            if (w > 0.92) w = 0.92;
+                            dir_x = dir_x * w + ux * (1.0 - w);
+                            dir_y = dir_y * w + uy * (1.0 - w);
+                            double dlen = hypot(dir_x, dir_y);
+                            if (dlen > 1e-6) { dir_x /= dlen; dir_y /= dlen; }
+                        }
+                        dx = dir_x * mag;
+                        dy = dir_y * mag;
                     }
                     if (c.engine == 1) {
                         if (mag > c.deadzone) {
@@ -2815,7 +2836,7 @@ fi
       Restart = "always";
       RestartSec = 2;
       Nice = -15;
-      Environment = [ "TP_ARGS=--engine v2 --hz 240 --sens 237 --speed 129 --min-cutoff 4.19 --beta 0.0000 --curve 1.17 --deadzone 0.00 --y-ratio 1.00 --scale 0.15 --scroll-speed 0.25" ];
+      Environment = [ "TP_ARGS=--engine v2 --hz 240 --sens 237 --speed 129 --min-cutoff 4.19 --beta 0.0000 --curve 1.17 --deadzone 0.00 --y-ratio 1.00 --vec-smooth 0.65 --scale 0.15 --scroll-speed 0.25" ];
       EnvironmentFile = "-/var/lib/trackpoint-smooth/profile.env";
       ExecStart = pkgs.writeShellScript "tp-smooth-run" (
         "exec "
@@ -7073,6 +7094,8 @@ COMMON_TAIL = [
     ("y-ratio",    "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.05,  0.25, False),
     ("scale",        "Output Scale",    0.50,  0.10,  2.00,  0.05,  0.25, False),
     ("scroll-speed", "Hi-Res Scroll",   1.00,  0.00,  3.00,  0.01,  0.10, False),
+    ("snapback-ms",  "Snapback (ms)",     35,     0,    80,     5,    15, True),
+    ("vec-smooth",   "Vector Angle",    0.65,  0.00,  1.00,  0.05,  0.20, False),
 ]
 
 PARAMS_V1 = [
@@ -7197,17 +7220,17 @@ def load_current():
         if "--engine v2" in txt: engine = "v2"
         for k in vals:
             m = re.search(rf"--{k}\s+([0-9.]+)", txt)
-            if m: vals[k] = int(float(m.group(1))) if k in ("hz", "sens", "speed") else float(m.group(1))
+            if m: vals[k] = int(float(m.group(1))) if k in ("hz", "sens", "speed", "snapback-ms") else float(m.group(1))
     return engine, morph_mode, vals
 
 def build_flags(engine, vals):
     if engine == "v1":
         return (f"--engine v1 --hz {int(vals['hz'])} --alpha {vals['alpha']:.2f} --base {vals['base']:.2f} "
                 f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} "
-                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f}")
+                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f}")
     return (f"--engine v2 --hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
             f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} "
-            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f}")
+            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f}")
 
 def apply_live(engine, vals):
     subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
@@ -7368,6 +7391,21 @@ PARAM_HELP = {
         "1.12-1.20: компенсирует",
         "  широкий экран 16:9.",
     ],
+    "vec-smooth": [
+        "Радиальное сглаживание угла:",
+        "Выравнивает вектор диагонали",
+        "между дискретными тиками Elan,",
+        "убирая лесенку на малых углах.",
+        "0.00: поканальный X/Y.",
+        "0.60-0.85: гладкие диагонали.",
+    ],
+    "snapback-ms": [
+        "Защита от отскока (Anti-Snapback):",
+        "Окно (мс) после броска, когда",
+        "игнорируется обратный тик от",
+        "распрямления резинки шляпки.",
+        "0: выкл | 35 мс: оптимум.",
+    ],
     "scroll-speed": [
         "Плавный Hi-Res скролл (СКМ):",
         "120 ед. = 1 шаг колеса (попикс.).",
@@ -7450,8 +7488,8 @@ def main(stdscr):
             cur_key = params[idx][0]
             draw_help_panel(stdscr, cur_key, vals[cur_key])
             p_bar = "  ".join(f"[{k}] {v[0]}" for k, v in presets.items())
-            safe_addstr(stdscr, 17, 2, f"Presets: {p_bar}", curses.color_pair(3))
-            safe_addstr(stdscr, 19, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
+            safe_addstr(stdscr, 19, 2, f"Presets: {p_bar}", curses.color_pair(3))
+            safe_addstr(stdscr, 21, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
             stdscr.refresh()
             ch = stdscr.getch()
             if ch in (-1, curses.KEY_RESIZE): continue

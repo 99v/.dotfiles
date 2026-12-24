@@ -19,10 +19,10 @@
 
 typedef struct {
     int engine; // 1 = impulse EMA, 2 = X250 velocity + One-Euro
-    int hz, sens, speed;
+    int hz, sens, speed, snapback_ms;
     double alpha, base, slope, power, max_gain;
     double min_cutoff, beta, curve;
-    double deadzone, y_ratio, scale, scroll_speed;
+    double deadzone, y_ratio, scale, scroll_speed, vec_smooth;
 } Config;
 
 static double now_sec(void) {
@@ -67,14 +67,15 @@ static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
 
 int main(int argc, char **argv) {
     Config c = {
-        .engine = 1, .hz = 250, .sens = 175, .speed = 135,
+        .engine = 1, .hz = 250, .snapback_ms = 35, .sens = 175, .speed = 135,
         .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1,
         .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
-        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00
+        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65
     };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--engine"))     c.engine     = (!strcmp(argv[++i], "v2") || !strcmp(argv[i], "2")) ? 2 : 1;
         else if (!strcmp(argv[i], "--hz"))         c.hz         = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--snapback-ms")) c.snapback_ms = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--alpha"))      c.alpha      = atof(argv[++i]);
         else if (!strcmp(argv[i], "--base"))       c.base       = atof(argv[++i]);
         else if (!strcmp(argv[i], "--slope"))      c.slope      = atof(argv[++i]);
@@ -89,6 +90,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--y-ratio"))    c.y_ratio    = atof(argv[++i]);
         else if (!strcmp(argv[i], "--scale"))        c.scale        = atof(argv[++i]);
         else if (!strcmp(argv[i], "--scroll-speed")) c.scroll_speed = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--vec-smooth"))   c.vec_smooth   = atof(argv[++i]);
     }
     if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
     if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
@@ -120,7 +122,7 @@ int main(int argc, char **argv) {
     struct pollfd pfd = { .fd = sfd, .events = POLLIN };
     double tx = 0, ty = 0, rx = 0, ry = 0;
     double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0;
-    double last_pkt = 0, last_tick = now_sec(), last_fast_t = 0, last_dir_x = 0, last_dir_y = 0;
+    double last_pkt = 0, last_tick = now_sec(), last_fast_t = 0, last_dir_x = 0, last_dir_y = 0, dir_x = 0, dir_y = 0;
     int32_t ax = 0, ay = 0;
     int mid_down = 0, mid_scrolled = 0, scroll_axis = 0; // 0=none, 1=Y, 2=X
     double scr_rx = 0, scr_ry = 0, scr_vx = 0, scr_vy = 0;
@@ -167,7 +169,7 @@ int main(int argc, char **argv) {
                     double now_ev = now_sec();
                     double dx = ax, dy = ay * c.y_ratio, mag = hypot(dx, dy);
                     // Anti-Snapback: подавление одиночного обратного тика от распрямления резинки в течение 35 мс после броска
-                    if (mag > 0.0 && mag <= 1.5 && (now_ev - last_fast_t) < 0.035 && (dx * last_dir_x + dy * last_dir_y) < 0.0) {
+                    if (mag > 0.0 && mag <= 1.5 && c.snapback_ms > 0 && (now_ev - last_fast_t) < (c.snapback_ms / 1000.0) && (dx * last_dir_x + dy * last_dir_y) < 0.0) {
                         ax = ay = 0;
                         continue;
                     }
@@ -183,6 +185,24 @@ int main(int argc, char **argv) {
                     } else {
                         if (dx * cvx < 0.0) { cvx = 0.0; dvx = 0.0; }
                         if (dy * cvy < 0.0) { cvy = 0.0; dvy = 0.0; }
+                    }
+                    // Векторное (радиальное) сглаживание угла на малой тяге против «лесенки»
+                    if (mag > 0.0) {
+                        double ux = dx / mag, uy = dy / mag;
+                        if ((now_ev - last_pkt) > 0.045 || (ux * dir_x + uy * dir_y) < 0.0 || c.vec_smooth <= 0.0) {
+                            dir_x = ux; dir_y = uy;
+                        } else {
+                            // На малой тяге (mag <= 3) сглаживаем угол сильнее, на бросках — ослабляем
+                            double speed_fade = (mag >= 4.0) ? 0.15 : (1.0 - 0.2 * (mag - 1.0));
+                            double w = c.vec_smooth * speed_fade;
+                            if (w > 0.92) w = 0.92;
+                            dir_x = dir_x * w + ux * (1.0 - w);
+                            dir_y = dir_y * w + uy * (1.0 - w);
+                            double dlen = hypot(dir_x, dir_y);
+                            if (dlen > 1e-6) { dir_x /= dlen; dir_y /= dlen; }
+                        }
+                        dx = dir_x * mag;
+                        dy = dir_y * mag;
                     }
                     if (c.engine == 1) {
                         if (mag > c.deadzone) {
