@@ -9,27 +9,27 @@ SWAY_CFG = REPO / "config/sway/config"
 TMP_BIN = "/tmp/tp-tui-bin"
 
 COMMON_TAIL = [
-    ("deadzone",   "Deadzone",        0.00,  0.00,  3.00,  0.10,  0.50, False),
-    ("y-ratio",    "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.05,  0.20, False),
-    ("sway-accel", "Sway Libinput",  -0.50, -1.00,  1.00,  0.05,  0.20, False),
+    ("deadzone",   "Deadzone",        0.00,  0.00,  3.00,  0.01,  0.10, False),
+    ("y-ratio",    "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.01,  0.10, False),
+    ("sway-accel", "Sway Libinput",  -0.50, -1.00,  1.00,  0.01,  0.10, False),
 ]
 
 PARAMS_V1 = [
-    ("hz",       "Frequency (Hz)",  250,   60,  500,   10,   50, True),
-    ("alpha",    "EMA Smoothing",  0.30, 0.05, 1.00, 0.02, 0.10, False),
-    ("base",     "Base Speed",     3.15, 0.50, 6.00, 0.10, 0.50, False),
-    ("slope",    "Accel Slope",    0.45, 0.00, 3.00, 0.05, 0.25, False),
-    ("power",    "Curve Power",    0.98, 0.30, 2.50, 0.05, 0.20, False),
-    ("max-gain", "Max Gain Clamp",  9.1,  2.0, 25.0,  0.5,  2.0, False),
+    ("hz",       "Frequency (Hz)",  250,   60,  500,    1,   10, True),
+    ("alpha",    "EMA Smoothing",  0.30, 0.05, 1.00, 0.01, 0.10, False),
+    ("base",     "Base Speed",     3.15, 0.50, 6.00, 0.01, 0.10, False),
+    ("slope",    "Accel Slope",    0.45, 0.00, 3.00, 0.01, 0.10, False),
+    ("power",    "Curve Power",    0.98, 0.30, 2.50, 0.01, 0.10, False),
+    ("max-gain", "Max Gain Clamp",  9.1,  2.0, 25.0,  0.1,  1.0, False),
 ] + COMMON_TAIL
 
 PARAMS_V2 = [
-    ("hz",         "Frequency (Hz)",    250,    60,   500,    10,    50, True),
-    ("sens",       "Sensitivity",  175,    40,   255,     5,    20, True),
-    ("speed",      "Speed",        135,    30,   255,     5,    20, True),
-    ("min-cutoff", "1E Min Cutoff",    1.10,  0.20,  6.00,  0.10,  0.50, False),
-    ("beta",       "1E Speed Beta",   0.008, 0.000, 0.050, 0.002, 0.010, False),
-    ("curve",      "Response Curve",     1.30,  0.50,  2.50,  0.05,  0.20, False),
+    ("hz",         "Frequency (Hz)",    250,    60,   500,     1,    10, True),
+    ("sens",       "Sensitivity",       175,    40,   255,     1,    10, True),
+    ("speed",      "Speed",             135,    30,   255,     1,    10, True),
+    ("min-cutoff", "1E Min Cutoff",    1.10,  0.20,  6.00,  0.01,  0.10, False),
+    ("beta",       "1E Speed Beta",   0.008, 0.000, 0.050, 0.001, 0.005, False),
+    ("curve",      "Response Curve",    1.30,  0.50,  2.50,  0.01,  0.10, False),
 ] + COMMON_TAIL
 
 PRESETS_V1 = {
@@ -46,8 +46,75 @@ PRESETS_V2 = {
     "4": ("1E Sniper",     dict(hz=250, sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, deadzone=0.0, **{"y-ratio":1.10, "sway-accel":-0.70})),
 }
 
+
+MORPH_MODES = [
+    ("Balanced", [
+        (0,   dict(alpha=0.25, base=1.90, slope=0.35, power=0.80, **{"max-gain":6.5},  **{"sway-accel":-0.75})),
+        (50,  dict(alpha=0.60, base=2.40, slope=1.10, power=1.25, **{"max-gain":15.0}, **{"sway-accel":-0.60})),
+        (100, dict(alpha=0.80, base=3.40, slope=1.65, power=1.55, **{"max-gain":22.0}, **{"sway-accel":-0.50})),
+    ]),
+    ("Heavy-Sniper", [
+        (0,   dict(alpha=0.20, base=1.70, slope=0.20, power=0.85, **{"max-gain":5.0},  **{"sway-accel":-0.80})),
+        (50,  dict(alpha=0.26, base=2.50, slope=0.35, power=0.95, **{"max-gain":7.5},  **{"sway-accel":-0.65})),
+        (100, dict(alpha=0.32, base=3.50, slope=0.50, power=1.00, **{"max-gain":10.0}, **{"sway-accel":-0.55})),
+    ]),
+    ("Feather-Flick", [
+        (0,   dict(alpha=0.45, base=1.80, slope=0.50, power=1.10, **{"max-gain":8.0},  **{"sway-accel":-0.75})),
+        (50,  dict(alpha=0.65, base=2.15, slope=1.35, power=1.55, **{"max-gain":18.0}, **{"sway-accel":-0.65})),
+        (100, dict(alpha=0.85, base=2.45, slope=2.40, power=2.05, **{"max-gain":30.0}, **{"sway-accel":-0.55})),
+    ]),
+    ("Plateau-Cruise", [
+        (0,   dict(alpha=0.45, base=2.40, slope=0.06, power=0.70, **{"max-gain":4.0},  **{"sway-accel":-0.70})),
+        (50,  dict(alpha=0.55, base=3.10, slope=0.10, power=0.65, **{"max-gain":5.5},  **{"sway-accel":-0.60})),
+        (100, dict(alpha=0.65, base=3.80, slope=0.15, power=0.60, **{"max-gain":7.0},  **{"sway-accel":-0.50})),
+    ]),
+]
+
+MORPH_MODES_V2 = [
+    ("Balanced", [
+        (0,   dict(sens=145, speed=110, **{"min-cutoff":0.75, "beta":0.005}, curve=1.20, **{"sway-accel":-0.70})),
+        (50,  dict(sens=175, speed=135, **{"min-cutoff":1.10, "beta":0.008}, curve=1.30, **{"sway-accel":-0.60})),
+        (100, dict(sens=215, speed=165, **{"min-cutoff":1.65, "beta":0.014}, curve=1.45, **{"sway-accel":-0.50})),
+    ]),
+    ("Anti-Stair", [
+        (0,   dict(sens=155, speed=120, **{"min-cutoff":0.45, "beta":0.006}, curve=1.15, **{"sway-accel":-0.75})),
+        (50,  dict(sens=190, speed=145, **{"min-cutoff":0.65, "beta":0.012}, curve=1.25, **{"sway-accel":-0.70})),
+        (100, dict(sens=230, speed=175, **{"min-cutoff":0.95, "beta":0.020}, curve=1.35, **{"sway-accel":-0.60})),
+    ]),
+    ("Snappy-Flick", [
+        (0,   dict(sens=150, speed=115, **{"min-cutoff":1.20, "beta":0.008}, curve=1.25, **{"sway-accel":-0.65})),
+        (50,  dict(sens=180, speed=140, **{"min-cutoff":1.80, "beta":0.015}, curve=1.35, **{"sway-accel":-0.55})),
+        (100, dict(sens=220, speed=180, **{"min-cutoff":2.60, "beta":0.026}, curve=1.55, **{"sway-accel":-0.45})),
+    ]),
+    ("Sniper-Lock", [
+        (0,   dict(sens=120, speed=95,  **{"min-cutoff":0.40, "beta":0.003}, curve=1.35, **{"sway-accel":-0.75})),
+        (50,  dict(sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, **{"sway-accel":-0.70})),
+        (100, dict(sens=175, speed=140, **{"min-cutoff":0.85, "beta":0.009}, curve=1.55, **{"sway-accel":-0.60})),
+    ]),
+]
+
+def apply_morph(vals, pct, mode_idx=0, engine="v1"):
+    pct = max(0, min(100, int(pct)))
+    modes = MORPH_MODES if engine == "v1" else MORPH_MODES_V2
+    _, nodes = modes[mode_idx % len(modes)]
+    p0, n0 = nodes[0] if pct <= 50 else nodes[1]
+    p1, n1 = nodes[1] if pct <= 50 else nodes[2]
+    t = (pct - p0) / float(p1 - p0)
+    t = t * t * (3.0 - 2.0 * t)
+    for k in n0:
+        v = n0[k] + (n1[k] - n0[k]) * t
+        if k in ("sens", "speed"):
+            vals[k] = int(round(v))
+        elif k == "beta":
+            vals[k] = round(v, 4)
+        elif k == "max-gain":
+            vals[k] = round(v, 1)
+        else:
+            vals[k] = round(v, 2)
+
 def load_current():
     vals = {k: d for k, _, d, *_ in (PARAMS_V1 + PARAMS_V2)}
+    vals["feel"] = 50
     engine = "v1"
     if THIN_NIX.exists():
         txt = THIN_NIX.read_text()
@@ -98,6 +165,158 @@ def safe_addstr(win, y, x, text, attr=0):
         try: win.addstr(y, x, text[:max(0, w - x - 1)], attr)
         except curses.error: pass
 
+
+PARAM_HELP = {
+    "feel": [
+        "Мета-морф (клавиша m = режим):",
+        "1. Balanced: общий баланс.",
+        "2. Heavy-Sniper: вязкий контроль.",
+        "3. Feather-Flick: точный старт",
+        "   + резкий бросок на размахе.",
+        "4. Plateau-Cruise: ровная полка",
+        "   скорости без пинков сверху.",
+    ],
+    "hz": [
+        "Частота вывода (uinput):",
+        "Сколько раз в секунду микрошаги",
+        "отправляются в Wayland.",
+        "240-250 Гц = тик каждые 4 мс",
+        "(кратно 60 Гц экрану X390).",
+        "Выше = плавнее, но лишний",
+        "оверхед; ниже 120 = лесенка.",
+    ],
+    "alpha": [
+        "Инерция / сглаживание (EMA):",
+        "Доля пути за 1 тик (0.01..1.0).",
+        "< 0.25: тягучий, мягкий ход,",
+        "  гасит дрожание пальца.",
+        "0.30-0.45: баланс плавности",
+        "  и мгновенной остановки.",
+        "1.00: ноль инерции (сухой ход).",
+    ],
+    "base": [
+        "Нижняя граница скорости:",
+        "Множитель на слабом старте.",
+        "Выше = легче страгивать",
+        "курсор легким касанием.",
+        "ВНИМАНИЕ: выше ~3.8-4.2 (при",
+        "Sway -0.55) вернется проскок",
+        "через 1 пиксель на наводке!",
+    ],
+    "slope": [
+        "Линейный разгон от усилия:",
+        "gain = base + slope * mag^power.",
+        "0.00: полностью плоская",
+        "  скорость (не зависит от силы).",
+        "0.30-0.50: мягкий подхват.",
+        "> 1.00: резкий разгон на",
+        "  сильном давлении пальцем.",
+    ],
+    "power": [
+        "Форма кривой (mag / 1.5)^p:",
+        "Нормирована под шаг Elan.",
+        "1.00: линейный рост от усилия.",
+        "< 1.00 (0.60): легче старт на",
+        "  mag=1 и спокойнее верх.",
+        "> 1.00 (1.60): точнее старт,",
+        "  но резкий рывок при нажиме.",
+    ],
+    "max-gain": [
+        "Потолок множителя (Clamp):",
+        "Жесткий ограничитель сверху.",
+        "Не дает курсору улетать за",
+        "край экрана при резком ударе",
+        "или сильном нажатии.",
+        "4-6: жесткий контроль.",
+        "12-25: свободный размах.",
+    ],
+    "sens": [
+        "Чувствительность датчика:",
+        "Масштабирует входной вектор",
+        "до кривой разгона (128 = 1.0x).",
+        "Выше = легче тронуть курсор",
+        "слабым давлением пальца.",
+        "140-165: точный контроль.",
+        "180-210: легкий отклик.",
+    ],
+    "speed": [
+        "Общий множитель скорости:",
+        "Масштабирует итоговую скорость",
+        "интегратора (100 = 1.0x).",
+        "Работает равномерно по всему",
+        "диапазону усилия пальца без",
+        "искажения формы кривой.",
+    ],
+    "min-cutoff": [
+        "1-Euro Min Cutoff (Гц):",
+        "Сглаживание на малой скорости.",
+        "0.55-0.80: сильно выравнивает",
+        "  лесенку на медленных углах.",
+        "1.10-1.80: более живой старт",
+        "  с минимальной фильтрацией.",
+    ],
+    "beta": [
+        "1-Euro Speed Beta:",
+        "Отключение фильтра на рывках.",
+        "0.000: обычный статичный фильтр.",
+        "0.008-0.015: при резком броске",
+        "  сглаживание отключается,",
+        "  убирая эффект киселя.",
+    ],
+    "curve": [
+        "Нелинейность (Response Curve):",
+        "1.00: линейный отклик.",
+        "1.25-1.50: широкое плато",
+        "  точности на малом нажатии",
+        "  + прогрессивный разгон.",
+        "< 1.00: резкий старт.",
+    ],
+    "deadzone": [
+        "Мертвая зона датчика:",
+        "Отсекает тики с магнитудой",
+        "меньше порога (mag <= dz).",
+        "0.00: реагирует на все (1 пкс).",
+        "1.10: убирает фантомный",
+        "  дрейф курсора в покое.",
+    ],
+    "y-ratio": [
+        "Баланс вертикальной оси Y:",
+        "Множитель для движения вверх-",
+        "вниз относительно влево-вправо.",
+        "1.00: 1:1 как отдает датчик.",
+        "1.12-1.20: компенсирует",
+        "  широкий экран 16:9.",
+    ],
+    "sway-accel": [
+        "Множитель libinput в Sway:",
+        "Диапазон [-1.00 .. 1.00] (flat).",
+        "В common-laptop.nix задан +1,",
+        "поэтому здесь нужен минус.",
+        "-0.70: 1 тик = строго 1 пкс.",
+        "-0.50: быстрее на ~35%.",
+    ],
+}
+
+def draw_help_panel(win, key, val):
+    h, w = win.getmaxyx()
+    start_x = 56
+    if w <= start_x + 18:
+        return
+    box_w = min(40, w - start_x - 2)
+    lines = PARAM_HELP.get(key, [])
+    safe_addstr(win, 4, start_x, "+" + "-" * (box_w - 2) + "+", curses.color_pair(1))
+    v_txt = f"{val:.3f}" if key == "beta" else f"{val}"
+    title = f" Info: {key} ({v_txt}) "
+    safe_addstr(win, 4, start_x + 2, title[:box_w - 4], curses.A_BOLD | curses.color_pair(1))
+    for row in range(10):
+        y = 5 + row
+        text = lines[row] if row < len(lines) else ""
+        padded = f" {text:<{box_w - 3}}"[:box_w - 2]
+        safe_addstr(win, y, start_x, "|", curses.color_pair(1))
+        safe_addstr(win, y, start_x + 1, padded, curses.A_BOLD if row == 0 else 0)
+        safe_addstr(win, y, start_x + box_w - 1, "|", curses.color_pair(1))
+    safe_addstr(win, 15, start_x, "+" + "-" * (box_w - 2) + "+", curses.color_pair(1))
+
 def prompt_value(stdscr, label, current, vmin, vmax, is_int):
     h, w = stdscr.getmaxyx()
     safe_addstr(stdscr, h - 2, 2, " " * max(0, w - 4), 0)
@@ -120,24 +339,27 @@ def main(stdscr):
     subprocess.run(["gcc", "-O2", str(C_SRC), "-lm", "-o", TMP_BIN], check=True)
     saved_eng, saved = load_current()
     engine, vals = saved_eng, dict(saved)
-    idx, dirty = 0, False
+    idx, morph_mode, dirty = 0, 0, False
     status = f"Active engine: {engine.upper()} (press 'a' to switch v1/v2)"
     apply_live(engine, vals)
     try:
         while True:
-            params = PARAMS_V1 if engine == "v1" else PARAMS_V2
+            params = [("feel", "Feel Morph (%)", 50, 0, 100, 1, 10, True)] + (PARAMS_V1 if engine == "v1" else PARAMS_V2)
             presets = PRESETS_V1 if engine == "v1" else PRESETS_V2
             idx %= len(params)
             eng_title = "v1: Impulse EMA" if engine == "v1" else "v2: Velocity + 1-Euro"
             stdscr.erase()
             safe_addstr(stdscr, 1, 2, f"Elan TrackPoint Unified Tuner  [{eng_title}]", curses.A_BOLD | curses.color_pair(1))
-            safe_addstr(stdscr, 2, 2, "a: switch v1/v2 | j/k: select | h/l: step (H/L: fast) | e: type | Bksp: reset item", curses.A_DIM)
+            safe_addstr(stdscr, 2, 2, "a: switch v1/v2 | m: morph mode | j/k: select | h/l: step (H/L: fast) | e: type", curses.A_DIM)
             safe_addstr(stdscr, 3, 2, "Enter: apply | 1-4: presets | r: reset | s: save to nix/sway | q: quit", curses.A_DIM)
             for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(params):
                 v = vals[key]; ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
                 bar = "#" * int(round(ratio * 24)) + "-" * (24 - int(round(ratio * 24)))
                 v_str = f"{int(v):4d}" if is_int else (f"{v:6.3f}" if key == "beta" else f"{v:6.2f}")
+                if key == "feel": label = f"Feel [{(MORPH_MODES if engine == 'v1' else MORPH_MODES_V2)[morph_mode % 4][0]}]"
                 safe_addstr(stdscr, 5 + i, 2, f" {label:<18} [{bar}] {v_str} ", curses.A_REVERSE | curses.A_BOLD if i == idx else 0)
+            cur_key = params[idx][0]
+            draw_help_panel(stdscr, cur_key, vals[cur_key])
             p_bar = "  ".join(f"[{k}] {v[0]}" for k, v in presets.items())
             safe_addstr(stdscr, 16, 2, f"Presets: {p_bar}", curses.color_pair(3))
             safe_addstr(stdscr, 18, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
@@ -146,6 +368,11 @@ def main(stdscr):
             if ch in (-1, curses.KEY_RESIZE): continue
             key, label, _, vmin, vmax, step, big, is_int = params[idx]
             if ch in (ord("q"), ord("Q"), 27): break
+            elif ch in (ord("m"), ord("M")):
+                morph_mode = (morph_mode + 1) % len(MORPH_MODES)
+                apply_morph(vals, vals["feel"], morph_mode, engine)
+                dirty = True
+                status = f"Morph ({engine}): {(MORPH_MODES if engine == 'v1' else MORPH_MODES_V2)[morph_mode % 4][0]} ({vals['feel']}%)"
             elif ch in (ord("a"), ord("A")):
                 engine = "v2" if engine == "v1" else "v1"
                 apply_live(engine, vals); dirty = False
@@ -154,13 +381,20 @@ def main(stdscr):
             elif ch in (curses.KEY_DOWN, ord("j"), ord("J")): idx = (idx + 1) % len(params)
             elif ch in (curses.KEY_LEFT, ord("h"), curses.KEY_SLEFT, ord("H")):
                 nv = max(vmin, vals[key] - (big if ch in (curses.KEY_SLEFT, ord("H")) else step))
-                vals[key] = int(round(nv)) if is_int else round(nv, 4); dirty = True; status = f"Pending: {label} = {vals[key]}"
+                vals[key] = int(round(nv)) if is_int else round(nv, 4)
+                if key == "feel": apply_morph(vals, vals["feel"], morph_mode, engine)
+                dirty = True; status = f"Pending: {label} = {vals[key]}"
             elif ch in (curses.KEY_RIGHT, ord("l"), curses.KEY_SRIGHT, ord("L")):
                 nv = min(vmax, vals[key] + (big if ch in (curses.KEY_SRIGHT, ord("L")) else step))
-                vals[key] = int(round(nv)) if is_int else round(nv, 4); dirty = True; status = f"Pending: {label} = {vals[key]}"
+                vals[key] = int(round(nv)) if is_int else round(nv, 4)
+                if key == "feel": apply_morph(vals, vals["feel"], morph_mode, engine)
+                dirty = True; status = f"Pending: {label} = {vals[key]}"
             elif ch in (ord("e"), ord("E")):
                 nv = prompt_value(stdscr, label, vals[key], vmin, vmax, is_int)
-                if nv is not None: vals[key] = nv; dirty = True; status = f"Pending: {label} = {vals[key]}"
+                if nv is not None:
+                    vals[key] = nv
+                    if key == "feel": apply_morph(vals, vals["feel"], morph_mode, engine)
+                    dirty = True; status = f"Pending: {label} = {vals[key]}"
             elif ch in (10, 13, curses.KEY_ENTER): apply_live(engine, vals); dirty = False; status = f"Applied {engine.upper()} live!"
             elif 49 <= ch <= 52 and chr(ch) in presets:
                 pname, pvals = presets[chr(ch)]; vals.update(pvals); apply_live(engine, vals); dirty = False; status = f"Preset: {pname}"
