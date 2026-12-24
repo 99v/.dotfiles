@@ -10,7 +10,8 @@ TMP_BIN = "/tmp/tp-tui-bin"
 COMMON_TAIL = [
     ("deadzone",   "Deadzone",        0.00,  0.00,  3.00,  0.05,  0.25, False),
     ("y-ratio",    "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.05,  0.25, False),
-    ("scale",      "Output Scale",    0.50,  0.10,  2.00,  0.05,  0.25, False),
+    ("scale",        "Output Scale",    0.50,  0.10,  2.00,  0.05,  0.25, False),
+    ("scroll-speed", "Hi-Res Scroll",   1.00,  0.00,  3.00,  0.01,  0.10, False),
 ]
 
 PARAMS_V1 = [
@@ -127,10 +128,10 @@ def build_flags(engine, vals):
     if engine == "v1":
         return (f"--engine v1 --hz {int(vals['hz'])} --alpha {vals['alpha']:.2f} --base {vals['base']:.2f} "
                 f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} "
-                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f}")
+                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f}")
     return (f"--engine v2 --hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
             f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} "
-            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f}")
+            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f}")
 
 def apply_live(engine, vals):
     subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
@@ -274,6 +275,14 @@ PARAM_HELP = {
         "1.12-1.20: компенсирует",
         "  широкий экран 16:9.",
     ],
+    "scroll-speed": [
+        "Плавный Hi-Res скролл (СКМ):",
+        "120 ед. = 1 шаг колеса (попикс.).",
+        "Встроена жесткая фиксация оси",
+        "X/Y (не уводит вбок при чтении).",
+        "0.00: выкл (отдать СКМ в DE).",
+        "0.80-1.50: плавный ход 250 Гц.",
+    ],
     "scale": [
         "Общий масштаб вывода (Scale):",
         "Независим от DE / композитора.",
@@ -348,8 +357,8 @@ def main(stdscr):
             cur_key = params[idx][0]
             draw_help_panel(stdscr, cur_key, vals[cur_key])
             p_bar = "  ".join(f"[{k}] {v[0]}" for k, v in presets.items())
-            safe_addstr(stdscr, 16, 2, f"Presets: {p_bar}", curses.color_pair(3))
-            safe_addstr(stdscr, 18, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
+            safe_addstr(stdscr, 17, 2, f"Presets: {p_bar}", curses.color_pair(3))
+            safe_addstr(stdscr, 19, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
             stdscr.refresh()
             ch = stdscr.getch()
             if ch in (-1, curses.KEY_RESIZE): continue

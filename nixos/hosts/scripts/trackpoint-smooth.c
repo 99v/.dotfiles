@@ -22,7 +22,7 @@ typedef struct {
     int hz, sens, speed;
     double alpha, base, slope, power, max_gain;
     double min_cutoff, beta, curve;
-    double deadzone, y_ratio, scale;
+    double deadzone, y_ratio, scale, scroll_speed;
 } Config;
 
 static double now_sec(void) {
@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
         .engine = 1, .hz = 250, .sens = 175, .speed = 135,
         .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1,
         .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
-        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50
+        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00
     };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--engine"))     c.engine     = (!strcmp(argv[++i], "v2") || !strcmp(argv[i], "2")) ? 2 : 1;
@@ -87,7 +87,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--curve"))      c.curve      = atof(argv[++i]);
         else if (!strcmp(argv[i], "--deadzone"))   c.deadzone   = atof(argv[++i]);
         else if (!strcmp(argv[i], "--y-ratio"))    c.y_ratio    = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--scale"))      c.scale      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--scale"))        c.scale        = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--scroll-speed")) c.scroll_speed = atof(argv[++i]);
     }
     if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
     if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
@@ -104,6 +105,10 @@ int main(int argc, char **argv) {
     ioctl(ufd, UI_SET_KEYBIT, BTN_LEFT); ioctl(ufd, UI_SET_KEYBIT, BTN_RIGHT); ioctl(ufd, UI_SET_KEYBIT, BTN_MIDDLE);
     ioctl(ufd, UI_SET_RELBIT, REL_X); ioctl(ufd, UI_SET_RELBIT, REL_Y);
     ioctl(ufd, UI_SET_RELBIT, REL_WHEEL); ioctl(ufd, UI_SET_RELBIT, REL_HWHEEL);
+#ifdef REL_WHEEL_HI_RES
+    ioctl(ufd, UI_SET_RELBIT, REL_WHEEL_HI_RES);
+    ioctl(ufd, UI_SET_RELBIT, REL_HWHEEL_HI_RES);
+#endif
 
     struct uinput_setup us = { .id = { BUS_USB, 0x17ef, 0x6009, 1 } };
     strcpy(us.name, "Elan TrackPoint Smooth");
@@ -117,6 +122,9 @@ int main(int argc, char **argv) {
     double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0;
     double last_pkt = 0, last_tick = now_sec();
     int32_t ax = 0, ay = 0;
+    int mid_down = 0, mid_scrolled = 0, scroll_axis = 0; // 0=none, 1=Y, 2=X
+    double scr_rx = 0, scr_ry = 0, scr_vx = 0, scr_vy = 0;
+    int32_t det_x = 0, det_y = 0, scr_acc_x = 0, scr_acc_y = 0;
     int ms = 1000 / c.hz < 1 ? 1 : 1000 / c.hz;
     double sens_scale = c.sens / 128.0;
     double speed_scale = (c.speed / 100.0) * 1.45;
@@ -130,8 +138,32 @@ int main(int argc, char **argv) {
                     else if (ie.code == REL_Y) ay += ie.value;
                     else { emit(ufd, EV_REL, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0); }
                 } else if (ie.type == EV_KEY) {
-                    emit(ufd, EV_KEY, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0);
+                    if (ie.code == BTN_MIDDLE && c.scroll_speed > 0.0) {
+                        if (ie.value == 1) {
+                            mid_down = 1; mid_scrolled = 0; scroll_axis = 0;
+                            scr_acc_x = scr_acc_y = det_x = det_y = 0;
+                        } else if (ie.value == 0) {
+                            if (!mid_scrolled) {
+                                emit(ufd, EV_KEY, BTN_MIDDLE, 1); emit(ufd, EV_SYN, SYN_REPORT, 0);
+                                emit(ufd, EV_KEY, BTN_MIDDLE, 0); emit(ufd, EV_SYN, SYN_REPORT, 0);
+                            }
+                            mid_down = 0; scroll_axis = 0;
+                        }
+                    } else {
+                        emit(ufd, EV_KEY, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0);
+                    }
                 } else if (ie.type == EV_SYN && (ax || ay)) {
+                    if (mid_down && c.scroll_speed > 0.0) {
+                        scr_acc_x += ax; scr_acc_y += ay;
+                        if (scroll_axis == 0) {
+                            if (abs(scr_acc_y) >= 3 && abs(scr_acc_y) >= abs(scr_acc_x)) scroll_axis = 1;
+                            else if (abs(scr_acc_x) >= 3) scroll_axis = 2;
+                        }
+                        if (scroll_axis == 1) { scr_vy += (-ay) * 18.0 * c.scroll_speed; mid_scrolled = 1; }
+                        else if (scroll_axis == 2) { scr_vx += ax * 18.0 * c.scroll_speed; mid_scrolled = 1; }
+                        ax = ay = 0;
+                        continue;
+                    }
                     double dx = ax, dy = ay * c.y_ratio, mag = hypot(dx, dy);
                     if (c.engine == 1) {
                         if (mag > c.deadzone) {
@@ -158,6 +190,24 @@ int main(int argc, char **argv) {
                 }
             }
         }
+        if (fabs(scr_vx) > 0.2 || fabs(scr_vy) > 0.2) {
+            double sx = scr_vx * 0.35, sy = scr_vy * 0.35;
+            scr_vx -= sx; scr_vy -= sy;
+            scr_rx += sx; scr_ry += sy;
+            int32_t hx = (int32_t)trunc(scr_rx), hy = (int32_t)trunc(scr_ry);
+            scr_rx -= hx; scr_ry -= hy;
+            if (hx || hy) {
+#ifdef REL_WHEEL_HI_RES
+                if (hy) emit(ufd, EV_REL, REL_WHEEL_HI_RES, hy);
+                if (hx) emit(ufd, EV_REL, REL_HWHEEL_HI_RES, hx);
+#endif
+                det_y += hy; det_x += hx;
+                int32_t wy = det_y / 120, wx = det_x / 120;
+                if (wy) { emit(ufd, EV_REL, REL_WHEEL, wy); det_y -= wy * 120; }
+                if (wx) { emit(ufd, EV_REL, REL_HWHEEL, wx); det_x -= wx * 120; }
+                emit(ufd, EV_SYN, SYN_REPORT, 0);
+            }
+        } else { scr_vx = scr_vy = 0; }
         int32_t ox = 0, oy = 0;
         if (c.engine == 1) {
             if (fabs(tx) < 0.01 && fabs(ty) < 0.01) { tx = ty = 0; continue; }

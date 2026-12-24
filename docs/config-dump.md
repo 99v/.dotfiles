@@ -1723,6 +1723,7 @@ input "type:pointer" {
 }
 
 input "6127:24585:Elan_TrackPoint_Smooth" {
+    scroll_method none
     pointer_accel 0
     accel_profile flat
 }
