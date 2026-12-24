@@ -120,7 +120,8 @@ scripts/tp-tui-v2.py
 
 ## Commit History (all branches)
 ```text
-* 7e9610f (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* d4d0e86 (HEAD -> refactor, origin/refactor) feat(thinkpad): add velocity-based X250 trackpoint smoother v2 and live TUI
+* 7e9610f chore(docs): update runtime snapshot (thin)
 * f840f2d feat(tp-tui): add 4th morph mode Plateau-Cruise
 * 9cdd835 feat(tp-tui): add 3 morph trajectory modes (Balanced, Heavy-Sniper, Feather-Flick)
 * d2a68e9 chore(thinkpad): sync trackpoint-smooth defaults and silence format warning
@@ -7460,7 +7461,7 @@ REPO = Path(__file__).resolve().parent.parent
 C_SRC = REPO / "nixos/hosts/scripts/trackpoint-smooth-v2.c"
 THIN_NIX = REPO / "nixos/hosts/thin/default.nix"
 SWAY_CFG = REPO / "config/sway/config"
-TMP_BIN = "/tmp/tp-smooth-v2-tui"
+TMP_BIN = "/tmp/tp-v2-tui"
 
 PARAMS = [
     ("hz",         "Frequency (Hz)",   250,   60,  500,   10,   50, True),
@@ -7495,7 +7496,9 @@ def load_current():
     return vals
 
 def apply_live(vals):
-    subprocess.run(["sudo", "pkill", "-9", "-x", "tp-smooth-v2-tui"], stderr=subprocess.DEVNULL)
+    subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
+    subprocess.run(["sudo", "pkill", "-9", "-x", "tp-v2-tui"], stderr=subprocess.DEVNULL)
+    subprocess.run(["sudo", "pkill", "-9", "-x", "tp-smooth-tui"], stderr=subprocess.DEVNULL)
     cmd = [
         "sudo", TMP_BIN,
         "--hz", str(int(vals["hz"])), "--sens", str(int(vals["sens"])),
@@ -7588,9 +7591,7 @@ def main(stdscr):
                 if dirty: apply_live(vals); dirty = False
                 save_to_repo(vals); saved = dict(vals); status = "Saved v2 config to thin/default.nix & config/sway/config!"
     finally:
-        try: curses.endwin()
-        except Exception: pass
-        subprocess.run(["sudo", "pkill", "-9", "-x", "tp-smooth-v2-tui"], stderr=subprocess.DEVNULL)
+        subprocess.run(["sudo", "pkill", "-9", "-x", "tp-v2-tui"], stderr=subprocess.DEVNULL)
         if os.path.exists(TMP_BIN): os.remove(TMP_BIN)
         subprocess.run(["sudo", "systemctl", "start", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
 
