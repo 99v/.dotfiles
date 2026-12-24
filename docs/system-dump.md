@@ -120,7 +120,8 @@ scripts/tp-tui-v2.py
 
 ## Commit History (all branches)
 ```text
-* d4d0e86 (HEAD -> refactor, origin/refactor) feat(thinkpad): add velocity-based X250 trackpoint smoother v2 and live TUI
+* 75773c4 (HEAD -> refactor) feat(thinkpad): add velocity-based X250 trackpoint smoother v2 and live TUI
+* d4d0e86 (origin/refactor) feat(thinkpad): add velocity-based X250 trackpoint smoother v2 and live TUI
 * 7e9610f chore(docs): update runtime snapshot (thin)
 * f840f2d feat(tp-tui): add 4th morph mode Plateau-Cruise
 * 9cdd835 feat(tp-tui): add 3 morph trajectory modes (Balanced, Heavy-Sniper, Feather-Flick)
@@ -2544,7 +2545,11 @@ int main(int argc, char **argv) {
 #include <linux/input.h>
 #include <linux/uinput.h>
 
-typedef struct { int hz, sens, speed; double alpha, curve, deadzone, y_ratio; } Config;
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
+typedef struct { int hz, sens, speed; double min_cutoff, beta, curve, deadzone, y_ratio; } Config;
 
 static double now_sec(void) {
     struct timespec ts;
@@ -2552,7 +2557,12 @@ static double now_sec(void) {
     return ts.tv_sec + ts.tv_nsec * 1e-9;
 }
 
-static int find_tp(char *po, size_t psz) {
+static double oe_alpha(double dt, double cutoff) {
+    double tau = 1.0 / (2.0 * M_PI * cutoff);
+    return 1.0 / (1.0 + tau / dt);
+}
+
+static int find_tp(char *po, size_t psz, char *no, size_t nsz) {
     DIR *d = opendir("/dev/input");
     if (!d) return -1;
     struct dirent *e;
@@ -2563,9 +2573,11 @@ static int find_tp(char *po, size_t psz) {
         FILE *f = fopen(sp, "r");
         if (!f) continue;
         if (fgets(nm, sizeof(nm), f)) {
+            nm[strcspn(nm, "\r\n")] = 0;
             for (size_t i = 0; i <= strlen(nm); i++) lw[i] = tolower((unsigned char)nm[i]);
             if (strstr(lw, "trackpoint")) {
                 snprintf(po, psz, "/dev/input/%s", e->d_name);
+                snprintf(no, nsz, "%s", nm);
                 fclose(f); closedir(d); return 0;
             }
         }
@@ -2576,22 +2588,26 @@ static int find_tp(char *po, size_t psz) {
 
 static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
     struct input_event ie = { .type = t, .code = c, .value = v };
-    write(fd, &ie, sizeof(ie));
+    if (write(fd, &ie, sizeof(ie)) < 0) {}
 }
 
 int main(int argc, char **argv) {
-    Config c = { 250, 165, 125, 0.38, 1.35, 0.0, 1.12 };
+    Config c = { 250, 165, 125, 1.20, 0.008, 1.35, 0.0, 1.12 };
     for (int i = 1; i + 1 < argc; i++) {
-        if      (!strcmp(argv[i], "--hz"))       c.hz       = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--sens"))     c.sens     = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--speed"))    c.speed    = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--alpha"))    c.alpha    = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--curve"))    c.curve    = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--deadzone")) c.deadzone = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--y-ratio"))  c.y_ratio  = atof(argv[++i]);
+        if      (!strcmp(argv[i], "--hz"))         c.hz         = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--sens"))       c.sens       = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--speed"))      c.speed      = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--min-cutoff")) c.min_cutoff = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--beta"))       c.beta       = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--curve"))      c.curve      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--deadzone"))   c.deadzone   = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--y-ratio"))    c.y_ratio    = atof(argv[++i]);
     }
-    char sp[512];
-    if (find_tp(sp, sizeof(sp)) < 0) return 1;
+    if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
+    if (c.min_cutoff < 0.05) c.min_cutoff = 0.05;
+
+    char sp[512], dn[256];
+    if (find_tp(sp, sizeof(sp), dn, sizeof(dn)) < 0) return 1;
     int sfd = open(sp, O_RDONLY | O_NONBLOCK);
     if (sfd < 0 || ioctl(sfd, EVIOCGRAB, 1) < 0) return 1;
 
@@ -2606,9 +2622,12 @@ int main(int argc, char **argv) {
     strcpy(us.name, "Elan TrackPoint Smooth");
     ioctl(ufd, UI_DEV_SETUP, &us); ioctl(ufd, UI_DEV_CREATE);
     nanosleep(&(struct timespec){0, 150000000}, NULL);
+    printf("Active v2 (1-Euro X250): %s (%s) | hz=%d sens=%d speed=%d cutoff=%.2f beta=%.4f curve=%.2f\n",
+           sp, dn, c.hz, c.sens, c.speed, c.min_cutoff, c.beta, c.curve);
+    fflush(stdout);
 
     struct pollfd pfd = { .fd = sfd, .events = POLLIN };
-    double tvx = 0, tvy = 0, cvx = 0, cvy = 0, rx = 0, ry = 0;
+    double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0, rx = 0, ry = 0;
     double last_pkt = 0, last_tick = now_sec();
     int32_t ax = 0, ay = 0;
     int ms = 1000 / c.hz < 1 ? 1 : 1000 / c.hz;
@@ -2635,8 +2654,7 @@ int main(int argc, char **argv) {
                     double dx = ax * sens_scale, dy = ay * sens_scale * c.y_ratio;
                     double mag = hypot(dx, dy);
                     if (mag > c.deadzone) {
-                        double rate = mag / dt; // ед/сек (не зависит от биения 7.5/15мс)
-                        // Кривая X250: на малом rate (<180) плато точности, выше — плавный разгон
+                        double rate = mag / dt;
                         double norm = rate / 220.0;
                         double mult = (0.55 + 0.65 * pow(norm, c.curve)) * speed_scale;
                         if (mult > 5.5) mult = 5.5;
@@ -2649,17 +2667,27 @@ int main(int argc, char **argv) {
         }
         double now = now_sec();
         double tick_dt = now - last_tick;
-        if (tick_dt > 0.02) tick_dt = 1.0 / c.hz;
+        if (tick_dt <= 0.0 || tick_dt > 0.02) tick_dt = 1.0 / c.hz;
         last_tick = now;
 
-        // Если пакеты не приходят >22мс, палец отпущен -> обнуляем целевую скорость
         if (now - last_pkt > 0.022) { tvx = 0; tvy = 0; }
 
-        cvx += (tvx - cvx) * c.alpha;
-        cvy += (tvy - cvy) * c.alpha;
+        // One-Euro adaptive filter
+        double raw_dvx = (tvx - cvx) / tick_dt;
+        double raw_dvy = (tvy - cvy) / tick_dt;
+        double a_d = oe_alpha(tick_dt, 1.0);
+        dvx += (raw_dvx - dvx) * a_d;
+        dvy += (raw_dvy - dvy) * a_d;
+
+        double ed_speed = hypot(dvx, dvy);
+        double cutoff = c.min_cutoff + c.beta * ed_speed;
+        double a = oe_alpha(tick_dt, cutoff);
+
+        cvx += (tvx - cvx) * a;
+        cvy += (tvy - cvy) * a;
 
         if (fabs(cvx) < 1.0 && fabs(cvy) < 1.0 && tvx == 0 && tvy == 0) {
-            cvx = cvy = 0;
+            cvx = cvy = dvx = dvy = 0;
             continue;
         }
         rx += cvx * tick_dt;
@@ -7464,21 +7492,22 @@ SWAY_CFG = REPO / "config/sway/config"
 TMP_BIN = "/tmp/tp-v2-tui"
 
 PARAMS = [
-    ("hz",         "Frequency (Hz)",   250,   60,  500,   10,   50, True),
-    ("sens",       "X250 Sensitivity", 165,   40,  255,    5,   20, True),
-    ("speed",      "X250 Speed",       125,   30,  255,    5,   20, True),
-    ("alpha",      "EMA Smoothing",   0.38, 0.05, 1.00, 0.02, 0.10, False),
-    ("curve",      "X250 S-Curve",    1.35, 0.50, 2.50, 0.05, 0.20, False),
-    ("deadzone",   "Deadzone",        0.00, 0.00, 3.00, 0.10, 0.50, False),
-    ("y-ratio",    "Y-Axis Ratio",    1.12, 0.50, 2.00, 0.05, 0.20, False),
-    ("sway-accel", "Sway Libinput",  -0.45,-1.00, 1.00, 0.05, 0.20, False),
+    ("hz",         "Frequency (Hz)",    250,    60,   500,    10,    50, True),
+    ("sens",       "X250 Sensitivity",  165,    40,   255,     5,    20, True),
+    ("speed",      "X250 Speed",        125,    30,   255,     5,    20, True),
+    ("min-cutoff", "1E Min Cutoff",    1.20,  0.20,  6.00,  0.10,  0.50, False),
+    ("beta",       "1E Speed Beta",   0.008, 0.000, 0.050, 0.002, 0.010, False),
+    ("curve",      "X250 S-Curve",     1.35,  0.50,  2.50,  0.05,  0.20, False),
+    ("deadzone",   "Deadzone",         0.00,  0.00,  3.00,  0.10,  0.50, False),
+    ("y-ratio",    "Y-Axis Ratio",     1.12,  0.50,  2.00,  0.05,  0.20, False),
+    ("sway-accel", "Sway Libinput",   -0.60, -1.00,  1.00,  0.05,  0.20, False),
 ]
 
 PRESETS = {
-    "1": ("X250 Classic",   dict(hz=250, sens=165, speed=125, alpha=0.38, curve=1.35, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.45})),
-    "2": ("X250 Light",     dict(hz=250, sens=195, speed=145, alpha=0.45, curve=1.25, deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.40})),
-    "3": ("Sniper Tight",   dict(hz=250, sens=135, speed=105, alpha=0.28, curve=1.55, deadzone=0.0, **{"y-ratio":1.10, "sway-accel":-0.55})),
-    "4": ("Flat Linear",    dict(hz=250, sens=170, speed=130, alpha=0.40, curve=0.95, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.45})),
+    "1": ("1E Balanced",    dict(hz=250, sens=175, speed=135, **{"min-cutoff":1.10, "beta":0.008}, curve=1.30, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.60})),
+    "2": ("1E Anti-Stair",  dict(hz=250, sens=190, speed=145, **{"min-cutoff":0.65, "beta":0.012}, curve=1.25, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.70})),
+    "3": ("1E Snappy",      dict(hz=250, sens=180, speed=140, **{"min-cutoff":1.80, "beta":0.015}, curve=1.35, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.55})),
+    "4": ("1E Sniper",      dict(hz=250, sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, deadzone=0.0, **{"y-ratio":1.10, "sway-accel":-0.70})),
 }
 
 def load_current():
@@ -7502,7 +7531,7 @@ def apply_live(vals):
     cmd = [
         "sudo", TMP_BIN,
         "--hz", str(int(vals["hz"])), "--sens", str(int(vals["sens"])),
-        "--speed", str(int(vals["speed"])), "--alpha", f"{vals['alpha']:.2f}",
+        "--speed", str(int(vals["speed"])), "--min-cutoff", f"{vals['min-cutoff']:.2f}", "--beta", f"{vals['beta']:.4f}",
         "--curve", f"{vals['curve']:.2f}", "--deadzone", f"{vals['deadzone']:.2f}",
         "--y-ratio", f"{vals['y-ratio']:.2f}",
     ]
@@ -7515,7 +7544,7 @@ def apply_live(vals):
 
 def save_to_repo(vals):
     flags = (f"--hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
-             f"--alpha {vals['alpha']:.2f} --curve {vals['curve']:.2f} "
+             f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} "
              f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f}")
     if THIN_NIX.exists():
         t = THIN_NIX.read_text().replace("trackpoint-smooth.c", "trackpoint-smooth-v2.c")
@@ -7562,10 +7591,10 @@ def main(stdscr):
             for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(PARAMS):
                 v = vals[key]; ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
                 bar = "#" * int(round(ratio * 24)) + "-" * (24 - int(round(ratio * 24)))
-                v_str = f"{int(v):4d}" if is_int else f"{v:6.2f}"
+                v_str = f"{int(v):4d}" if is_int else (f"{v:6.3f}" if key == "beta" else f"{v:6.2f}")
                 safe_addstr(stdscr, 5 + i, 2, f" {label:<18} [{bar}] {v_str} ", curses.A_REVERSE | curses.A_BOLD if i == idx else 0)
-            safe_addstr(stdscr, 15, 2, "Presets: [1] X250 Classic  [2] X250 Light  [3] Sniper Tight  [4] Flat Linear", curses.color_pair(3))
-            safe_addstr(stdscr, 17, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
+            safe_addstr(stdscr, 16, 2, "Presets: [1] 1E Balanced  [2] 1E Anti-Stair  [3] 1E Snappy  [4] 1E Sniper", curses.color_pair(3))
+            safe_addstr(stdscr, 18, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
             stdscr.refresh()
             ch = stdscr.getch()
             if ch in (-1, curses.KEY_RESIZE): continue
@@ -7575,10 +7604,10 @@ def main(stdscr):
             elif ch in (curses.KEY_DOWN, ord("j"), ord("J")): idx = (idx + 1) % len(PARAMS)
             elif ch in (curses.KEY_LEFT, ord("h"), curses.KEY_SLEFT, ord("H")):
                 nv = max(vmin, vals[key] - (big if ch in (curses.KEY_SLEFT, ord("H")) else step))
-                vals[key] = int(round(nv)) if is_int else round(nv, 2); dirty = True; status = f"Pending: {label} = {vals[key]}"
+                vals[key] = int(round(nv)) if is_int else round(nv, 4); dirty = True; status = f"Pending: {label} = {vals[key]}"
             elif ch in (curses.KEY_RIGHT, ord("l"), curses.KEY_SRIGHT, ord("L")):
                 nv = min(vmax, vals[key] + (big if ch in (curses.KEY_SRIGHT, ord("L")) else step))
-                vals[key] = int(round(nv)) if is_int else round(nv, 2); dirty = True; status = f"Pending: {label} = {vals[key]}"
+                vals[key] = int(round(nv)) if is_int else round(nv, 4); dirty = True; status = f"Pending: {label} = {vals[key]}"
             elif ch in (ord("e"), ord("E")):
                 nv = prompt_value(stdscr, label, vals[key], vmin, vmax, is_int)
                 if nv is not None: vals[key] = nv; dirty = True; status = f"Pending: {label} = {vals[key]}"

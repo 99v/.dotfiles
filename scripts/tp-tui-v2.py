@@ -9,21 +9,22 @@ SWAY_CFG = REPO / "config/sway/config"
 TMP_BIN = "/tmp/tp-v2-tui"
 
 PARAMS = [
-    ("hz",         "Frequency (Hz)",   250,   60,  500,   10,   50, True),
-    ("sens",       "X250 Sensitivity", 165,   40,  255,    5,   20, True),
-    ("speed",      "X250 Speed",       125,   30,  255,    5,   20, True),
-    ("alpha",      "EMA Smoothing",   0.38, 0.05, 1.00, 0.02, 0.10, False),
-    ("curve",      "X250 S-Curve",    1.35, 0.50, 2.50, 0.05, 0.20, False),
-    ("deadzone",   "Deadzone",        0.00, 0.00, 3.00, 0.10, 0.50, False),
-    ("y-ratio",    "Y-Axis Ratio",    1.12, 0.50, 2.00, 0.05, 0.20, False),
-    ("sway-accel", "Sway Libinput",  -0.45,-1.00, 1.00, 0.05, 0.20, False),
+    ("hz",         "Frequency (Hz)",    250,    60,   500,    10,    50, True),
+    ("sens",       "X250 Sensitivity",  165,    40,   255,     5,    20, True),
+    ("speed",      "X250 Speed",        125,    30,   255,     5,    20, True),
+    ("min-cutoff", "1E Min Cutoff",    1.20,  0.20,  6.00,  0.10,  0.50, False),
+    ("beta",       "1E Speed Beta",   0.008, 0.000, 0.050, 0.002, 0.010, False),
+    ("curve",      "X250 S-Curve",     1.35,  0.50,  2.50,  0.05,  0.20, False),
+    ("deadzone",   "Deadzone",         0.00,  0.00,  3.00,  0.10,  0.50, False),
+    ("y-ratio",    "Y-Axis Ratio",     1.12,  0.50,  2.00,  0.05,  0.20, False),
+    ("sway-accel", "Sway Libinput",   -0.60, -1.00,  1.00,  0.05,  0.20, False),
 ]
 
 PRESETS = {
-    "1": ("X250 Classic",   dict(hz=250, sens=165, speed=125, alpha=0.38, curve=1.35, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.45})),
-    "2": ("X250 Light",     dict(hz=250, sens=195, speed=145, alpha=0.45, curve=1.25, deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.40})),
-    "3": ("Sniper Tight",   dict(hz=250, sens=135, speed=105, alpha=0.28, curve=1.55, deadzone=0.0, **{"y-ratio":1.10, "sway-accel":-0.55})),
-    "4": ("Flat Linear",    dict(hz=250, sens=170, speed=130, alpha=0.40, curve=0.95, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.45})),
+    "1": ("1E Balanced",    dict(hz=250, sens=175, speed=135, **{"min-cutoff":1.10, "beta":0.008}, curve=1.30, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.60})),
+    "2": ("1E Anti-Stair",  dict(hz=250, sens=190, speed=145, **{"min-cutoff":0.65, "beta":0.012}, curve=1.25, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.70})),
+    "3": ("1E Snappy",      dict(hz=250, sens=180, speed=140, **{"min-cutoff":1.80, "beta":0.015}, curve=1.35, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.55})),
+    "4": ("1E Sniper",      dict(hz=250, sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, deadzone=0.0, **{"y-ratio":1.10, "sway-accel":-0.70})),
 }
 
 def load_current():
@@ -47,7 +48,7 @@ def apply_live(vals):
     cmd = [
         "sudo", TMP_BIN,
         "--hz", str(int(vals["hz"])), "--sens", str(int(vals["sens"])),
-        "--speed", str(int(vals["speed"])), "--alpha", f"{vals['alpha']:.2f}",
+        "--speed", str(int(vals["speed"])), "--min-cutoff", f"{vals['min-cutoff']:.2f}", "--beta", f"{vals['beta']:.4f}",
         "--curve", f"{vals['curve']:.2f}", "--deadzone", f"{vals['deadzone']:.2f}",
         "--y-ratio", f"{vals['y-ratio']:.2f}",
     ]
@@ -60,7 +61,7 @@ def apply_live(vals):
 
 def save_to_repo(vals):
     flags = (f"--hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
-             f"--alpha {vals['alpha']:.2f} --curve {vals['curve']:.2f} "
+             f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} "
              f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f}")
     if THIN_NIX.exists():
         t = THIN_NIX.read_text().replace("trackpoint-smooth.c", "trackpoint-smooth-v2.c")
@@ -107,10 +108,10 @@ def main(stdscr):
             for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(PARAMS):
                 v = vals[key]; ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
                 bar = "#" * int(round(ratio * 24)) + "-" * (24 - int(round(ratio * 24)))
-                v_str = f"{int(v):4d}" if is_int else f"{v:6.2f}"
+                v_str = f"{int(v):4d}" if is_int else (f"{v:6.3f}" if key == "beta" else f"{v:6.2f}")
                 safe_addstr(stdscr, 5 + i, 2, f" {label:<18} [{bar}] {v_str} ", curses.A_REVERSE | curses.A_BOLD if i == idx else 0)
-            safe_addstr(stdscr, 15, 2, "Presets: [1] X250 Classic  [2] X250 Light  [3] Sniper Tight  [4] Flat Linear", curses.color_pair(3))
-            safe_addstr(stdscr, 17, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
+            safe_addstr(stdscr, 16, 2, "Presets: [1] 1E Balanced  [2] 1E Anti-Stair  [3] 1E Snappy  [4] 1E Sniper", curses.color_pair(3))
+            safe_addstr(stdscr, 18, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
             stdscr.refresh()
             ch = stdscr.getch()
             if ch in (-1, curses.KEY_RESIZE): continue
@@ -120,10 +121,10 @@ def main(stdscr):
             elif ch in (curses.KEY_DOWN, ord("j"), ord("J")): idx = (idx + 1) % len(PARAMS)
             elif ch in (curses.KEY_LEFT, ord("h"), curses.KEY_SLEFT, ord("H")):
                 nv = max(vmin, vals[key] - (big if ch in (curses.KEY_SLEFT, ord("H")) else step))
-                vals[key] = int(round(nv)) if is_int else round(nv, 2); dirty = True; status = f"Pending: {label} = {vals[key]}"
+                vals[key] = int(round(nv)) if is_int else round(nv, 4); dirty = True; status = f"Pending: {label} = {vals[key]}"
             elif ch in (curses.KEY_RIGHT, ord("l"), curses.KEY_SRIGHT, ord("L")):
                 nv = min(vmax, vals[key] + (big if ch in (curses.KEY_SRIGHT, ord("L")) else step))
-                vals[key] = int(round(nv)) if is_int else round(nv, 2); dirty = True; status = f"Pending: {label} = {vals[key]}"
+                vals[key] = int(round(nv)) if is_int else round(nv, 4); dirty = True; status = f"Pending: {label} = {vals[key]}"
             elif ch in (ord("e"), ord("E")):
                 nv = prompt_value(stdscr, label, vals[key], vmin, vmax, is_int)
                 if nv is not None: vals[key] = nv; dirty = True; status = f"Pending: {label} = {vals[key]}"
