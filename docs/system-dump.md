@@ -79,6 +79,7 @@ nixos/hosts/fat/hardware.nix
 nixos/hosts/fat/kanata.kbd
 nixos/hosts/scripts/thinkpad-daemon.go
 nixos/hosts/scripts/trackpoint-smooth.c
+nixos/hosts/scripts/trackpoint-smooth-v2.c
 nixos/hosts/scripts/watts-step.sh
 nixos/hosts/thin/default.nix
 nixos/hosts/thin/hardware.nix
@@ -114,11 +115,13 @@ scripts/build-runtime.sh
 scripts/pre-commit
 scripts/sync-docs.py
 scripts/tp-tui.py
+scripts/tp-tui-v2.py
 ```
 
 ## Commit History (all branches)
 ```text
-* f840f2d (HEAD -> refactor, origin/refactor) feat(tp-tui): add 4th morph mode Plateau-Cruise
+* 7e9610f (HEAD -> refactor, origin/refactor) chore(docs): update runtime snapshot (thin)
+* f840f2d feat(tp-tui): add 4th morph mode Plateau-Cruise
 * 9cdd835 feat(tp-tui): add 3 morph trajectory modes (Balanced, Heavy-Sniper, Feather-Flick)
 * d2a68e9 chore(thinkpad): sync trackpoint-smooth defaults and silence format warning
 * b0f8b91 feat(thinkpad): normalize curve power around mag/1.5 for Elan sensor
@@ -2523,6 +2526,155 @@ int main(int argc, char **argv) {
 
 ```
 
+## `nixos/hosts/scripts/trackpoint-smooth-v2.c`
+```c
+#define _POSIX_C_SOURCE 199309L
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <dirent.h>
+#include <math.h>
+#include <poll.h>
+#include <ctype.h>
+#include <time.h>
+#include <linux/input.h>
+#include <linux/uinput.h>
+
+typedef struct { int hz, sens, speed; double alpha, curve, deadzone, y_ratio; } Config;
+
+static double now_sec(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec + ts.tv_nsec * 1e-9;
+}
+
+static int find_tp(char *po, size_t psz) {
+    DIR *d = opendir("/dev/input");
+    if (!d) return -1;
+    struct dirent *e;
+    while ((e = readdir(d))) {
+        if (strncmp(e->d_name, "event", 5)) continue;
+        char sp[512], nm[256] = {0}, lw[256];
+        snprintf(sp, sizeof(sp), "/sys/class/input/%s/device/name", e->d_name);
+        FILE *f = fopen(sp, "r");
+        if (!f) continue;
+        if (fgets(nm, sizeof(nm), f)) {
+            for (size_t i = 0; i <= strlen(nm); i++) lw[i] = tolower((unsigned char)nm[i]);
+            if (strstr(lw, "trackpoint")) {
+                snprintf(po, psz, "/dev/input/%s", e->d_name);
+                fclose(f); closedir(d); return 0;
+            }
+        }
+        fclose(f);
+    }
+    closedir(d); return -1;
+}
+
+static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
+    struct input_event ie = { .type = t, .code = c, .value = v };
+    write(fd, &ie, sizeof(ie));
+}
+
+int main(int argc, char **argv) {
+    Config c = { 250, 165, 125, 0.38, 1.35, 0.0, 1.12 };
+    for (int i = 1; i + 1 < argc; i++) {
+        if      (!strcmp(argv[i], "--hz"))       c.hz       = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--sens"))     c.sens     = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--speed"))    c.speed    = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--alpha"))    c.alpha    = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--curve"))    c.curve    = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--deadzone")) c.deadzone = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--y-ratio"))  c.y_ratio  = atof(argv[++i]);
+    }
+    char sp[512];
+    if (find_tp(sp, sizeof(sp)) < 0) return 1;
+    int sfd = open(sp, O_RDONLY | O_NONBLOCK);
+    if (sfd < 0 || ioctl(sfd, EVIOCGRAB, 1) < 0) return 1;
+
+    int ufd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+    if (ufd < 0) return 1;
+    ioctl(ufd, UI_SET_EVBIT, EV_KEY); ioctl(ufd, UI_SET_EVBIT, EV_REL);
+    ioctl(ufd, UI_SET_KEYBIT, BTN_LEFT); ioctl(ufd, UI_SET_KEYBIT, BTN_RIGHT); ioctl(ufd, UI_SET_KEYBIT, BTN_MIDDLE);
+    ioctl(ufd, UI_SET_RELBIT, REL_X); ioctl(ufd, UI_SET_RELBIT, REL_Y);
+    ioctl(ufd, UI_SET_RELBIT, REL_WHEEL); ioctl(ufd, UI_SET_RELBIT, REL_HWHEEL);
+
+    struct uinput_setup us = { .id = { BUS_USB, 0x17ef, 0x6009, 1 } };
+    strcpy(us.name, "Elan TrackPoint Smooth");
+    ioctl(ufd, UI_DEV_SETUP, &us); ioctl(ufd, UI_DEV_CREATE);
+    nanosleep(&(struct timespec){0, 150000000}, NULL);
+
+    struct pollfd pfd = { .fd = sfd, .events = POLLIN };
+    double tvx = 0, tvy = 0, cvx = 0, cvy = 0, rx = 0, ry = 0;
+    double last_pkt = 0, last_tick = now_sec();
+    int32_t ax = 0, ay = 0;
+    int ms = 1000 / c.hz < 1 ? 1 : 1000 / c.hz;
+    double sens_scale = c.sens / 128.0;
+    double speed_scale = (c.speed / 100.0) * 1.45;
+
+    while (1) {
+        if (poll(&pfd, 1, ms) > 0 && (pfd.revents & POLLIN)) {
+            struct input_event ie;
+            while (read(sfd, &ie, sizeof(ie)) == sizeof(ie)) {
+                if (ie.type == EV_REL) {
+                    if (ie.code == REL_X) ax += ie.value;
+                    else if (ie.code == REL_Y) ay += ie.value;
+                    else { emit(ufd, EV_REL, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0); }
+                } else if (ie.type == EV_KEY) {
+                    emit(ufd, EV_KEY, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0);
+                } else if (ie.type == EV_SYN && (ax || ay)) {
+                    double t = now_sec();
+                    double dt = (last_pkt > 0) ? (t - last_pkt) : 0.012;
+                    if (dt < 0.006) dt = 0.006;
+                    if (dt > 0.035) dt = 0.012;
+                    last_pkt = t;
+
+                    double dx = ax * sens_scale, dy = ay * sens_scale * c.y_ratio;
+                    double mag = hypot(dx, dy);
+                    if (mag > c.deadzone) {
+                        double rate = mag / dt; // ед/сек (не зависит от биения 7.5/15мс)
+                        // Кривая X250: на малом rate (<180) плато точности, выше — плавный разгон
+                        double norm = rate / 220.0;
+                        double mult = (0.55 + 0.65 * pow(norm, c.curve)) * speed_scale;
+                        if (mult > 5.5) mult = 5.5;
+                        tvx = (dx / dt) * mult;
+                        tvy = (dy / dt) * mult;
+                    }
+                    ax = ay = 0;
+                }
+            }
+        }
+        double now = now_sec();
+        double tick_dt = now - last_tick;
+        if (tick_dt > 0.02) tick_dt = 1.0 / c.hz;
+        last_tick = now;
+
+        // Если пакеты не приходят >22мс, палец отпущен -> обнуляем целевую скорость
+        if (now - last_pkt > 0.022) { tvx = 0; tvy = 0; }
+
+        cvx += (tvx - cvx) * c.alpha;
+        cvy += (tvy - cvy) * c.alpha;
+
+        if (fabs(cvx) < 1.0 && fabs(cvy) < 1.0 && tvx == 0 && tvy == 0) {
+            cvx = cvy = 0;
+            continue;
+        }
+        rx += cvx * tick_dt;
+        ry += cvy * tick_dt;
+        int32_t ox = (int32_t)trunc(rx), oy = (int32_t)trunc(ry);
+        rx -= ox; ry -= oy;
+        if (ox || oy) {
+            if (ox) emit(ufd, EV_REL, REL_X, ox);
+            if (oy) emit(ufd, EV_REL, REL_Y, oy);
+            emit(ufd, EV_SYN, SYN_REPORT, 0);
+        }
+    }
+}
+
+```
+
 ## `nixos/hosts/scripts/watts-step.sh`
 ```sh
 if [ -r /sys/class/powercap/intel-rapl:1/energy_uj ] || [ -e /sys/class/powercap/intel-rapl:1/energy_uj ]; then
@@ -2659,7 +2811,7 @@ fi
       ExecStart = "${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } ''
         mkdir -p $out/bin
         gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth
-      ''}/bin/trackpoint-smooth --hz 250 --alpha 0.24 --base 2.20 --slope 0.78 --power 0.60 --max-gain 25.0 --deadzone 0.20 --y-ratio 1.00";
+      ''}/bin/trackpoint-smooth --hz 250 --alpha 0.30 --base 3.15 --slope 0.45 --power 0.98 --max-gain 9.1 --deadzone 0.00 --y-ratio 1.00";
     };
   };
 
@@ -6492,6 +6644,7 @@ in
 │   │   │   └── kanata.kbd
 │   │   ├── scripts/
 │   │   │   └── thinkpad-daemon.go
+│   │   │   └── trackpoint-smooth-v2.c
 │   │   │   └── trackpoint-smooth.c
 │   │   │   └── watts-step.sh
 │   │   ├── thin/
@@ -6537,6 +6690,7 @@ in
 │   └── build-runtime.sh
 │   └── pre-commit
 │   └── sync-docs.py
+│   └── tp-tui-v2.py
 │   └── tp-tui.py
 ```
 
@@ -7289,6 +7443,155 @@ def main(stdscr):
             "swaymsg", "-q",
             f'input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel {saved["sway-accel"]:.2f}; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat'
         ], stderr=subprocess.DEVNULL)
+        subprocess.run(["sudo", "systemctl", "start", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
+
+if __name__ == "__main__":
+    curses.wrapper(main)
+
+```
+
+## `scripts/tp-tui-v2.py`
+```py
+#!/usr/bin/env python3
+import curses, os, re, subprocess, time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+C_SRC = REPO / "nixos/hosts/scripts/trackpoint-smooth-v2.c"
+THIN_NIX = REPO / "nixos/hosts/thin/default.nix"
+SWAY_CFG = REPO / "config/sway/config"
+TMP_BIN = "/tmp/tp-smooth-v2-tui"
+
+PARAMS = [
+    ("hz",         "Frequency (Hz)",   250,   60,  500,   10,   50, True),
+    ("sens",       "X250 Sensitivity", 165,   40,  255,    5,   20, True),
+    ("speed",      "X250 Speed",       125,   30,  255,    5,   20, True),
+    ("alpha",      "EMA Smoothing",   0.38, 0.05, 1.00, 0.02, 0.10, False),
+    ("curve",      "X250 S-Curve",    1.35, 0.50, 2.50, 0.05, 0.20, False),
+    ("deadzone",   "Deadzone",        0.00, 0.00, 3.00, 0.10, 0.50, False),
+    ("y-ratio",    "Y-Axis Ratio",    1.12, 0.50, 2.00, 0.05, 0.20, False),
+    ("sway-accel", "Sway Libinput",  -0.45,-1.00, 1.00, 0.05, 0.20, False),
+]
+
+PRESETS = {
+    "1": ("X250 Classic",   dict(hz=250, sens=165, speed=125, alpha=0.38, curve=1.35, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.45})),
+    "2": ("X250 Light",     dict(hz=250, sens=195, speed=145, alpha=0.45, curve=1.25, deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.40})),
+    "3": ("Sniper Tight",   dict(hz=250, sens=135, speed=105, alpha=0.28, curve=1.55, deadzone=0.0, **{"y-ratio":1.10, "sway-accel":-0.55})),
+    "4": ("Flat Linear",    dict(hz=250, sens=170, speed=130, alpha=0.40, curve=0.95, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.45})),
+}
+
+def load_current():
+    vals = {k: d for k, _, d, *_ in PARAMS}
+    if THIN_NIX.exists():
+        txt = THIN_NIX.read_text()
+        if "trackpoint-smooth-v2.c" in txt:
+            for k in vals:
+                if k == "sway-accel": continue
+                m = re.search(rf"--{k}\s+([0-9.]+)", txt)
+                if m: vals[k] = int(float(m.group(1))) if k in ("hz", "sens", "speed") else float(m.group(1))
+    if SWAY_CFG.exists():
+        m = re.search(r'input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+([-0-9.]+)', SWAY_CFG.read_text())
+        if m: vals["sway-accel"] = float(m.group(1))
+    return vals
+
+def apply_live(vals):
+    subprocess.run(["sudo", "pkill", "-9", "-x", "tp-smooth-v2-tui"], stderr=subprocess.DEVNULL)
+    cmd = [
+        "sudo", TMP_BIN,
+        "--hz", str(int(vals["hz"])), "--sens", str(int(vals["sens"])),
+        "--speed", str(int(vals["speed"])), "--alpha", f"{vals['alpha']:.2f}",
+        "--curve", f"{vals['curve']:.2f}", "--deadzone", f"{vals['deadzone']:.2f}",
+        "--y-ratio", f"{vals['y-ratio']:.2f}",
+    ]
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.20)
+    subprocess.run([
+        "swaymsg", "-q",
+        f'input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel {vals["sway-accel"]:.2f}; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat'
+    ], stderr=subprocess.DEVNULL)
+
+def save_to_repo(vals):
+    flags = (f"--hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
+             f"--alpha {vals['alpha']:.2f} --curve {vals['curve']:.2f} "
+             f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f}")
+    if THIN_NIX.exists():
+        t = THIN_NIX.read_text().replace("trackpoint-smooth.c", "trackpoint-smooth-v2.c")
+        THIN_NIX.write_text(re.sub(r'(--hz\s+\d+[^";]*)', flags, t, count=1))
+    if SWAY_CFG.exists():
+        s = SWAY_CFG.read_text()
+        SWAY_CFG.write_text(re.sub(r'(input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+)([-0-9.]+)', rf"\g<1>{vals['sway-accel']:.2f}", s, count=1))
+
+def safe_addstr(win, y, x, text, attr=0):
+    h, w = win.getmaxyx()
+    if 0 <= y < h and x < w:
+        try: win.addstr(y, x, text[:max(0, w - x - 1)], attr)
+        except curses.error: pass
+
+def prompt_value(stdscr, label, current, vmin, vmax, is_int):
+    h, w = stdscr.getmaxyx()
+    safe_addstr(stdscr, h - 2, 2, " " * max(0, w - 4), 0)
+    prompt = f"Enter {label} [{vmin}..{vmax}] (cur {current}): "
+    safe_addstr(stdscr, h - 2, 2, prompt, curses.A_BOLD)
+    curses.echo(); curses.curs_set(1); stdscr.refresh()
+    try:
+        raw = stdscr.getstr(h - 2, min(w - 12, 2 + len(prompt)), 16).decode("utf-8", errors="ignore").strip()
+        if not raw: return None
+        val = max(vmin, min(vmax, int(float(raw)) if is_int else float(raw.replace(",", "."))))
+        return val if is_int else round(val, 2)
+    except Exception: return None
+    finally: curses.noecho(); curses.curs_set(0)
+
+def main(stdscr):
+    curses.curs_set(0); stdscr.keypad(True)
+    if hasattr(curses, "set_escdelay"): curses.set_escdelay(25)
+    curses.use_default_colors()
+    curses.init_pair(1, curses.COLOR_CYAN, -1); curses.init_pair(2, curses.COLOR_GREEN, -1); curses.init_pair(3, curses.COLOR_YELLOW, -1)
+    subprocess.run(["gcc", "-O2", str(C_SRC), "-lm", "-o", TMP_BIN], check=True)
+    subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
+    saved = load_current(); vals = dict(saved); idx, dirty = 0, False
+    status = "v2 Velocity Tuner active (systemd service paused)"; apply_live(vals)
+    try:
+        while True:
+            stdscr.erase()
+            safe_addstr(stdscr, 1, 2, "Elan TrackPoint v2 Live Tuner (X250 Velocity Model)", curses.A_BOLD | curses.color_pair(1))
+            safe_addstr(stdscr, 2, 2, "j/k: select | h/l: step (H/L: fast) | e: type | Bksp: reset item", curses.A_DIM)
+            safe_addstr(stdscr, 3, 2, "Enter: apply | 1-4: presets | r: reset | s: save to nix/sway | q: quit", curses.A_DIM)
+            for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(PARAMS):
+                v = vals[key]; ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
+                bar = "#" * int(round(ratio * 24)) + "-" * (24 - int(round(ratio * 24)))
+                v_str = f"{int(v):4d}" if is_int else f"{v:6.2f}"
+                safe_addstr(stdscr, 5 + i, 2, f" {label:<18} [{bar}] {v_str} ", curses.A_REVERSE | curses.A_BOLD if i == idx else 0)
+            safe_addstr(stdscr, 15, 2, "Presets: [1] X250 Classic  [2] X250 Light  [3] Sniper Tight  [4] Flat Linear", curses.color_pair(3))
+            safe_addstr(stdscr, 17, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
+            stdscr.refresh()
+            ch = stdscr.getch()
+            if ch in (-1, curses.KEY_RESIZE): continue
+            key, label, _, vmin, vmax, step, big, is_int = PARAMS[idx]
+            if ch in (ord("q"), ord("Q"), 27): break
+            elif ch in (curses.KEY_UP, ord("k"), ord("K")): idx = (idx - 1) % len(PARAMS)
+            elif ch in (curses.KEY_DOWN, ord("j"), ord("J")): idx = (idx + 1) % len(PARAMS)
+            elif ch in (curses.KEY_LEFT, ord("h"), curses.KEY_SLEFT, ord("H")):
+                nv = max(vmin, vals[key] - (big if ch in (curses.KEY_SLEFT, ord("H")) else step))
+                vals[key] = int(round(nv)) if is_int else round(nv, 2); dirty = True; status = f"Pending: {label} = {vals[key]}"
+            elif ch in (curses.KEY_RIGHT, ord("l"), curses.KEY_SRIGHT, ord("L")):
+                nv = min(vmax, vals[key] + (big if ch in (curses.KEY_SRIGHT, ord("L")) else step))
+                vals[key] = int(round(nv)) if is_int else round(nv, 2); dirty = True; status = f"Pending: {label} = {vals[key]}"
+            elif ch in (ord("e"), ord("E")):
+                nv = prompt_value(stdscr, label, vals[key], vmin, vmax, is_int)
+                if nv is not None: vals[key] = nv; dirty = True; status = f"Pending: {label} = {vals[key]}"
+            elif ch in (10, 13, curses.KEY_ENTER): apply_live(vals); dirty = False; status = "Applied live!"
+            elif 49 <= ch <= 52 and chr(ch) in PRESETS:
+                pname, pvals = PRESETS[chr(ch)]; vals.update(pvals); apply_live(vals); dirty = False; status = f"Preset: {pname}"
+            elif ch in (curses.KEY_BACKSPACE, 127, 8): vals[key] = saved[key]; dirty = True; status = f"Reset {label} -> {vals[key]}"
+            elif ch in (ord("r"), ord("R")): vals = dict(saved); apply_live(vals); dirty = False; status = "Reset to saved"
+            elif ch in (ord("s"), ord("S")):
+                if dirty: apply_live(vals); dirty = False
+                save_to_repo(vals); saved = dict(vals); status = "Saved v2 config to thin/default.nix & config/sway/config!"
+    finally:
+        try: curses.endwin()
+        except Exception: pass
+        subprocess.run(["sudo", "pkill", "-9", "-x", "tp-smooth-v2-tui"], stderr=subprocess.DEVNULL)
+        if os.path.exists(TMP_BIN): os.remove(TMP_BIN)
         subprocess.run(["sudo", "systemctl", "start", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
 
 if __name__ == "__main__":

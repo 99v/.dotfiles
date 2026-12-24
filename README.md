@@ -126,6 +126,7 @@
 │   │   │   └── kanata.kbd
 │   │   ├── scripts/
 │   │   │   └── thinkpad-daemon.go
+│   │   │   └── trackpoint-smooth-v2.c
 │   │   │   └── trackpoint-smooth.c
 │   │   │   └── watts-step.sh
 │   │   ├── thin/
@@ -171,6 +172,7 @@
 │   └── build-runtime.sh
 │   └── pre-commit
 │   └── sync-docs.py
+│   └── tp-tui-v2.py
 │   └── tp-tui.py
 ```
 
