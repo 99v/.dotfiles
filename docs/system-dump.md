@@ -79,7 +79,6 @@ nixos/hosts/fat/hardware.nix
 nixos/hosts/fat/kanata.kbd
 nixos/hosts/scripts/thinkpad-daemon.go
 nixos/hosts/scripts/trackpoint-smooth.c
-nixos/hosts/scripts/trackpoint-smooth-v2.c
 nixos/hosts/scripts/watts-step.sh
 nixos/hosts/thin/default.nix
 nixos/hosts/thin/hardware.nix
@@ -113,14 +112,16 @@ README.md
 scripts/build-dump.sh
 scripts/build-runtime.sh
 scripts/pre-commit
+scripts/__pycache__/tp-tui.cpython-312.pyc
+scripts/__pycache__/tp-tui-v2.cpython-312.pyc
 scripts/sync-docs.py
 scripts/tp-tui.py
-scripts/tp-tui-v2.py
 ```
 
 ## Commit History (all branches)
 ```text
-* 75773c4 (HEAD -> refactor) feat(thinkpad): add velocity-based X250 trackpoint smoother v2 and live TUI
+* 3683f56 (HEAD -> refactor) feat(thinkpad): upgrade trackpoint smoother v2 with adaptive One-Euro filter
+* 75773c4 feat(thinkpad): add velocity-based X250 trackpoint smoother v2 and live TUI
 * d4d0e86 (origin/refactor) feat(thinkpad): add velocity-based X250 trackpoint smoother v2 and live TUI
 * 7e9610f chore(docs): update runtime snapshot (thin)
 * f840f2d feat(tp-tui): add 4th morph mode Plateau-Cruise
@@ -2408,128 +2409,6 @@ func main() {
 
 ## `nixos/hosts/scripts/trackpoint-smooth.c`
 ```c
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <fcntl.h>
-#include <dirent.h>
-#include <math.h>
-#include <poll.h>
-#include <ctype.h>
-#include <linux/input.h>
-#include <linux/uinput.h>
-
-typedef struct { int hz; double alpha, base, slope, power, max_gain, deadzone, y_ratio; } Config;
-
-static int find_tp(char *po, size_t psz, char *no, size_t nsz) {
-    DIR *d = opendir("/dev/input");
-    if (!d) return -1;
-    struct dirent *e;
-    while ((e = readdir(d))) {
-        if (strncmp(e->d_name, "event", 5)) continue;
-        char sp[512], nm[256] = {0}, lw[256];
-        snprintf(sp, sizeof(sp), "/sys/class/input/%s/device/name", e->d_name);
-        FILE *f = fopen(sp, "r");
-        if (!f) continue;
-        if (fgets(nm, sizeof(nm), f)) {
-            nm[strcspn(nm, "\r\n")] = 0;
-            for (size_t i = 0; i <= strlen(nm); i++) lw[i] = tolower((unsigned char)nm[i]);
-            if (strstr(lw, "trackpoint")) {
-                snprintf(po, psz, "/dev/input/%s", e->d_name);
-                snprintf(no, nsz, "%s", nm);
-                fclose(f); closedir(d); return 0;
-            }
-        }
-        fclose(f);
-    }
-    closedir(d); return -1;
-}
-
-static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
-    struct input_event ie = { .type = t, .code = c, .value = v };
-    write(fd, &ie, sizeof(ie));
-}
-
-int main(int argc, char **argv) {
-    Config c = { 250, 0.68, 3.90, 1.45, 1.80, 9.5, 0.0, 1.00 };
-    for (int i = 1; i + 1 < argc; i++) {
-        if      (!strcmp(argv[i], "--hz"))       c.hz       = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--alpha"))    c.alpha    = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--base"))     c.base     = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--slope"))    c.slope    = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--power"))    c.power    = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--max-gain")) c.max_gain = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--deadzone")) c.deadzone = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--y-ratio"))  c.y_ratio  = atof(argv[++i]);
-    }
-    if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
-    if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
-
-    char sp[512], dn[256];
-    if (find_tp(sp, sizeof(sp), dn, sizeof(dn)) < 0) return 1;
-    int sfd = open(sp, O_RDONLY | O_NONBLOCK);
-    if (sfd < 0 || ioctl(sfd, EVIOCGRAB, 1) < 0) return 1;
-
-    int ufd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
-    if (ufd < 0) return 1;
-    ioctl(ufd, UI_SET_EVBIT, EV_KEY); ioctl(ufd, UI_SET_EVBIT, EV_REL);
-    ioctl(ufd, UI_SET_KEYBIT, BTN_LEFT); ioctl(ufd, UI_SET_KEYBIT, BTN_RIGHT); ioctl(ufd, UI_SET_KEYBIT, BTN_MIDDLE);
-    ioctl(ufd, UI_SET_RELBIT, REL_X); ioctl(ufd, UI_SET_RELBIT, REL_Y);
-    ioctl(ufd, UI_SET_RELBIT, REL_WHEEL); ioctl(ufd, UI_SET_RELBIT, REL_HWHEEL);
-
-    struct uinput_setup us = { .id = { BUS_USB, 0x17ef, 0x6009, 1 } };
-    strcpy(us.name, "Elan TrackPoint Smooth");
-    ioctl(ufd, UI_DEV_SETUP, &us); ioctl(ufd, UI_DEV_CREATE);
-    usleep(150000);
-    printf("Active: %s (%s) | hz=%d alpha=%.2f base=%.2f slope=%.2f power=%.2f max=%.1f dz=%.2f yr=%.2f\n",
-           sp, dn, c.hz, c.alpha, c.base, c.slope, c.power, c.max_gain, c.deadzone, c.y_ratio);
-    fflush(stdout);
-
-    struct pollfd pfd = { .fd = sfd, .events = POLLIN };
-    double tx = 0, ty = 0, rx = 0, ry = 0;
-    int32_t ax = 0, ay = 0;
-    int ms = 1000 / c.hz < 1 ? 1 : 1000 / c.hz;
-
-    while (1) {
-        if (poll(&pfd, 1, ms) > 0 && (pfd.revents & POLLIN)) {
-            struct input_event ie;
-            while (read(sfd, &ie, sizeof(ie)) == sizeof(ie)) {
-                if (ie.type == EV_REL) {
-                    if (ie.code == REL_X) ax += ie.value;
-                    else if (ie.code == REL_Y) ay += ie.value;
-                    else { emit(ufd, EV_REL, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0); }
-                } else if (ie.type == EV_KEY) {
-                    emit(ufd, EV_KEY, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0);
-                } else if (ie.type == EV_SYN && (ax || ay)) {
-                    double dx = ax, dy = ay * c.y_ratio, mag = hypot(dx, dy);
-                    if (mag > c.deadzone) {
-                        double g = c.base + c.slope * pow(mag / 1.5, c.power);
-                        if (g > c.max_gain) g = c.max_gain;
-                        tx += dx * g; ty += dy * g;
-                    }
-                    ax = ay = 0;
-                }
-            }
-        }
-        if (fabs(tx) < 0.01 && fabs(ty) < 0.01) { tx = ty = 0; continue; }
-        double sx = tx * c.alpha, sy = ty * c.alpha;
-        tx -= sx; ty -= sy; rx += sx; ry += sy;
-        int32_t ox = (int32_t)trunc(rx), oy = (int32_t)trunc(ry);
-        rx -= ox; ry -= oy;
-        if (ox || oy) {
-            if (ox) emit(ufd, EV_REL, REL_X, ox);
-            if (oy) emit(ufd, EV_REL, REL_Y, oy);
-            emit(ufd, EV_SYN, SYN_REPORT, 0);
-        }
-    }
-}
-
-```
-
-## `nixos/hosts/scripts/trackpoint-smooth-v2.c`
-```c
 #define _POSIX_C_SOURCE 199309L
 #include <stdint.h>
 #include <stdio.h>
@@ -2549,7 +2428,13 @@ int main(int argc, char **argv) {
 #define M_PI 3.14159265358979323846
 #endif
 
-typedef struct { int hz, sens, speed; double min_cutoff, beta, curve, deadzone, y_ratio; } Config;
+typedef struct {
+    int engine; // 1 = impulse EMA, 2 = X250 velocity + One-Euro
+    int hz, sens, speed;
+    double alpha, base, slope, power, max_gain;
+    double min_cutoff, beta, curve;
+    double deadzone, y_ratio;
+} Config;
 
 static double now_sec(void) {
     struct timespec ts;
@@ -2592,9 +2477,20 @@ static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
 }
 
 int main(int argc, char **argv) {
-    Config c = { 250, 165, 125, 1.20, 0.008, 1.35, 0.0, 1.12 };
+    Config c = {
+        .engine = 1, .hz = 250, .sens = 175, .speed = 135,
+        .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1,
+        .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
+        .deadzone = 0.0, .y_ratio = 1.00
+    };
     for (int i = 1; i + 1 < argc; i++) {
-        if      (!strcmp(argv[i], "--hz"))         c.hz         = atoi(argv[++i]);
+        if      (!strcmp(argv[i], "--engine"))     c.engine     = (!strcmp(argv[++i], "v2") || !strcmp(argv[i], "2")) ? 2 : 1;
+        else if (!strcmp(argv[i], "--hz"))         c.hz         = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--alpha"))      c.alpha      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--base"))       c.base       = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--slope"))      c.slope      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--power"))      c.power      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--max-gain"))   c.max_gain   = atof(argv[++i]);
         else if (!strcmp(argv[i], "--sens"))       c.sens       = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--speed"))      c.speed      = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--min-cutoff")) c.min_cutoff = atof(argv[++i]);
@@ -2604,6 +2500,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--y-ratio"))    c.y_ratio    = atof(argv[++i]);
     }
     if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
+    if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
     if (c.min_cutoff < 0.05) c.min_cutoff = 0.05;
 
     char sp[512], dn[256];
@@ -2622,12 +2519,12 @@ int main(int argc, char **argv) {
     strcpy(us.name, "Elan TrackPoint Smooth");
     ioctl(ufd, UI_DEV_SETUP, &us); ioctl(ufd, UI_DEV_CREATE);
     nanosleep(&(struct timespec){0, 150000000}, NULL);
-    printf("Active v2 (1-Euro X250): %s (%s) | hz=%d sens=%d speed=%d cutoff=%.2f beta=%.4f curve=%.2f\n",
-           sp, dn, c.hz, c.sens, c.speed, c.min_cutoff, c.beta, c.curve);
+    printf("Active [v%d]: %s (%s) | hz=%d\n", c.engine, sp, dn, c.hz);
     fflush(stdout);
 
     struct pollfd pfd = { .fd = sfd, .events = POLLIN };
-    double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0, rx = 0, ry = 0;
+    double tx = 0, ty = 0, rx = 0, ry = 0;
+    double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0;
     double last_pkt = 0, last_tick = now_sec();
     int32_t ax = 0, ay = 0;
     int ms = 1000 / c.hz < 1 ? 1 : 1000 / c.hz;
@@ -2645,55 +2542,57 @@ int main(int argc, char **argv) {
                 } else if (ie.type == EV_KEY) {
                     emit(ufd, EV_KEY, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0);
                 } else if (ie.type == EV_SYN && (ax || ay)) {
-                    double t = now_sec();
-                    double dt = (last_pkt > 0) ? (t - last_pkt) : 0.012;
-                    if (dt < 0.006) dt = 0.006;
-                    if (dt > 0.035) dt = 0.012;
-                    last_pkt = t;
-
-                    double dx = ax * sens_scale, dy = ay * sens_scale * c.y_ratio;
-                    double mag = hypot(dx, dy);
-                    if (mag > c.deadzone) {
-                        double rate = mag / dt;
-                        double norm = rate / 220.0;
-                        double mult = (0.55 + 0.65 * pow(norm, c.curve)) * speed_scale;
-                        if (mult > 5.5) mult = 5.5;
-                        tvx = (dx / dt) * mult;
-                        tvy = (dy / dt) * mult;
+                    double dx = ax, dy = ay * c.y_ratio, mag = hypot(dx, dy);
+                    if (c.engine == 1) {
+                        if (mag > c.deadzone) {
+                            double g = c.base + c.slope * pow(mag / 1.5, c.power);
+                            if (g > c.max_gain) g = c.max_gain;
+                            tx += dx * g; ty += dy * g;
+                        }
+                    } else {
+                        double t = now_sec();
+                        double dt = (last_pkt > 0) ? (t - last_pkt) : 0.012;
+                        if (dt < 0.006) dt = 0.006;
+                        if (dt > 0.035) dt = 0.012;
+                        last_pkt = t;
+                        dx *= sens_scale; dy *= sens_scale; mag *= sens_scale;
+                        if (mag > c.deadzone) {
+                            double rate = mag / dt;
+                            double norm = rate / 220.0;
+                            double mult = (0.55 + 0.65 * pow(norm, c.curve)) * speed_scale;
+                            if (mult > 5.5) mult = 5.5;
+                            tvx = (dx / dt) * mult; tvy = (dy / dt) * mult;
+                        }
                     }
                     ax = ay = 0;
                 }
             }
         }
-        double now = now_sec();
-        double tick_dt = now - last_tick;
-        if (tick_dt <= 0.0 || tick_dt > 0.02) tick_dt = 1.0 / c.hz;
-        last_tick = now;
-
-        if (now - last_pkt > 0.022) { tvx = 0; tvy = 0; }
-
-        // One-Euro adaptive filter
-        double raw_dvx = (tvx - cvx) / tick_dt;
-        double raw_dvy = (tvy - cvy) / tick_dt;
-        double a_d = oe_alpha(tick_dt, 1.0);
-        dvx += (raw_dvx - dvx) * a_d;
-        dvy += (raw_dvy - dvy) * a_d;
-
-        double ed_speed = hypot(dvx, dvy);
-        double cutoff = c.min_cutoff + c.beta * ed_speed;
-        double a = oe_alpha(tick_dt, cutoff);
-
-        cvx += (tvx - cvx) * a;
-        cvy += (tvy - cvy) * a;
-
-        if (fabs(cvx) < 1.0 && fabs(cvy) < 1.0 && tvx == 0 && tvy == 0) {
-            cvx = cvy = dvx = dvy = 0;
-            continue;
+        int32_t ox = 0, oy = 0;
+        if (c.engine == 1) {
+            if (fabs(tx) < 0.01 && fabs(ty) < 0.01) { tx = ty = 0; continue; }
+            double sx = tx * c.alpha, sy = ty * c.alpha;
+            tx -= sx; ty -= sy; rx += sx; ry += sy;
+            ox = (int32_t)trunc(rx); oy = (int32_t)trunc(ry);
+            rx -= ox; ry -= oy;
+        } else {
+            double now = now_sec();
+            double tick_dt = now - last_tick;
+            if (tick_dt <= 0.0 || tick_dt > 0.02) tick_dt = 1.0 / c.hz;
+            last_tick = now;
+            if (now - last_pkt > 0.022) { tvx = 0; tvy = 0; }
+            double a_d = oe_alpha(tick_dt, 1.0);
+            dvx += (((tvx - cvx) / tick_dt) - dvx) * a_d;
+            dvy += (((tvy - cvy) / tick_dt) - dvy) * a_d;
+            double a = oe_alpha(tick_dt, c.min_cutoff + c.beta * hypot(dvx, dvy));
+            cvx += (tvx - cvx) * a; cvy += (tvy - cvy) * a;
+            if (fabs(cvx) < 1.0 && fabs(cvy) < 1.0 && tvx == 0 && tvy == 0) {
+                cvx = cvy = dvx = dvy = 0; continue;
+            }
+            rx += cvx * tick_dt; ry += cvy * tick_dt;
+            ox = (int32_t)trunc(rx); oy = (int32_t)trunc(ry);
+            rx -= ox; ry -= oy;
         }
-        rx += cvx * tick_dt;
-        ry += cvy * tick_dt;
-        int32_t ox = (int32_t)trunc(rx), oy = (int32_t)trunc(ry);
-        rx -= ox; ry -= oy;
         if (ox || oy) {
             if (ox) emit(ufd, EV_REL, REL_X, ox);
             if (oy) emit(ufd, EV_REL, REL_Y, oy);
@@ -6673,7 +6572,6 @@ in
 â”‚   â”‚   â”‚   â””â”€â”€ kanata.kbd
 â”‚   â”‚   â”œâ”€â”€ scripts/
 â”‚   â”‚   â”‚   â””â”€â”€ thinkpad-daemon.go
-â”‚   â”‚   â”‚   â””â”€â”€ trackpoint-smooth-v2.c
 â”‚   â”‚   â”‚   â””â”€â”€ trackpoint-smooth.c
 â”‚   â”‚   â”‚   â””â”€â”€ watts-step.sh
 â”‚   â”‚   â”œâ”€â”€ thin/
@@ -6715,11 +6613,13 @@ in
 â”‚   â”‚   â”‚   â”‚   â””â”€â”€ zsh.nix
 â”‚   â”‚   â”‚   â””â”€â”€ virtualization.nix
 â”œâ”€â”€ scripts/
+â”‚   â”œâ”€â”€ __pycache__/
+â”‚   â”‚   â””â”€â”€ tp-tui-v2.cpython-312.pyc
+â”‚   â”‚   â””â”€â”€ tp-tui.cpython-312.pyc
 â”‚   â””â”€â”€ build-dump.sh
 â”‚   â””â”€â”€ build-runtime.sh
 â”‚   â””â”€â”€ pre-commit
 â”‚   â””â”€â”€ sync-docs.py
-â”‚   â””â”€â”€ tp-tui-v2.py
 â”‚   â””â”€â”€ tp-tui.py
 ```
 
@@ -7006,6 +6906,163 @@ fi
 
 ```
 
+## `scripts/__pycache__/tp-tui.cpython-312.pyc`
+```pyc
+Ë
+    ©U-k»*  ã                   óª  — d dl Z d dlZd dlZd dlZd dlZd dlmZ  ee«      j                  «       j                  j                  Z
+e
+dz  Ze
+dz  Ze
+dz  ZdZg d¢Zg d¢ez   Zg d	¢ez   Zd
+ edOddddddœdddddœ¤fd edOddddddœdddddœ¤fd edOdddd ddœd!ddd"dœ¤fd# edOddd$d%d&dœd'ddd"dœ¤fd(œZd) edOdd*d+d,œd-d.d/œ¤d0dd1œ¤d2d3d4œ¤fd5 edOdd6d7d,œd8d9d/œ¤d:dd1œ¤d2d;d4œ¤fd< edOdd=d>d,œd$d?d/œ¤d@dd1œ¤d2dAd4œ¤fdB edOdd7dCd,œdDdEd/œ¤dFdd1œ¤d-d;d4œ¤fd(œZdG„ ZdH„ ZdI„ ZdJ„ ZdPdK„ZdL„ ZdM„ ZedNk(  r e j:                  e«       yy)Qé    N)ÚPathz'nixos/hosts/scripts/trackpoint-smooth.cznixos/hosts/thin/default.nixzconfig/sway/configz/tmp/tp-tui-bin))ÚdeadzoneÚDeadzoneç        r   ç      @çš™™™™™¹?ç      à?F)úy-ratiozY-Axis Ratioç      ğ?r	   ç       @çš™™™™™©?çš™™™™™É?F)ú
+sway-accelzSway Libinputç      à¿g      ğ¿r   r   r   F)©ÚhzzFrequency (Hz)éú   é<   iô  é
+   é2   T)ÚalphazEMA Smoothingç333333Ó?r   r   g{®Gáz”?r   F)Úbasez
+Base Speedç333333	@r	   ç      @r   r	   F)ÚslopezAccel SlopeçÍÌÌÌÌÌÜ?r   r   r   g      Ğ?F)ÚpowerzCurve Powerç\Âõ(\ï?r   ç      @r   r   F)úmax-gainzMax Gain Clampç333333"@r   g      9@r	   r   F)r   )ÚsensÚSensitivityé¯   é(   éÿ   é   é   T)ÚspeedÚSpeedé‡   é   r'   r(   r)   T)ú
+min-cutoffz1E Min Cutoffçš™™™™™ñ?r   r   r   r	   F)Úbetaz1E Speed Betaçü©ñÒMb€?r   r   gü©ñÒMb`?g{®Gáz„?F)ÚcurvezResponse CurveçÍÌÌÌÌÌô?r	   r    r   r   Fz	v1 Activer   r   r   r   r   )r   r   r   r   r   r"   r   r   r   )r!   r   r
+   r   zv1 Balancedg=
+×£p=Ú?r    g)\Âõ(ì?g      (@gffffffò?gÍÌÌÌÌÌä¿zv1 Flatgš™™™™™Ù?g333333@g{®Gáz´?g      @g      è¿zv1 PrecisiongÍÌÌÌÌÌü?gffffffÖ?g      è?gÍÌÌÌÌÌ@)Ú1Ú2Ú3Ú4z1E Balancedr%   r,   ©r   r#   r*   r/   r1   )r.   r0   r3   )r2   r   gìQ¸…ëñ?g333333ã¿)r
+   r   z1E Anti-Stairé¾   é‘   gÍÌÌÌÌÌä?gú~j¼t“ˆ?g      ô?gffffffæ¿z	1E Snappyé´   éŒ   g¸…ëQ¸?gš™™™™™õ?gš™™™™™á¿z	1E Sniperés   gš™™™™™á?g{®Gázt?g333333÷?c            	      óP  — t         t        z   D  ci c]	  ^} }}}| |“Œ }}} }d}t        j                  «       rˆt        j	                  «       }d|v rd}|D ]i  } | dk(  rŒ	t        j                  d| › d|«      }|sŒ&| dv r#t        t        |j                  d«      «      «      nt        |j                  d«      «      || <   Œk t        j                  «       rGt        j                  d	t        j	                  «       «      }|rt        |j                  d«      «      |d<   ||fS c c}}} w )
+NÚv1z--engine v2Úv2r   z--z\s+([0-9.]+)r8   é   zMinput "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+([-0-9.]+))Ú	PARAMS_V1Ú	PARAMS_V2ÚTHIN_NIXÚexistsÚ	read_textÚreÚsearchÚintÚfloatÚgroupÚSWAY_CFG)ÚkÚ_ÚdÚvalsÚengineÚtxtÚms          úscripts/tp-tui.pyÚload_currentrU   1   s  € Ü%.´Ò%:Õ<Ñ%:[Q˜˜1˜qˆAˆq‰DĞ%:€DÒ<Ø€FÜ‡ÔÜ× Ñ Ó"ˆØ˜CÑ¨$ ÛˆAØLÒ  (Ü—	‘	˜R ˜s ,Ğ/°Ó5ˆAÚ°aĞ;RÑ6RœC¤ a§g¡g¨a£jÓ 1Ô2ÔX]Ğ^_×^eÑ^eĞfgÓ^hÓXi$q’'ğ ô ‡ÔÜI‰IĞfÔhp×hzÑhzÓh|Ó}ˆÙ¤5¨¯©°«Ó#4ˆd<Ñ Ø4ˆ<Ğùô =s   ’D!c                 ó4  — | dk(  rBdt        |d   «      › d|d   d›d|d   d›d	|d
+   d›d|d   d›d|d   d›d|d   d›d|d   d›S dt        |d   «      › dt        |d   «      › dt        |d   «      › d|d   d›d|d   d›d|d   d›d|d   d›d|d   d›S ) Nr?   z--engine v1 --hz r   z	 --alpha r   ú.2fz --base r   z	 --slope r   z	 --power r   z --max-gain r!   z.1fz --deadzone r   z --y-ratio r
+   z--engine v2 --hz z --sens r#   z	 --speed r*   z --min-cutoff r.   z --beta r0   z.4fz	 --curve r2   )rI   )rQ   rP   s     rT   Úbuild_flagsrX   @   s'  € Ø‚~Ø#¤C¨¨T©
+£OĞ#4°I¸dÀ7¹mÈCĞ=PĞPXĞY]Ğ^dÑYeĞfiĞXjğ kØ ™=¨Ğ-¨Y°t¸G±}ÀSĞ6IÈĞVZĞ[eÑVfĞgjĞUkğ lØ" :Ñ.¨sĞ3°;¸tÀI¹ÈsĞ>SğUğ 	Vğ  ¤ D¨¡J£Ğ0°¼¸TÀ&¹\Ó9JĞ8KÈ9ÔUXĞY]Ğ^eÑYfÓUgĞThğ iØ  Ñ.¨sĞ3°8¸DÀ¹LÈĞ;MÈYĞW[Ğ\cÑWdĞehĞViğ jØ˜zÑ*¨3Ğ/¨{¸4À	¹?È3Ğ:OğQğ Ró    c                 óØ  — t        j                  g d¢t         j                  ¬«       t        j                  g d¢t         j                  ¬«       dt        gt	        | |«      j                  «       z   }t        j                  |t         j                  t         j                  ¬«       t        j                  d«       t        j                  ddd	|d
+   d›dgt         j                  ¬«       y )N)ÚsudoÚ	systemctlÚstopútrackpoint-smooth©Ústderr©r[   Úpkillz-9z-xz
+tp-tui-binr[   )Ústdoutr`   r   Úswaymsgz-qz8input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel r   rW   z>; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat)	Ú
+subprocessÚrunÚDEVNULLÚTMP_BINrX   ÚsplitÚPopenÚtimeÚsleep)rQ   rP   Úcmds      rT   Ú
+apply_livern   I   s³   € Ü‡NNÒEÌj×N`ÑN`ÕaÜ‡NNÒ>Äz×GYÑGYÕZØ”7Ğ
+œk¨&°$Ó7×=Ñ=Ó?Ñ
+?€CÜ×ÑS¤×!3Ñ!3¼J×<NÑ<NÕOÜ‡JJˆtÔÜ‡NNØ4Ø
+BÀ4ÈÑCUĞVYĞBZğ  [Yğ  	Zğô × Ñ ö"rY   c                 ó„  — t        | |«      }t        j                  «       rBt        j                  «       }t	        j
+                  d||d¬«      }t        j                  |«       t        j                  «       rJt        j                  «       }t	        j
+                  dd|d   d›|d¬«      }t        j                  |«       y y )Nz*(--(?:engine\s+v[12]\s+)?--hz\s+\d+[^";]*)rA   )ÚcountzO(input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+)([-0-9.]+)z\g<1>r   rW   )rX   rD   rE   rF   rG   ÚsubÚ
+write_textrL   )rQ   rP   ÚflagsÚtÚss        rT   Úsave_to_reporv   T   s¾   € Ü˜ Ó%€EÜ‡ÔÜ×ÑÓ ˆÜF‰FĞ@À%ÈĞRSÔTˆÜ×Ñ˜AÔÜ‡ÔÜ×ÑÓ ˆÜF‰FĞeĞjoĞptğ  vBñ  qCğ  DGğ  pHğ  hIğ  KLğ  TUô  VˆÜ×Ñ˜AÕğ rY   c                 óÔ   — | j                  «       \  }}d|cxk  r|k  r1n y ||k  r(| j                  |||d t        d||z
+  dz
+  «       |«       y y y # t        j                  $ r Y y w xY w)Nr   rA   )ÚgetmaxyxÚaddstrÚmaxÚcursesÚerror)ÚwinÚyÚxÚtextÚattrÚhÚws          rT   Úsafe_addstrr„   _   sc   € Ø<‰<‹>D€A€qØˆA„z…za˜!’eØZ‰Z˜˜1˜dĞ#5¤C¨¨1¨q©5°1©9Ó$5Ğ6¸Õ=ğ €zøä|‰|Ò!™TĞ!ús   §'A ÁA'Á&A'c                 óş  — | j                  «       \  }}t        | |dz
+  ddt        d|dz
+  «      z  d«       d|› d|› d|› d|› d		}t        | |dz
+  d|t        j                  «       t        j
+                  «        t        j                  d
+«       | j                  «        	 | j                  |dz
+  t        |dz
+  dt        |«      z   «      d«      j                  dd¬«      j                  «       }	|	s+	 t        j                  «        t        j                  d«       y t        |t        ||rt        t        |	«      «      nt        |	j!                  dd«      «      «      «      }
+|r|
+nt#        |
+d«      	 t        j                  «        t        j                  d«       S # t$        $ r, Y t        j                  «        t        j                  d«       y w xY w# t        j                  «        t        j                  d«       w xY w)Né   Ú r   é   zEnter ú [z..z] (cur z): rA   é   é   zutf-8Úignore)ÚerrorsÚ,Ú.)rx   r„   rz   r{   ÚA_BOLDÚechoÚcurs_setÚrefreshÚgetstrÚminÚlenÚdecodeÚstripÚnoechorI   rJ   ÚreplaceÚroundÚ	Exception)ÚstdscrÚlabelÚcurrentÚvminÚvmaxÚis_intr‚   rƒ   ÚpromptÚrawÚvals              rT   Úprompt_valuer¦   e   s~  € Ø?‰?ÓD€A€qÜ˜˜A™˜q #¬¨A¨q°1©u«Ñ"5°qÔ9ØeW˜B˜t˜f B t f¨G°G°9¸CĞ@€FÜ˜˜A™˜q &¬&¯-©-Ô8Ü
+‡KK„M”6—?‘? 1Ô% v§~¡~Ô'7ğ1Øm‰m˜A ™E¤3 q¨2¡v¨q´3°v³;©Ó#?ÀÓD×KÑKÈGĞ\dĞKÓe×kÑkÓmˆÙ˜4ô ]‰]Œ_œfŸo™o¨aÕ0ô $œ˜D±V¤#¤e¨C£j¤/ÄÀsÇ{Á{ĞSVĞX[ÓG\ÓA]Ó^Ó_ˆÙ‰s¤%¨¨Q£-Ğ/ä]‰]Œ_œfŸo™o¨aÕ0øô Ò!˜TÜ]‰]Œ_œfŸo™o¨aÕ0ğ "ûÜ]‰]Œ_œfŸo™o¨aÕ0ús,   ÂAF ÄAF Æ	GÆ"G ÇGÇG Ç+G<c                 ó`  — t        j                  d«       | j                  d«       t        t         d«      rt        j                  d«       t        j
+                  «        t        j                  dt         j                  d«       t        j                  dt         j                  d«       t        j                  dt         j                  d«       t        j                  d	d
+t        t        «      ddt        gd¬«       t        «       \  }}|t!        |«      }}d\  }}d|j#                  «       › d}t%        ||«       	 	 |dk(  rt&        nt(        }|dk(  rt*        nt,        }	|t/        |«      z  }|dk(  rdnd}
+| j1                  «        t3        | ddd|
+› dt         j4                  t        j6                  d«      z  «       t3        | dddt         j8                  «       t3        | dddt         j8                  «       t;        |«      D ]É  \  }\  }}}}}}}}||   }t=        dt?        d||z
+  ||z
+  z  «      «      }dtA        tC        |dz  «      «      z  ddtA        tC        |dz  «      «      z
+  z  z   }|rtA        |«      d›n|dk(  r|d›n|d ›}t3        | d!|z   dd"|d#›d$|› d%|› d"||k(  r!t         jD                  t         j4                  z  nd«       ŒË d&jG                  d'„ |	jI                  «       D «       «      }t3        | d(dd)|› t        j6                  d«      «       t3        | d*dd+|› t        j6                  |rdnd«      «       | jK                  «        | jM                  «       }|dt         jN                  fv rŒ<||   \  }}}}}}}}|tQ        d,«      tQ        d-«      d.fv rns|tQ        d/«      tQ        d0«      fv r-|dk(  rd1nd}t%        ||«       d2}d3|j#                  «       › d4}n,|t         jR                  tQ        d5«      tQ        d6«      fv r|dz
+  t/        |«      z  }nò|t         jT                  tQ        d7«      tQ        d8«      fv r|dz   t/        |«      z  }n¸|t         jV                  tQ        d9«      t         jX                  tQ        d:«      fv ret=        |||   |t         jX                  tQ        d:«      fv r|n|z
+  «      }|rtA        tC        |«      «      ntC        |d;«      ||<   d}d<|› d=||   › }n|t         jZ                  tQ        d>«      t         j\                  tQ        d?«      fv ret?        |||   |t         j\                  tQ        d?«      fv r|n|z   «      }|rtA        tC        |«      «      ntC        |d;«      ||<   d}d<|› d=||   › }n‚|tQ        d@«      tQ        dA«      fv r*t_        | |||   |||«      }|T|||<   d}d<|› d=||   › }n@|dBdCt         j`                  fv r$t%        ||«       d2}dD|j#                  «       › dE}ndF|cxk  rdGk  rFn nCtc        |«      |	v r6|	tc        |«         \  }}|je                  |«       t%        ||«       d2}dH|› }n¶|t         jf                  dIdJfv r||   ||<   d}dK|› dL||   › }n‹|tQ        dM«      tQ        dN«      fv r|}t!        |«      }t%        ||«       d2}dO}nU|tQ        dP«      tQ        dQ«      fv r=|rt%        ||«       d2}ti        ||«       |}t!        |«      }dR|j#                  «       › dS}Œ×	 t        j                  g dT¢t        jj                  ¬U«       tl        jn                  jq                  t        «      rtm        jr                  t        «       t        j                  g dV¢t        jj                  ¬U«       y # t        j                  g dT¢t        jj                  ¬U«       tl        jn                  jq                  t        «      rtm        jr                  t        «       t        j                  g dV¢t        jj                  ¬U«       w xY w)WNr   TÚset_escdelayé   rA   éÿÿÿÿr†   é   Úgccz-O2z-lmz-o)Úcheck)r   FzActive engine: z (press 'a' to switch v1/v2)r?   zv1: Impulse EMAzv2: Velocity + 1-Euroz Elan TrackPoint Unified Tuner  [Ú]zRa: switch v1/v2 | j/k: select | h/l: step (H/L: fast) | e: type | Bksp: reset itemzFEnter: apply | 1-4: presets | r: reset | s: save to nix/sway | q: quitr   r   Ú#é   Ú-Ú4dr0   z6.3fz6.2fr(   r‡   z<18r‰   ú] z  c              3   ó8   K  — | ]  \  }}d |› d|d   › –— Œ y­w)Ú[r³   r   N© )Ú.0rM   Úvs      rT   Ú	<genexpr>zmain.<locals>.<genexpr>   s%   è ø€ ĞJ¹/±$°!°Q  !  B q¨¡t fœo¹/ùs   ‚r‹   z	Presets: é   zStatus: ÚqÚQé   ÚaÚAr@   FzSwitched architecture -> Ú!rM   ÚKÚjÚJr‚   ÚHrˆ   z	Pending: z = ÚlÚLÚeÚEr   é   zApplied z live!é1   é4   zPreset: é   é   zReset z -> ÚrÚRzReset to savedru   ÚSzSaved z to thin/default.nix & sway!ra   r_   )r[   r\   Ústartr^   ):r{   r’   ÚkeypadÚhasattrr¨   Úuse_default_colorsÚ	init_pairÚ
+COLOR_CYANÚCOLOR_GREENÚCOLOR_YELLOWre   rf   ÚstrÚC_SRCrh   rU   ÚdictÚupperrn   rB   rC   Ú
+PRESETS_V1Ú
+PRESETS_V2r–   Úeraser„   r   Ú
+color_pairÚA_DIMÚ	enumeraterz   r•   rI   r›   Ú	A_REVERSEÚjoinÚitemsr“   ÚgetchÚ
+KEY_RESIZEÚordÚKEY_UPÚKEY_DOWNÚKEY_LEFTÚ	KEY_SLEFTÚ	KEY_RIGHTÚ
+KEY_SRIGHTr¦   Ú	KEY_ENTERÚchrÚupdateÚKEY_BACKSPACErv   rg   ÚosÚpathrE   Úremove)r   Ú	saved_engÚsavedrQ   rP   ÚidxÚdirtyÚstatusÚparamsÚpresetsÚ	eng_titleÚiÚkeyr   rN   r    r¡   ÚstepÚbigr¢   r¸   ÚratioÚbarÚv_strÚp_barÚchÚnvÚpnameÚpvalss                                rT   Úmainr
+  s   sÏ  € Ü
+‡OOAÔ˜Ÿ™ dÔ+ÜŒv~Ô&¬×(;Ñ(;¸BÔ(?Ü
+×ÑÔÜ
+×ÑQœ×)Ñ)¨2Ô.´×0@Ñ0@ÀÄF×DVÑDVĞXZÔ0[Ô]c×]mÑ]mĞnoÔqw÷  rEñ  rEğ  GIô  ^JÜ‡NNE˜5¤#¤e£*¨e°T¼7ĞCÈ4ÕPÜ#“~Ñ€IˆuØœd 5›kˆD€FØJ€CˆØ˜vŸ|™|›~Ğ.Ğ.JĞK€FÜˆvtÔğ1gØØ"(¨D¢.•Y´iˆFØ$*¨d¢N•j¼
+ˆGØ”3v“;ÑˆCØ-3°tª^Ñ)ĞAXˆIØL‰LŒNÜ˜  1Ğ(HÈÈĞSTĞ&UÔW]×WdÑWdÔgm×gxÑgxĞyzÓg{ÑW{Ô|Ü˜  1Ğ&zô  }C÷  }Iñ  }Iô  JÜ˜  1Ğ&nÔpv×p|Ñp|Ô}ÜENÈvÖEVÑAÑAC˜  4¨¨t°S¸&Ø˜‘I¤s¨3´°C¸!¸d¹(ÀtÈdÁ{Ñ9SÓ0TÓ'U˜uØœC¤ e¨b¡jÓ 1Ó2Ñ2°S¸BÄÄUÈ5ĞSUÉ:ÓEVÓAWÑ<WÑ5XÑXÙ*0œ3˜q›6 "™+ÀcÈVÂm¸!¸D¹Ğ\]Ğ^bĞ[cÜ˜F A¨¡E¨1°°%¸°¸B¸s¸eÀ2ÀeÀWÈAĞ.NĞtuĞy|Òt|ÔPV×P`ÑP`Ôci×cpÑcpÒPpğ  CDõ  Eğ	 FWğ
+ —I‘IÑJ¸'¿-¹-¼/ÓJÓJˆEÜ˜  A¨°5°'Ğ':¼F×<MÑ<MÈaÓ<PÔQÜ˜  A¨°&°Ğ':¼F×<MÑ<MÑSXÉaĞ^_Ó<`ÔaØN‰NÔØ—‘“ˆBØbœ&×+Ñ+Ğ,Ñ,©hØ;AÀ#¹;Ñ8ˆC˜˜4  t¨S°&Ø”c˜#“h¤ C£¨"Ğ-Ñ-©uØœ˜C›¤# c£(Ğ+Ñ+Ø!'¨4¢™°TÜ˜6 4Ô(°%¨%Ø4°V·\±\³^Ğ4DÀAĞF’ØœŸ™¤s¨3£x´°S³Ğ:Ñ:À3ÈÁ7ÌcĞRXËkÑBYºCØœŸ™¬¨S«´3°s³8Ğ<Ñ<ÀSÈ1ÁWÔPSĞTZÓP[ÑD[ºcØœŸ™¬¨S«´6×3CÑ3CÄSÈÃXĞNÑNÜ˜˜t C™y°2¼&×:JÑ:JÌCĞPSËHĞ9UÑ3U©CĞ[_Ñ`ÓaÙ.4œC¤ b£	œN¼%ÀÀA»,S‘	ĞPTÈĞajĞkpĞjqĞqtĞuyĞz}Ñu~Ğtğ  `AÒV\Øœ×(Ñ(¬#¨c«(´F×4EÑ4EÄsÈ3ÃxĞPÑPÜ˜˜t C™y°2¼&×:KÑ:KÌSĞQTËXĞ9VÑ3V©CĞ\`ÑaÓbÙ.4œC¤ b£	œN¼%ÀÀA»,S‘	ĞPTÈĞajĞkpĞjqĞqtĞuyĞz}Ñu~Ğtğ  `AÒV\Øœ˜C›¤# c£(Ğ+Ñ+Ü! &¨%°°c±¸DÀ$ÈÓOØ‘>¨r 4¨¡9¸4°5ÈIĞV[ĞU\Ğ\_Ğ`dĞehÑ`iĞ_jĞJkÂØ˜˜B¤× 0Ñ 0Ğ1Ñ1´:¸fÀdÔ3KĞUZÈUĞgoĞpv×p|Ñp|Óp~Ğoğ  @Fğ  fGÒ\bØr”˜R•¤C¨£G¨wÑ$6Ø&¤s¨2£wÑ/‘u°·±¸UÔ1CÄZĞPVĞX\ÔE]ĞglĞ_dğ  zBğ  CHğ  BIğ  xJÑntØœ×,Ñ,¨c°1Ğ5Ñ5À5ÈÁ:°t¸C±yĞW[ÈuĞhnĞotĞnuĞuyĞz~ğ  @Cñ  {Dğ  zEğ  gFÑ]cØœ˜C›¤# c£(Ğ+Ñ+°i¨VÌÈUËÀÔU_Ğ`fĞhlÔUmĞw|Ğotğ  HXñ  EØœ˜C›¤# c£(Ğ+Ñ+Ùœ* V¨TÔ2¸E°EÜ˜V TÔ*¸¨IÌÈTË
+ÀĞ_eĞfl×frÑfrÓftĞeuğ  vRğ  ^SĞTZñY ğ* 05ô2 	‰ÒBÌ:×K]ÑK]Õ^Ü7‰7>‰>œ'Ô"¤B§I¡I¬gÔ$6Ü‰ÒJÔS]×SeÑSeÖføô 	‰ÒBÌ:×K]ÑK]Õ^Ü7‰7>‰>œ'Ô"¤B§I¡I¬gÔ$6Ü‰ÒJÔS]×SeÑSeÖfús   Ä=W^! Ş!B`-Ú__main__r¶   )r   )r{   ró   rG   re   rk   Úpathlibr   Ú__file__ÚresolveÚparentÚREPOrÚ   rD   rL   rh   ÚCOMMON_TAILrB   rC   rÛ   rİ   rŞ   rU   rX   rn   rv   r„   r¦   r
+  Ú__name__Úwrapperr¶   rY   rT   Ú<module>r     s'  ğç '× 'Ó 'İ áˆHƒ~×ÑÓ×&Ñ&×-Ñ-€ØĞ8Ñ8€ØĞ0Ñ0€ØĞ&Ñ&€Ø
+€ò€òğ ñ€	òğ ñ€	ğ ™$ğ  ^ #¨T¸ÀDĞPTñ  ^ĞdgĞtwğ  DHğ  W\ñ  Y]ñ  ^ğ  
+_Ø
+™$ğ  _ #¨T¸ÀDĞPTñ  _ĞdhĞuxğ  EIğ  X]ñ  Y^ñ  _ğ  
+`Ø
+™$ğ  ^ #¨T¸ÀDĞPTñ  ^ĞdgĞtwğ  DHğ  W\ñ  Y]ñ  ^ğ  
+_Ø
+™$ğ  ^ #¨T¸ÀDĞPTñ  ^ĞdgĞtwğ  DHğ  W\ñ  Y]ñ  ^ğ  
+_ñ	€
+ğ ™4ğ  d 3¨S¸ñ  dÈTĞZ_Ñ?`ğ  dĞhlĞwzò  dğ  JNğ  ]bñ  cñ  dğ  
+eØ
+™4ğ  d 3¨S¸ñ  dÈTĞZ_Ñ?`ğ  dĞhlĞwzò  dğ  JNğ  ]bñ  cñ  dğ  
+eØ
+™4ğ  d 3¨S¸ñ  dÈTĞZ_Ñ?`ğ  dĞhlĞwzò  dğ  JNğ  ]bñ  cñ  dğ  
+eØ
+™4ğ  d 3¨S¸ñ  dÈTĞZ_Ñ?`ğ  dĞhlĞwzò  dğ  JNğ  ]bñ  cñ  dğ  
+eñ	€
+òòRò	"ò	ó"ò1ò<gğ| ˆzÒØ€F‡NN4Õğ rY   
+```
+
+## `scripts/__pycache__/tp-tui-v2.cpython-312.pyc`
+```pyc
+Ë
+    €N-kÖ#  ã                   óâ  — d dl Z d dlZd dlZd dlZd dlZd dlmZ  ee«      j                  «       j                  j                  Z
+e
+dz  Ze
+dz  Ze
+dz  ZdZg d¢Zd ed1d	d
+ddœdddœ¤dddœ¤dddœ¤fd ed1d	dddœdddœ¤dddœ¤dddœ¤fd ed1d	dddœd d!dœ¤d"ddœ¤dd#dœ¤fd$ ed1d	dd%dœd&d'dœ¤d(ddœ¤dddœ¤fd)œZd*„ Zd+„ Zd,„ Zd2d-„Zd.„ Zd/„ Zed0k(  r e j2                  e«       yy)3é    N)ÚPathz*nixos/hosts/scripts/trackpoint-smooth-v2.cznixos/hosts/thin/default.nixzconfig/sway/configz/tmp/tp-v2-tui)	)ÚhzzFrequency (Hz)éú   é<   iô  é
+   é2   T)ÚsenszX250 Sensitivityé¥   é(   éÿ   é   é   T)Úspeedz
+X250 Speedé}   é   r   r   r   T)ú
+min-cutoffz1E Min Cutoffg333333ó?çš™™™™™É?g      @çš™™™™™¹?ç      à?F)Úbetaz1E Speed Betaçü©ñÒMb€?ç        çš™™™™™©?gü©ñÒMb`?g{®Gáz„?F)ÚcurvezX250 S-Curveçš™™™™™õ?r   g      @r   r   F)ÚdeadzoneÚDeadzoner   r   g      @r   r   F)úy-ratiozY-Axis RatioçìQ¸…ëñ?r   g       @r   r   F)ú
+sway-accelzSway Libinputç333333ã¿g      ğ¿ç      ğ?r   r   Fz1E Balancedr   é¯   é‡   ©r   r	   r   gš™™™™™ñ?r   )r   r   gÍÌÌÌÌÌô?r   )r   r   r   r!   )r   r    z1E Anti-Stairé¾   é‘   gÍÌÌÌÌÌä?gú~j¼t“ˆ?g      ô?gffffffæ¿z	1E Snappyé´   éŒ   gÍÌÌÌÌÌü?g¸…ëQ¸?r   gš™™™™™á¿z	1E Sniperés   gš™™™™™á?g{®Gázt?g333333÷?)Ú1Ú2Ú3Ú4c            	      ó6  — t         D  ci c]	  ^} }}}| |“Œ }}} }t        j                  «       r†t        j                  «       }d|v rn|D ]i  } | dk(  rŒ	t	        j
+                  d| › d|«      }|sŒ&| dv r#t        t        |j                  d«      «      «      nt        |j                  d«      «      || <   Œk t        j                  «       rGt	        j
+                  dt        j                  «       «      }|rt        |j                  d«      «      |d<   |S c c}}} w )Nútrackpoint-smooth-v2.cr    z--z\s+([0-9.]+)r%   é   zMinput "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+([-0-9.]+))
+ÚPARAMSÚTHIN_NIXÚexistsÚ	read_textÚreÚsearchÚintÚfloatÚgroupÚSWAY_CFG)ÚkÚ_ÚdÚvalsÚtxtÚms         úscripts/tp-tui-v2.pyÚload_currentrC      só   € İ$*Õ+¡F[Q˜˜1˜qˆAˆq‰D F€DÒ+Ü‡ÔÜ× Ñ Ó"ˆØ# sÑ*ÛØ˜Ò$ hÜ—I‘I  A 3 lĞ3°SÓ9Ú¸!Ğ?VÑ:V¤¤E¨!¯'©'°!«*Ó$5Ô 6Ô\aĞbc×biÑbiĞjkÓblÓ\md˜1’gğ ô ‡ÔÜI‰IĞfÔhp×hzÑhzÓh|Ó}ˆÙ¤5¨¯©°«Ó#4ˆd<Ñ Ø€Kùô ,s   ‹Dc                 óÀ  — t        j                  g d¢t         j                  ¬«       t        j                  g d¢t         j                  ¬«       t        j                  g d¢t         j                  ¬«       dt        dt	        t        | d   «      «      dt	        t        | d	   «      «      d
+t	        t        | d   «      «      d| d   d›d| d   d›d| d   d›d| d   d›d| d   d›g}t        j                  |t         j                  t         j                  ¬«       t        j                  d«       t        j                  ddd| d   d›dgt         j                  ¬«       y )N©ÚsudoÚ	systemctlÚstopútrackpoint-smooth©Ústderr©rF   Úpkillú-9ú-xz	tp-v2-tui)rF   rM   rN   rO   ztp-smooth-tuirF   z--hzr   z--sensr	   z--speedr   z--min-cutoffr   ú.2fz--betar   ú.4fz--curver   z
+--deadzoner   z	--y-ratior   )ÚstdoutrK   r   Úswaymsgz-qz8input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel r    z>; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat)	Ú
+subprocessÚrunÚDEVNULLÚTMP_BINÚstrr8   ÚPopenÚtimeÚsleep)r?   Úcmds     rB   Ú
+apply_liver]   ,   s9  € Ü‡NNÒEÌj×N`ÑN`ÕaÜ‡NNÒ=Äj×FXÑFXÕYÜ‡NNÒAÌ*×J\ÑJ\Õ]à”Ø””C˜˜T™
+“OÓ$ h´´C¸¸V¹Ó4EÓ0FØ”3”s˜4 ™=Ó)Ó*¨N¸tÀLÑ?QĞRUĞ>VĞYaĞfjĞkqÑfrĞsvĞewØd˜7‘m CĞ(¨<¸DÀÑ<LÈSĞ;QØ˜˜Y™¨Ğ,ğ€Cô ×ÑS¤×!3Ñ!3¼J×<NÑ<NÕOÜ‡JJˆtÔÜ‡NNØ4Ø
+BÀ4ÈÑCUĞVYĞBZğ  [Yğ  	Zğô × Ñ ö"ó    c                 ó(  — dt        | d   «      › dt        | d   «      › dt        | d   «      › d| d   d	›d
+| d   d›d| d   d	›d| d   d	›d| d   d	›}t        j                  «       rPt        j                  «       j	                  dd«      }t        j                  t        j                  d||d¬«      «       t        j                  «       rHt        j                  «       }t        j                  t        j                  dd| d   d	›|d¬«      «       y y )Nz--hz r   z --sens r	   z	 --speed r   z --min-cutoff r   rP   z --beta r   rQ   z	 --curve r   z --deadzone r   z --y-ratio r   ztrackpoint-smooth.cr0   z(--hz\s+\d+[^";]*)r1   )ÚcountzO(input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+)([-0-9.]+)z\g<1>r    )	r8   r3   r4   r5   ÚreplaceÚ
+write_textr6   Úsubr;   )r?   ÚflagsÚtÚss       rB   Úsave_to_reporg   >   sI  € Ø”S˜˜d™“_Ğ% X¬c°$°v±,Ó.?Ğ-@À	Ì#ÈdĞSZÉmÓJ\ĞI]ğ ^Ø! ,Ñ/°Ğ4°H¸TÀ&¹\È#Ğ<NÈiĞX\Ğ]dÑXeĞfiĞWjğ kØ 
+Ñ+¨CĞ0°¸DÀ¹OÈCĞ;PğR€Eô ‡ÔÜ×ÑÓ ×(Ñ(Ğ)>Ğ@XÓYˆÜ×ÑœBŸF™FĞ#8¸%ÀÈ!ÔLÔMÜ‡ÔÜ×ÑÓ ˆÜ×ÑœBŸF™FĞ#uĞzğ  AEğ  FRñ  ASğ  TWğ  @Xğ  xYğ  [\ğ  deô  fõ  	gğ r^   c                 óÔ   — | j                  «       \  }}d|cxk  r|k  r1n y ||k  r(| j                  |||d t        d||z
+  dz
+  «       |«       y y y # t        j                  $ r Y y w xY w)Nr   r1   )ÚgetmaxyxÚaddstrÚmaxÚcursesÚerror)ÚwinÚyÚxÚtextÚattrÚhÚws          rB   Úsafe_addstrru   I   sc   € Ø<‰<‹>D€A€qØˆA„z…za˜!’eØZ‰Z˜˜1˜dĞ#5¤C¨¨1¨q©5°1©9Ó$5Ğ6¸Õ=ğ €zøä|‰|Ò!™TĞ!ús   §'A ÁA'Á&A'c                 óş  — | j                  «       \  }}t        | |dz
+  ddt        d|dz
+  «      z  d«       d|› d|› d|› d|› d		}t        | |dz
+  d|t        j                  «       t        j
+                  «        t        j                  d
+«       | j                  «        	 | j                  |dz
+  t        |dz
+  dt        |«      z   «      d«      j                  dd¬«      j                  «       }	|	s+	 t        j                  «        t        j                  d«       y t        |t        ||rt        t        |	«      «      nt        |	j!                  dd«      «      «      «      }
+|r|
+nt#        |
+d«      	 t        j                  «        t        j                  d«       S # t$        $ r, Y t        j                  «        t        j                  d«       y w xY w# t        j                  «        t        j                  d«       w xY w)Né   Ú r   é   zEnter ú [z..z] (cur z): r1   é   é   zutf-8Úignore)ÚerrorsÚ,Ú.)ri   ru   rk   rl   ÚA_BOLDÚechoÚcurs_setÚrefreshÚgetstrÚminÚlenÚdecodeÚstripÚnoechor8   r9   ra   ÚroundÚ	Exception)ÚstdscrÚlabelÚcurrentÚvminÚvmaxÚis_intrs   rt   ÚpromptÚrawÚvals              rB   Úprompt_valuer–   O   s~  € Ø?‰?ÓD€A€qÜ˜˜A™˜q #¬¨A¨q°1©u«Ñ"5°qÔ9ØeW˜B˜t˜f B t f¨G°G°9¸CĞ@€FÜ˜˜A™˜q &¬&¯-©-Ô8Ü
+‡KK„M”6—?‘? 1Ô% v§~¡~Ô'7ğ1Øm‰m˜A ™E¤3 q¨2¡v¨q´3°v³;©Ó#?ÀÓD×KÑKÈGĞ\dĞKÓe×kÑkÓmˆÙ˜4ô ]‰]Œ_œfŸo™o¨aÕ0ô $œ˜D±V¤#¤e¨C£j¤/ÄÀsÇ{Á{ĞSVĞX[ÓG\ÓA]Ó^Ó_ˆÙ‰s¤%¨¨Q£-Ğ/ä]‰]Œ_œfŸo™o¨aÕ0øô Ò!˜TÜ]‰]Œ_œfŸo™o¨aÕ0ğ "ûÜ]‰]Œ_œfŸo™o¨aÕ0ús,   ÂAF ÄAF Æ	GÆ"G ÇGÇG Ç+G<c                 óü  — t        j                  d«       | j                  d«       t        t         d«      rt        j                  d«       t        j
+                  «        t        j                  dt         j                  d«       t        j                  dt         j                  d«       t        j                  dt         j                  d«       t        j                  d	d
+t        t        «      ddt        gd¬«       t        j                  g d¢t        j                  ¬«       t!        «       }t#        |«      }d\  }}d}t%        |«       	 	 | j'                  «        t)        | dddt         j*                  t        j,                  d«      z  «       t)        | dddt         j.                  «       t)        | dddt         j.                  «       t1        t2        «      D ]É  \  }\  }}}	}
+}}}}||   }t5        dt7        d||
+z
+  ||
+z
+  z  «      «      }dt9        t;        |dz  «      «      z  ddt9        t;        |dz  «      «      z
+  z  z   }|rt9        |«      d›n|dk(  r|d›n|d›}t)        | d|z   dd|d ›d!|› d"|› d||k(  r!t         j<                  t         j*                  z  nd«       ŒË t)        | d#dd$t        j,                  d«      «       t)        | d%dd&|› t        j,                  |rdnd«      «       | j?                  «        | jA                  «       }|dt         jB                  fv rŒÚt2        |   \  }}}	}
+}}}}|tE        d'«      tE        d(«      d)fv rn|t         jF                  tE        d*«      tE        d+«      fv r|dz
+  tI        t2        «      z  }nĞ|t         jJ                  tE        d,«      tE        d-«      fv r|dz   tI        t2        «      z  }n’|t         jL                  tE        d.«      t         jN                  tE        d/«      fv ret5        |
+||   |t         jN                  tE        d/«      fv r|n|z
+  «      }|rt9        t;        |«      «      nt;        |d0«      ||<   d}d1|› d2||   › }n÷|t         jP                  tE        d3«      t         jR                  tE        d4«      fv ret7        |||   |t         jR                  tE        d4«      fv r|n|z   «      }|rt9        t;        |«      «      nt;        |d0«      ||<   d}d1|› d2||   › }n\|tE        d5«      tE        d6«      fv r*tU        | |||   |
+||«      }|.|||<   d}d1|› d2||   › }n|d7d8t         jV                  fv rt%        |«       d9}d:}nõd;|cxk  rd<k  rMn nJtY        |«      tZ        v r9tZ        tY        |«         \  }}|j]                  |«       t%        |«       d9}d=|› }n|t         j^                  d>d?fv r||   ||<   d}d@|› dA||   › }nr|tE        dB«      tE        dC«      fv rt#        |«      }t%        |«       d9}dD}n?|tE        dE«      tE        dF«      fv r'|rt%        |«       d9}ta        |«       t#        |«      }dG}Œ	 t        j                  g dH¢t        j                  ¬«       tb        jd                  jg                  t        «      rtc        jh                  t        «       t        j                  g dI¢t        j                  ¬«       y # t        j                  g dH¢t        j                  ¬«       tb        jd                  jg                  t        «      rtc        jh                  t        «       t        j                  g dI¢t        j                  ¬«       w xY w)JNr   TÚset_escdelayé   r1   éÿÿÿÿrw   é   Úgccz-O2z-lmz-o)ÚcheckrE   rJ   )r   Fz1v2 Velocity Tuner active (systemd service paused)z3Elan TrackPoint v2 Live Tuner (X250 Velocity Model)z@j/k: select | h/l: step (H/L: fast) | e: type | Bksp: reset itemzFEnter: apply | 1-4: presets | r: reset | s: save to nix/sway | q: quitr   r"   Ú#é   Ú-Ú4dr   z6.3fz6.2fr   rx   z<18rz   z] r|   zIPresets: [1] 1E Balanced  [2] 1E Anti-Stair  [3] 1E Snappy  [4] 1E Sniperé   zStatus: ÚqÚQé   r<   ÚKÚjÚJrs   ÚHry   z	Pending: z = ÚlÚLÚeÚEr   é   FzApplied live!é1   é4   zPreset: é   é   zReset z -> ÚrÚRzReset to savedrf   ÚSz9Saved v2 config to thin/default.nix & config/sway/config!rL   )rF   rG   ÚstartrI   )5rl   rƒ   ÚkeypadÚhasattrr˜   Úuse_default_colorsÚ	init_pairÚ
+COLOR_CYANÚCOLOR_GREENÚCOLOR_YELLOWrT   rU   rX   ÚC_SRCrW   rV   rC   Údictr]   Úeraseru   r   Ú
+color_pairÚA_DIMÚ	enumerater2   rk   r†   r8   r‹   Ú	A_REVERSEr„   ÚgetchÚ
+KEY_RESIZEÚordÚKEY_UPr‡   ÚKEY_DOWNÚKEY_LEFTÚ	KEY_SLEFTÚ	KEY_RIGHTÚ
+KEY_SRIGHTr–   Ú	KEY_ENTERÚchrÚPRESETSÚupdateÚKEY_BACKSPACErg   ÚosÚpathr4   Úremove)r   Úsavedr?   ÚidxÚdirtyÚstatusÚiÚkeyr   r=   r   r‘   ÚstepÚbigr’   ÚvÚratioÚbarÚv_strÚchÚnvÚpnameÚpvalss                          rB   Úmainræ   ]   sÒ  € Ü
+‡OOAÔ˜Ÿ™ dÔ+ÜŒv~Ô&¬×(;Ñ(;¸BÔ(?Ü
+×ÑÔÜ
+×ÑQœ×)Ñ)¨2Ô.´×0@Ñ0@ÀÄF×DVÑDVĞXZÔ0[Ô]c×]mÑ]mĞnoÔqw÷  rEñ  rEğ  GIô  ^JÜ‡NNE˜5¤#¤e£*¨e°T¼7ĞCÈ4ÕPÜ‡NNÒEÌj×N`ÑN`ÕaÜ‹N€E¤4¨£;˜D¸X±
+°°UØ@€FÄ*ÈTÔBRğ(gØØL‰LŒNÜ˜  1Ğ&[Ô]c×]jÑ]jÔms×m~Ñm~ğ  @Aó  nBñ  ^Bô  CÜ˜  1Ğ&hÔjp×jvÑjvÔwÜ˜  1Ğ&nÔpv×p|Ñp|Ô}ÜENÌvÖEVÑAÑAC˜  4¨¨t°S¸&Ø˜‘I¤s¨3´°C¸!¸d¹(ÀtÈdÁ{Ñ9SÓ0TÓ'U˜uØœC¤ e¨b¡jÓ 1Ó2Ñ2°S¸BÄÄUÈ5ĞSUÉ:ÓEVÓAWÑ<WÑ5XÑXÙ*0œ3˜q›6 "™+ÀcÈVÂm¸!¸D¹Ğ\]Ğ^bĞ[cÜ˜F A¨¡E¨1°°%¸°¸B¸s¸eÀ2ÀeÀWÈAĞ.NĞtuĞy|Òt|ÔPV×P`ÑP`Ôci×cpÑcpÒPpğ  CDõ  Eğ	 FWô
+ ˜  AĞ'rÔtz÷  uFñ  uFğ  GHó  uIô  JÜ˜  A¨°&°Ğ':¼F×<MÑ<MÑSXÉaĞ^_Ó<`ÔaØN‰NÔØ—‘“ˆBØbœ&×+Ñ+Ğ,Ñ,©hÜ;AÀ#¹;Ñ8ˆC˜˜4  t¨S°&Ø”c˜#“h¤ C£¨"Ğ-Ñ-©uØœŸ™¤s¨3£x´°S³Ğ:Ñ:À3ÈÁ7ÌcÔRXËkÑBYºCØœŸ™¬¨S«´3°s³8Ğ<Ñ<ÀSÈ1ÁWÔPSÔTZÓP[ÑD[ºcØœŸ™¬¨S«´6×3CÑ3CÄSÈÃXĞNÑNÜ˜˜t C™y°2¼&×:JÑ:JÌCĞPSËHĞ9UÑ3U©CĞ[_Ñ`ÓaÙ.4œC¤ b£	œN¼%ÀÀA»,S‘	ĞPTÈĞajĞkpĞjqĞqtĞuyĞz}Ñu~Ğtğ  `AÒV\Øœ×(Ñ(¬#¨c«(´F×4EÑ4EÄsÈ3ÃxĞPÑPÜ˜˜t C™y°2¼&×:KÑ:KÌSĞQTËXĞ9VÑ3V©CĞ\`ÑaÓbÙ.4œC¤ b£	œN¼%ÀÀA»,S‘	ĞPTÈĞajĞkpĞjqĞqtĞuyĞz}Ñu~Ğtğ  `AÒV\Øœ˜C›¤# c£(Ğ+Ñ+Ü! &¨%°°c±¸DÀ$ÈÓOØ‘>¨r 4¨¡9¸4°5ÈIĞV[ĞU\Ğ\_Ğ`dĞehÑ`iĞ_jĞJkÂØ˜˜B¤× 0Ñ 0Ğ1Ñ1´:¸dÔ3CÈUÀUĞ]lÑTZØr”˜R•¤C¨£G¬wÑ$6Ü&¤s¨2£wÑ/‘u°·±¸UÔ1CÄZĞPTÔEUĞ_dĞW\ĞqyĞzğ  zAğ  pBÑflØœ×,Ñ,¨c°1Ğ5Ñ5À5ÈÁ:°t¸C±yĞW[ÈuĞhnĞotĞnuĞuyĞz~ğ  @Cñ  {Dğ  zEğ  gFÑ]cØœ˜C›¤# c£(Ğ+Ñ+´D¸³K¨TÄÈDÔAQĞ[`ĞSXĞk{ÑbhØœ˜C›¤# c£(Ğ+Ñ+Ùœ* TÔ*°E¨EÜ˜TÔ"¬D°«J EĞA|¸ñG ğ  05ô* 	‰ÒAÌ*×J\ÑJ\Õ]Ü7‰7>‰>œ'Ô"¤B§I¡I¬gÔ$6Ü‰ÒJÔS]×SeÑSeÖføô 	‰ÒAÌ*×J\ÑJ\Õ]Ü7‰7>‰>œ'Ô"¤B§I¡I¬gÔ$6Ü‰ÒJÔS]×SeÑSeÖfús   ÅT[/ Û/B];Ú__main__© )r   )rl   rÓ   r6   rT   rZ   Úpathlibr   Ú__file__ÚresolveÚparentÚREPOr¾   r3   r;   rW   r2   r¿   rĞ   rC   r]   rg   ru   r–   ræ   Ú__name__Úwrapperrè   r^   rB   Ú<module>rğ      së  ğç '× 'Ó 'İ áˆHƒ~×ÑÓ×&Ñ&×-Ñ-€ØĞ;Ñ;€ØĞ0Ñ0€ØĞ&Ñ&€Ø
+€ò
+
+€ğ ™Dğ  e C¨c¸ñ  eÈdĞ[`Ñ@ağ  eĞimĞx{ò  eğ  KOğ  ^cñ  @dñ  eğ  
+fØ
+™Dğ  e C¨c¸ñ  eÈdĞ[`Ñ@ağ  eĞimĞx{ò  eğ  KOğ  ^cñ  @dñ  eğ  
+fØ
+™Dğ  e C¨c¸ñ  eÈdĞ[`Ñ@ağ  eĞimĞx{ò  eğ  KOğ  ^cñ  @dñ  eğ  
+fØ
+™Dğ  e C¨c¸ñ  eÈdĞ[`Ñ@ağ  eĞimĞx{ò  eğ  KOğ  ^cñ  @dñ  eğ  
+fñ	€òò"ò$	gó"ò1ò1gğf ˆzÒØ€F‡NN4Õğ r^   
+```
+
 ## `scripts/sync-docs.py`
 ```py
 #!/usr/bin/env python3
@@ -7087,94 +7144,74 @@ REPO = Path(__file__).resolve().parent.parent
 C_SRC = REPO / "nixos/hosts/scripts/trackpoint-smooth.c"
 THIN_NIX = REPO / "nixos/hosts/thin/default.nix"
 SWAY_CFG = REPO / "config/sway/config"
-TMP_BIN = "/tmp/tp-smooth-tui"
+TMP_BIN = "/tmp/tp-tui-bin"
 
-PARAMS = [
-    ("hz",         "Frequency (Hz)",    250,   30, 1000,   10,   50, True),
-    ("alpha",      "EMA Smoothing",    0.42, 0.01, 1.00, 0.02, 0.10, False),
-    ("base",       "Base Speed",       3.10, 0.05, 10.0, 0.10, 0.50, False),
-    ("slope",      "Accel Slope",      0.45, 0.00, 5.00, 0.05, 0.25, False),
-    ("power",      "Curve Power",      1.00, 0.10, 3.00, 0.05, 0.20, False),
-    ("max-gain",   "Max Gain Clamp",   9.50, 1.00, 50.0, 0.50, 2.50, False),
-    ("deadzone",   "Deadzone",         0.00, 0.00, 5.00, 0.10, 0.50, False),
-    ("y-ratio",    "Y-Axis Ratio",     1.15, 0.20, 3.00, 0.05, 0.20, False),
-    ("sway-accel", "Sway Libinput",   -0.55,-1.00, 1.00, 0.05, 0.20, False),
+COMMON_TAIL = [
+    ("deadzone",   "Deadzone",        0.00,  0.00,  3.00,  0.10,  0.50, False),
+    ("y-ratio",    "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.05,  0.20, False),
+    ("sway-accel", "Sway Libinput",  -0.50, -1.00,  1.00,  0.05,  0.20, False),
 ]
 
+PARAMS_V1 = [
+    ("hz",       "Frequency (Hz)",  250,   60,  500,   10,   50, True),
+    ("alpha",    "EMA Smoothing",  0.30, 0.05, 1.00, 0.02, 0.10, False),
+    ("base",     "Base Speed",     3.15, 0.50, 6.00, 0.10, 0.50, False),
+    ("slope",    "Accel Slope",    0.45, 0.00, 3.00, 0.05, 0.25, False),
+    ("power",    "Curve Power",    0.98, 0.30, 2.50, 0.05, 0.20, False),
+    ("max-gain", "Max Gain Clamp",  9.1,  2.0, 25.0,  0.5,  2.0, False),
+] + COMMON_TAIL
 
-MORPH_MODES = [
-    ("Balanced", [
-        (0,   dict(alpha=0.25, base=1.90, slope=0.35, power=0.80, **{"max-gain":6.5},  **{"sway-accel":-0.75})),
-        (50,  dict(alpha=0.60, base=2.40, slope=1.10, power=1.25, **{"max-gain":15.0}, **{"sway-accel":-0.60})),
-        (100, dict(alpha=0.80, base=3.40, slope=1.65, power=1.55, **{"max-gain":22.0}, **{"sway-accel":-0.50})),
-    ]),
-    ("Heavy-Sniper", [
-        (0,   dict(alpha=0.20, base=1.70, slope=0.20, power=0.85, **{"max-gain":5.0},  **{"sway-accel":-0.80})),
-        (50,  dict(alpha=0.26, base=2.50, slope=0.35, power=0.95, **{"max-gain":7.5},  **{"sway-accel":-0.65})),
-        (100, dict(alpha=0.32, base=3.50, slope=0.50, power=1.00, **{"max-gain":10.0}, **{"sway-accel":-0.55})),
-    ]),
-    ("Feather-Flick", [
-        (0,   dict(alpha=0.45, base=1.80, slope=0.50, power=1.10, **{"max-gain":8.0},  **{"sway-accel":-0.75})),
-        (50,  dict(alpha=0.65, base=2.15, slope=1.35, power=1.55, **{"max-gain":18.0}, **{"sway-accel":-0.65})),
-        (100, dict(alpha=0.85, base=2.45, slope=2.40, power=2.05, **{"max-gain":30.0}, **{"sway-accel":-0.55})),
-    ]),
-    ("Plateau-Cruise", [
-        (0,   dict(alpha=0.45, base=2.40, slope=0.06, power=0.70, **{"max-gain":4.0},  **{"sway-accel":-0.70})),
-        (50,  dict(alpha=0.55, base=3.10, slope=0.10, power=0.65, **{"max-gain":5.5},  **{"sway-accel":-0.60})),
-        (100, dict(alpha=0.65, base=3.80, slope=0.15, power=0.60, **{"max-gain":7.0},  **{"sway-accel":-0.50})),
-    ]),
-]
+PARAMS_V2 = [
+    ("hz",         "Frequency (Hz)",    250,    60,   500,    10,    50, True),
+    ("sens",       "Sensitivity",  175,    40,   255,     5,    20, True),
+    ("speed",      "Speed",        135,    30,   255,     5,    20, True),
+    ("min-cutoff", "1E Min Cutoff",    1.10,  0.20,  6.00,  0.10,  0.50, False),
+    ("beta",       "1E Speed Beta",   0.008, 0.000, 0.050, 0.002, 0.010, False),
+    ("curve",      "Response Curve",     1.30,  0.50,  2.50,  0.05,  0.20, False),
+] + COMMON_TAIL
 
-def apply_morph(vals, pct, mode_idx=0):
-    pct = max(0, min(100, int(pct)))
-    _, nodes = MORPH_MODES[mode_idx % len(MORPH_MODES)]
-    if pct <= 50:
-        p0, n0 = nodes[0]
-        p1, n1 = nodes[1]
-    else:
-        p0, n0 = nodes[1]
-        p1, n1 = nodes[2]
-    t = (pct - p0) / float(p1 - p0)
-    t = t * t * (3.0 - 2.0 * t)
-    for k in n0:
-        v = n0[k] + (n1[k] - n0[k]) * t
-        vals[k] = round(v, 1) if k == "max-gain" else round(v, 2)
+PRESETS_V1 = {
+    "1": ("v1 Active",    dict(hz=250, alpha=0.30, base=3.15, slope=0.45, power=0.98, **{"max-gain":9.1, "deadzone":0.0, "y-ratio":1.00, "sway-accel":-0.50})),
+    "2": ("v1 Balanced",  dict(hz=250, alpha=0.41, base=2.50, slope=0.98, power=0.88, **{"max-gain":12.0, "deadzone":0.0, "y-ratio":1.15, "sway-accel":-0.65})),
+    "3": ("v1 Flat",      dict(hz=250, alpha=0.40, base=2.40, slope=0.08, power=1.00, **{"max-gain":4.0, "deadzone":0.0, "y-ratio":1.15, "sway-accel":-0.75})),
+    "4": ("v1 Precision", dict(hz=250, alpha=0.30, base=1.80, slope=0.35, power=0.75, **{"max-gain":6.2, "deadzone":0.0, "y-ratio":1.15, "sway-accel":-0.75})),
+}
 
-PRESETS = {
-    "1": ("Active (Saved)",     dict(hz=250, alpha=0.68, base=3.90, slope=1.45, power=1.80, **{"max-gain":9.5},  deadzone=0.0, **{"y-ratio":1.00, "sway-accel":-0.55})),
-    "2": ("Balanced (Gold)",    dict(hz=250, alpha=0.41, base=2.50, slope=0.98, power=0.88, **{"max-gain":12.0}, deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.65})),
-    "3": ("Nearly Flat",        dict(hz=250, alpha=0.40, base=2.40, slope=0.08, power=1.00, **{"max-gain":4.0},  deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.75})),
-    "4": ("High Responsive",    dict(hz=250, alpha=0.48, base=2.80, slope=1.15, power=0.90, **{"max-gain":14.0}, deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.55})),
-    "5": ("Pixel Precision",    dict(hz=250, alpha=0.30, base=1.80, slope=0.35, power=0.75, **{"max-gain":6.2},  deadzone=0.0, **{"y-ratio":1.15, "sway-accel":-0.75})),
+PRESETS_V2 = {
+    "1": ("1E Balanced",   dict(hz=250, sens=175, speed=135, **{"min-cutoff":1.10, "beta":0.008}, curve=1.30, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.60})),
+    "2": ("1E Anti-Stair", dict(hz=250, sens=190, speed=145, **{"min-cutoff":0.65, "beta":0.012}, curve=1.25, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.70})),
+    "3": ("1E Snappy",     dict(hz=250, sens=180, speed=140, **{"min-cutoff":1.80, "beta":0.015}, curve=1.35, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.55})),
+    "4": ("1E Sniper",     dict(hz=250, sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, deadzone=0.0, **{"y-ratio":1.10, "sway-accel":-0.70})),
 }
 
 def load_current():
-    vals = {k: d for k, _, d, *_ in PARAMS}
-    vals["feel"] = 50
+    vals = {k: d for k, _, d, *_ in (PARAMS_V1 + PARAMS_V2)}
+    engine = "v1"
     if THIN_NIX.exists():
         txt = THIN_NIX.read_text()
+        if "--engine v2" in txt: engine = "v2"
         for k in vals:
             if k == "sway-accel": continue
             m = re.search(rf"--{k}\s+([0-9.]+)", txt)
-            if m: vals[k] = int(float(m.group(1))) if k == "hz" else float(m.group(1))
+            if m: vals[k] = int(float(m.group(1))) if k in ("hz", "sens", "speed") else float(m.group(1))
     if SWAY_CFG.exists():
         m = re.search(r'input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+([-0-9.]+)', SWAY_CFG.read_text())
         if m: vals["sway-accel"] = float(m.group(1))
-    return vals
+    return engine, vals
 
-def apply_live(vals):
-    subprocess.run(["sudo", "pkill", "-9", "-x", "tp-smooth-tui"], stderr=subprocess.DEVNULL)
-    cmd = [
-        "sudo", TMP_BIN,
-        "--hz", str(int(vals["hz"])),
-        "--alpha", f"{vals['alpha']:.2f}",
-        "--base", f"{vals['base']:.2f}",
-        "--slope", f"{vals['slope']:.2f}",
-        "--power", f"{vals['power']:.2f}",
-        "--max-gain", f"{vals['max-gain']:.1f}",
-        "--deadzone", f"{vals['deadzone']:.2f}",
-        "--y-ratio", f"{vals['y-ratio']:.2f}",
-    ]
+def build_flags(engine, vals):
+    if engine == "v1":
+        return (f"--engine v1 --hz {int(vals['hz'])} --alpha {vals['alpha']:.2f} --base {vals['base']:.2f} "
+                f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} "
+                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f}")
+    return (f"--engine v2 --hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
+            f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} "
+            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f}")
+
+def apply_live(engine, vals):
+    subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
+    subprocess.run(["sudo", "pkill", "-9", "-x", "tp-tui-bin"], stderr=subprocess.DEVNULL)
+    cmd = ["sudo", TMP_BIN] + build_flags(engine, vals).split()
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.20)
     subprocess.run([
@@ -7182,376 +7219,16 @@ def apply_live(vals):
         f'input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel {vals["sway-accel"]:.2f}; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat'
     ], stderr=subprocess.DEVNULL)
 
-def save_to_repo(vals):
-    flags = (f"--hz {int(vals['hz'])} --alpha {vals['alpha']:.2f} --base {vals['base']:.2f} "
-             f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} "
-             f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f}")
+def save_to_repo(engine, vals):
+    flags = build_flags(engine, vals)
     if THIN_NIX.exists():
         t = THIN_NIX.read_text()
-        t = re.sub(r'(--hz\s+\d+[^";]*)', flags, t, count=1)
+        t = re.sub(r'(--(?:engine\s+v[12]\s+)?--hz\s+\d+[^";]*)', flags, t, count=1)
         THIN_NIX.write_text(t)
     if SWAY_CFG.exists():
         s = SWAY_CFG.read_text()
-        s = re.sub(
-            r'(input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+)([-0-9.]+)',
-            rf"\g<1>{vals['sway-accel']:.2f}", s, count=1
-        )
+        s = re.sub(r'(input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+)([-0-9.]+)', rf"\g<1>{vals['sway-accel']:.2f}", s, count=1)
         SWAY_CFG.write_text(s)
-
-
-PARAM_HELP = {
-    "feel": [
-        "ĞœĞµÑ‚Ğ°-Ğ¼Ğ¾Ñ€Ñ„ (ĞºĞ»Ğ°Ğ²Ğ¸ÑˆĞ° m = Ñ€ĞµĞ¶Ğ¸Ğ¼):",
-        "1. Balanced: Ğ¾Ğ±Ñ‰Ğ¸Ğ¹ Ğ±Ğ°Ğ»Ğ°Ğ½Ñ.",
-        "2. Heavy-Sniper: Ğ²ÑĞ·ĞºĞ¸Ğ¹ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ¾Ğ»ÑŒ.",
-        "3. Feather-Flick: Ñ‚Ğ¾Ñ‡Ğ½Ñ‹Ğ¹ ÑÑ‚Ğ°Ñ€Ñ‚",
-        "   + Ñ€ĞµĞ·ĞºĞ¸Ğ¹ Ğ±Ñ€Ğ¾ÑĞ¾Ğº Ğ½Ğ° Ñ€Ğ°Ğ·Ğ¼Ğ°Ñ…Ğµ.",
-        "4. Plateau-Cruise: Ñ€Ğ¾Ğ²Ğ½Ğ°Ñ Ğ¿Ğ¾Ğ»ĞºĞ°",
-        "   ÑĞºĞ¾Ñ€Ğ¾ÑÑ‚Ğ¸ Ğ±ĞµĞ· Ğ¿Ğ¸Ğ½ĞºĞ¾Ğ² ÑĞ²ĞµÑ€Ñ…Ñƒ.",
-    ],
-    "hz": [
-        "Ğ§Ğ°ÑÑ‚Ğ¾Ñ‚Ğ° Ğ²Ñ‹Ğ²Ğ¾Ğ´Ğ° (uinput):",
-        "Ğ¡ĞºĞ¾Ğ»ÑŒĞºĞ¾ Ñ€Ğ°Ğ· Ğ² ÑĞµĞºÑƒĞ½Ğ´Ñƒ Ğ¼Ğ¸ĞºÑ€Ğ¾ÑˆĞ°Ğ³Ğ¸",
-        "Ğ¾Ñ‚Ğ¿Ñ€Ğ°Ğ²Ğ»ÑÑÑ‚ÑÑ Ğ² Wayland.",
-        "240-250 Ğ“Ñ† = Ñ‚Ğ¸Ğº ĞºĞ°Ğ¶Ğ´Ñ‹Ğµ 4 Ğ¼Ñ",
-        "(ĞºÑ€Ğ°Ñ‚Ğ½Ğ¾ 60 Ğ“Ñ† ÑĞºÑ€Ğ°Ğ½Ñƒ X390).",
-        "Ğ’Ñ‹ÑˆĞµ = Ğ¿Ğ»Ğ°Ğ²Ğ½ĞµĞµ, Ğ½Ğ¾ Ğ»Ğ¸ÑˆĞ½Ğ¸Ğ¹",
-        "Ğ¾Ğ²ĞµÑ€Ñ…ĞµĞ´; Ğ½Ğ¸Ğ¶Ğµ 120 = Ğ»ĞµÑĞµĞ½ĞºĞ°.",
-    ],
-    "alpha": [
-        "Ğ˜Ğ½ĞµÑ€Ñ†Ğ¸Ñ / ÑĞ³Ğ»Ğ°Ğ¶Ğ¸Ğ²Ğ°Ğ½Ğ¸Ğµ (EMA):",
-        "Ğ”Ğ¾Ğ»Ñ Ğ¿ÑƒÑ‚Ğ¸ Ğ·Ğ° 1 Ñ‚Ğ¸Ğº (0.01..1.0).",
-        "< 0.25: Ñ‚ÑĞ³ÑƒÑ‡Ğ¸Ğ¹, Ğ¼ÑĞ³ĞºĞ¸Ğ¹ Ñ…Ğ¾Ğ´,",
-        "  Ğ³Ğ°ÑĞ¸Ñ‚ Ğ´Ñ€Ğ¾Ğ¶Ğ°Ğ½Ğ¸Ğµ Ğ¿Ğ°Ğ»ÑŒÑ†Ğ°.",
-        "0.38-0.48: Ğ±Ğ°Ğ»Ğ°Ğ½Ñ Ğ¿Ğ»Ğ°Ğ²Ğ½Ğ¾ÑÑ‚Ğ¸",
-        "  Ğ¸ Ğ¼Ğ³Ğ½Ğ¾Ğ²ĞµĞ½Ğ½Ğ¾Ğ¹ Ğ¾ÑÑ‚Ğ°Ğ½Ğ¾Ğ²ĞºĞ¸.",
-        "1.00: Ğ½Ğ¾Ğ»ÑŒ Ğ¸Ğ½ĞµÑ€Ñ†Ğ¸Ğ¸ (ÑÑƒÑ…Ğ¾Ğ¹ Ñ…Ğ¾Ğ´).",
-    ],
-    "base": [
-        "ĞĞ¸Ğ¶Ğ½ÑÑ Ğ³Ñ€Ğ°Ğ½Ğ¸Ñ†Ğ° ÑĞºĞ¾Ñ€Ğ¾ÑÑ‚Ğ¸:",
-        "ĞœĞ½Ğ¾Ğ¶Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ½Ğ° ÑĞ»Ğ°Ğ±Ğ¾Ğ¼ ÑÑ‚Ğ°Ñ€Ñ‚Ğµ.",
-        "Ğ’Ñ‹ÑˆĞµ = Ğ»ĞµĞ³Ñ‡Ğµ ÑÑ‚Ñ€Ğ°Ğ³Ğ¸Ğ²Ğ°Ñ‚ÑŒ",
-        "ĞºÑƒÑ€ÑĞ¾Ñ€ Ğ»ĞµĞ³ĞºĞ¸Ğ¼ ĞºĞ°ÑĞ°Ğ½Ğ¸ĞµĞ¼.",
-        "Ğ’ĞĞ˜ĞœĞĞĞ˜Ğ•: Ğ²Ñ‹ÑˆĞµ ~3.8-4.2 (Ğ¿Ñ€Ğ¸",
-        "Sway -0.55) Ğ²ĞµÑ€Ğ½ĞµÑ‚ÑÑ Ğ¿Ñ€Ğ¾ÑĞºĞ¾Ğº",
-        "Ñ‡ĞµÑ€ĞµĞ· 1 Ğ¿Ğ¸ĞºÑĞµĞ»ÑŒ Ğ½Ğ° Ğ½Ğ°Ğ²Ğ¾Ğ´ĞºĞµ!",
-    ],
-    "slope": [
-        "Ğ›Ğ¸Ğ½ĞµĞ¹Ğ½Ñ‹Ğ¹ Ñ€Ğ°Ğ·Ğ³Ğ¾Ğ½ Ğ¾Ñ‚ ÑƒÑĞ¸Ğ»Ğ¸Ñ:",
-        "gain = base + slope * mag^power.",
-        "0.00: Ğ¿Ğ¾Ğ»Ğ½Ğ¾ÑÑ‚ÑŒÑ Ğ¿Ğ»Ğ¾ÑĞºĞ°Ñ",
-        "  ÑĞºĞ¾Ñ€Ğ¾ÑÑ‚ÑŒ (Ğ½Ğµ Ğ·Ğ°Ğ²Ğ¸ÑĞ¸Ñ‚ Ğ¾Ñ‚ ÑĞ¸Ğ»Ñ‹).",
-        "0.30-0.50: Ğ¼ÑĞ³ĞºĞ¸Ğ¹ Ğ¿Ğ¾Ğ´Ñ…Ğ²Ğ°Ñ‚.",
-        "> 1.00: Ñ€ĞµĞ·ĞºĞ¸Ğ¹ Ñ€Ğ°Ğ·Ğ³Ğ¾Ğ½ Ğ½Ğ°",
-        "  ÑĞ¸Ğ»ÑŒĞ½Ğ¾Ğ¼ Ğ´Ğ°Ğ²Ğ»ĞµĞ½Ğ¸Ğ¸ Ğ¿Ğ°Ğ»ÑŒÑ†ĞµĞ¼.",
-    ],
-    "power": [
-        "Ğ¤Ğ¾Ñ€Ğ¼Ğ° ĞºÑ€Ğ¸Ğ²Ğ¾Ğ¹ (mag / 1.5)^p:",
-        "ĞĞ¾Ñ€Ğ¼Ğ¸Ñ€Ğ¾Ğ²Ğ°Ğ½Ğ° Ğ¿Ğ¾Ğ´ ÑˆĞ°Ğ³ Elan.",
-        "1.00: Ğ»Ğ¸Ğ½ĞµĞ¹Ğ½Ñ‹Ğ¹ Ñ€Ğ¾ÑÑ‚ Ğ¾Ñ‚ ÑƒÑĞ¸Ğ»Ğ¸Ñ.",
-        "< 1.00 (0.60): Ğ»ĞµĞ³Ñ‡Ğµ ÑÑ‚Ğ°Ñ€Ñ‚ Ğ½Ğ°",
-        "  mag=1 Ğ¸ ÑĞ¿Ğ¾ĞºĞ¾Ğ¹Ğ½ĞµĞµ Ğ²ĞµÑ€Ñ….",
-        "> 1.00 (1.60): Ñ‚Ğ¾Ñ‡Ğ½ĞµĞµ ÑÑ‚Ğ°Ñ€Ñ‚,",
-        "  Ğ½Ğ¾ Ñ€ĞµĞ·ĞºĞ¸Ğ¹ Ñ€Ñ‹Ğ²Ğ¾Ğº Ğ¿Ñ€Ğ¸ Ğ½Ğ°Ğ¶Ğ¸Ğ¼Ğµ.",
-    ],
-    "max-gain": [
-        "ĞŸĞ¾Ñ‚Ğ¾Ğ»Ğ¾Ğº Ğ¼Ğ½Ğ¾Ğ¶Ğ¸Ñ‚ĞµĞ»Ñ (Clamp):",
-        "Ğ–ĞµÑÑ‚ĞºĞ¸Ğ¹ Ğ¾Ğ³Ñ€Ğ°Ğ½Ğ¸Ñ‡Ğ¸Ñ‚ĞµĞ»ÑŒ ÑĞ²ĞµÑ€Ñ…Ñƒ.",
-        "ĞĞµ Ğ´Ğ°ĞµÑ‚ ĞºÑƒÑ€ÑĞ¾Ñ€Ñƒ ÑƒĞ»ĞµÑ‚Ğ°Ñ‚ÑŒ Ğ·Ğ°",
-        "ĞºÑ€Ğ°Ğ¹ ÑĞºÑ€Ğ°Ğ½Ğ° Ğ¿Ñ€Ğ¸ Ñ€ĞµĞ·ĞºĞ¾Ğ¼ ÑƒĞ´Ğ°Ñ€Ğµ",
-        "Ğ¸Ğ»Ğ¸ ÑĞ¸Ğ»ÑŒĞ½Ğ¾Ğ¼ Ğ½Ğ°Ğ¶Ğ°Ñ‚Ğ¸Ğ¸.",
-        "4-6: Ğ¶ĞµÑÑ‚ĞºĞ¸Ğ¹ ĞºĞ¾Ğ½Ñ‚Ñ€Ğ¾Ğ»ÑŒ.",
-        "12-25: ÑĞ²Ğ¾Ğ±Ğ¾Ğ´Ğ½Ñ‹Ğ¹ Ñ€Ğ°Ğ·Ğ¼Ğ°Ñ….",
-    ],
-    "deadzone": [
-        "ĞœĞµÑ€Ñ‚Ğ²Ğ°Ñ Ğ·Ğ¾Ğ½Ğ° Ğ´Ğ°Ñ‚Ñ‡Ğ¸ĞºĞ°:",
-        "ĞÑ‚ÑĞµĞºĞ°ĞµÑ‚ Ñ‚Ğ¸ĞºĞ¸ Ñ Ğ¼Ğ°Ğ³Ğ½Ğ¸Ñ‚ÑƒĞ´Ğ¾Ğ¹",
-        "Ğ¼ĞµĞ½ÑŒÑˆĞµ Ğ¿Ğ¾Ñ€Ğ¾Ğ³Ğ° (mag <= dz).",
-        "0.00: Ñ€ĞµĞ°Ğ³Ğ¸Ñ€ÑƒĞµÑ‚ Ğ½Ğ° Ğ²ÑĞµ (1 Ğ¿ĞºÑ).",
-        "1.10: ÑƒĞ±Ğ¸Ñ€Ğ°ĞµÑ‚ Ñ„Ğ°Ğ½Ñ‚Ğ¾Ğ¼Ğ½Ñ‹Ğ¹",
-        "  Ğ´Ñ€ĞµĞ¹Ñ„ ĞºÑƒÑ€ÑĞ¾Ñ€Ğ° Ğ² Ğ¿Ğ¾ĞºĞ¾Ğµ, Ğ½Ğ¾",
-        "  ÑÑŠĞµĞ´Ğ°ĞµÑ‚ ÑĞ°Ğ¼Ñ‹Ğµ ÑĞ»Ğ°Ğ±Ñ‹Ğµ ĞºĞ°ÑĞ°Ğ½Ğ¸Ñ.",
-    ],
-    "y-ratio": [
-        "Ğ‘Ğ°Ğ»Ğ°Ğ½Ñ Ğ²ĞµÑ€Ñ‚Ğ¸ĞºĞ°Ğ»ÑŒĞ½Ğ¾Ğ¹ Ğ¾ÑĞ¸ Y:",
-        "ĞœĞ½Ğ¾Ğ¶Ğ¸Ñ‚ĞµĞ»ÑŒ Ğ´Ğ»Ñ Ğ´Ğ²Ğ¸Ğ¶ĞµĞ½Ğ¸Ñ Ğ²Ğ²ĞµÑ€Ñ…-",
-        "Ğ²Ğ½Ğ¸Ğ· Ğ¾Ñ‚Ğ½Ğ¾ÑĞ¸Ñ‚ĞµĞ»ÑŒĞ½Ğ¾ Ğ²Ğ»ĞµĞ²Ğ¾-Ğ²Ğ¿Ñ€Ğ°Ğ²Ğ¾.",
-        "1.00: 1:1 ĞºĞ°Ğº Ğ¾Ñ‚Ğ´Ğ°ĞµÑ‚ Ğ´Ğ°Ñ‚Ñ‡Ğ¸Ğº.",
-        "1.15-1.25: ĞºĞ¾Ğ¼Ğ¿ĞµĞ½ÑĞ¸Ñ€ÑƒĞµÑ‚",
-        "  ÑˆĞ¸Ñ€Ğ¾ĞºĞ¸Ğ¹ ÑĞºÑ€Ğ°Ğ½ 16:9 (Ñ‚ÑĞ½ÑƒÑ‚ÑŒ",
-        "  Ğ²Ğ²ĞµÑ€Ñ…-Ğ²Ğ½Ğ¸Ğ· ÑÑ‚Ğ°Ğ½Ğ¾Ğ²Ğ¸Ñ‚ÑÑ Ğ»ĞµĞ³Ñ‡Ğµ).",
-    ],
-    "sway-accel": [
-        "ĞœĞ½Ğ¾Ğ¶Ğ¸Ñ‚ĞµĞ»ÑŒ libinput Ğ² Sway:",
-        "Ğ”Ğ¸Ğ°Ğ¿Ğ°Ğ·Ğ¾Ğ½ [-1.00 .. 1.00] (flat).",
-        "Ğ’ common-laptop.nix Ğ·Ğ°Ğ´Ğ°Ğ½ +1,",
-        "Ğ¿Ğ¾ÑÑ‚Ğ¾Ğ¼Ñƒ Ğ·Ğ´ĞµÑÑŒ Ğ½ÑƒĞ¶ĞµĞ½ Ğ¼Ğ¸Ğ½ÑƒÑ.",
-        "-0.75: 1 Ñ‚Ğ¸Ğº = ÑÑ‚Ñ€Ğ¾Ğ³Ğ¾ 1 Ğ¿ĞºÑ.",
-        "-0.55: Ğ±Ñ‹ÑÑ‚Ñ€ĞµĞµ Ğ½Ğ° ~35%.",
-        "Ğ’Ñ‹ÑˆĞµ 0: Ğ³Ñ€ÑƒĞ±Ñ‹Ğµ ÑĞºĞ°Ñ‡ĞºĞ¸ Ğ¿ĞºÑ.",
-    ],
-}
-
-def draw_help_panel(win, key, val):
-    h, w = win.getmaxyx()
-    start_x = 56
-    if w <= start_x + 18:
-        return
-    box_w = min(40, w - start_x - 2)
-    lines = PARAM_HELP.get(key, [])
-    safe_addstr(win, 4, start_x, "+" + "-" * (box_w - 2) + "+", curses.color_pair(1))
-    title = f" Info: {key} ({val}) "
-    safe_addstr(win, 4, start_x + 2, title[:box_w - 4], curses.A_BOLD | curses.color_pair(1))
-    for row in range(11):
-        y = 5 + row
-        text = lines[row] if row < len(lines) else ""
-        padded = f" {text:<{box_w - 3}}"[:box_w - 2]
-        safe_addstr(win, y, start_x, "|", curses.color_pair(1))
-        safe_addstr(win, y, start_x + 1, padded, curses.A_BOLD if row == 0 else 0)
-        safe_addstr(win, y, start_x + box_w - 1, "|", curses.color_pair(1))
-    safe_addstr(win, 16, start_x, "+" + "-" * (box_w - 2) + "+", curses.color_pair(1))
-
-def safe_addstr(win, y, x, text, attr=0):
-    h, w = win.getmaxyx()
-    if 0 <= y < h and x < w:
-        try:
-            win.addstr(y, x, text[:max(0, w - x - 1)], attr)
-        except curses.error:
-            pass
-
-def prompt_value(stdscr, label, current, vmin, vmax, is_int):
-    h, w = stdscr.getmaxyx()
-    safe_addstr(stdscr, h - 2, 2, " " * max(0, w - 4), 0)
-    prompt = f"Enter {label} [{vmin}..{vmax}] (cur {current}): "
-    safe_addstr(stdscr, h - 2, 2, prompt, curses.A_BOLD)
-    curses.echo()
-    curses.curs_set(1)
-    stdscr.refresh()
-    try:
-        raw = stdscr.getstr(h - 2, min(w - 12, 2 + len(prompt)), 16).decode("utf-8", errors="ignore").strip()
-        if not raw:
-            return None
-        val = int(float(raw)) if is_int else float(raw.replace(",", "."))
-        val = max(vmin, min(vmax, val))
-        return val if is_int else round(val, 2)
-    except Exception:
-        return None
-    finally:
-        curses.noecho()
-        curses.curs_set(0)
-
-def main(stdscr):
-    curses.curs_set(0)
-    stdscr.keypad(True)
-    if hasattr(curses, "set_escdelay"):
-        curses.set_escdelay(25)
-    curses.use_default_colors()
-    curses.init_pair(1, curses.COLOR_CYAN, -1)
-    curses.init_pair(2, curses.COLOR_GREEN, -1)
-    curses.init_pair(3, curses.COLOR_YELLOW, -1)
-
-    subprocess.run(["gcc", "-O2", str(C_SRC), "-lm", "-o", TMP_BIN], check=True)
-    subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
-
-    UI_ITEMS = [("feel", "Feel Morph (%)", 50, 0, 100, 5, 15, True)] + PARAMS
-    saved = load_current()
-    vals = dict(saved)
-    idx = 0
-    morph_mode = 0
-    dirty = False
-    status = "Live mode active (systemd service paused)"
-    apply_live(vals)
-
-    try:
-        while True:
-            stdscr.erase()
-            safe_addstr(stdscr, 1, 2, "Elan TrackPoint Live Tuner (thin)", curses.A_BOLD | curses.color_pair(1))
-            safe_addstr(stdscr, 2, 2, "j/k or Up/Down: select | h/l or Left/Right: adjust (H/L: fast) | e: type | Bksp: reset item", curses.A_DIM)
-            safe_addstr(stdscr, 3, 2, "Enter: apply | m: morph mode | 1-5: presets | r: reset | s: save | q: quit", curses.A_DIM)
-
-            for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(UI_ITEMS):
-                y = 5 + i
-                sel = (i == idx)
-                v = vals[key]
-                ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
-                bar_w = 24
-                filled = int(round(ratio * bar_w))
-                bar = "#" * filled + "-" * (bar_w - filled)
-                v_str = f"{int(v):4d}" if is_int else f"{v:6.2f}"
-                if key == "feel": label = f"Feel [{MORPH_MODES[morph_mode][0]}]"
-                attr = curses.A_REVERSE | curses.A_BOLD if sel else 0
-                safe_addstr(stdscr, y, 2, f" {label:<18} [{bar}] {v_str} ", attr)
-
-            cur_key = UI_ITEMS[idx][0]
-            draw_help_panel(stdscr, cur_key, vals[cur_key])
-            safe_addstr(stdscr, 18, 2, "Presets: [1] Active  [2] Balanced  [3] Flat  [4] HighResp  [5] Precision", curses.color_pair(3))
-            st_color = curses.color_pair(3) | curses.A_BOLD if dirty else curses.color_pair(2)
-            safe_addstr(stdscr, 20, 2, f"Status: {status}", st_color)
-            stdscr.refresh()
-
-            try:
-                ch = stdscr.getch()
-            except KeyboardInterrupt:
-                break
-            if ch == -1 or ch == curses.KEY_RESIZE:
-                continue
-
-            key, label, _, vmin, vmax, step, big, is_int = UI_ITEMS[idx]
-
-            if ch in (ord("q"), ord("Q"), 27):
-                break
-            elif ch in (curses.KEY_UP, ord("k"), ord("K")):
-                idx = (idx - 1) % len(UI_ITEMS)
-            elif ch in (curses.KEY_DOWN, ord("j"), ord("J")):
-                idx = (idx + 1) % len(UI_ITEMS)
-            elif ch in (curses.KEY_LEFT, ord("h"), curses.KEY_SLEFT, ord("H")):
-                delta = big if ch in (curses.KEY_SLEFT, ord("H")) else step
-                nv = max(vmin, vals[key] - delta)
-                vals[key] = int(round(nv)) if is_int else round(nv, 2)
-                if key == "feel":
-                    apply_morph(vals, vals["feel"], morph_mode)
-                dirty = True
-                status = f"Pending: {label} = {vals[key]} (press Enter to apply)"
-            elif ch in (curses.KEY_RIGHT, ord("l"), curses.KEY_SRIGHT, ord("L")):
-                delta = big if ch in (curses.KEY_SRIGHT, ord("L")) else step
-                nv = min(vmax, vals[key] + delta)
-                vals[key] = int(round(nv)) if is_int else round(nv, 2)
-                if key == "feel":
-                    apply_morph(vals, vals["feel"], morph_mode)
-                dirty = True
-                status = f"Pending: {label} = {vals[key]} (press Enter to apply)"
-            elif ch in (ord("e"), ord("E")):
-                nv = prompt_value(stdscr, label, vals[key], vmin, vmax, is_int)
-                if nv is not None:
-                    vals[key] = nv
-                    if key == "feel":
-                        apply_morph(vals, vals["feel"], morph_mode)
-                    dirty = True
-                    status = f"Pending: {label} = {vals[key]} (press Enter to apply)"
-            elif ch in (10, 13, curses.KEY_ENTER):
-                apply_live(vals)
-                dirty = False
-                status = "Applied live! Test TrackPoint now."
-            elif 49 <= ch <= 53 and chr(ch) in PRESETS:
-                pname, pvals = PRESETS[chr(ch)]
-                vals.update(pvals)
-                apply_live(vals)
-                dirty = False
-                status = f"Applied preset: {pname}"
-            elif ch in (curses.KEY_BACKSPACE, 127, 8):
-                vals[key] = saved[key]
-                dirty = True
-                status = f"Reset {label} -> {vals[key]} (press Enter to apply)"
-            elif ch in (ord("m"), ord("M")):
-                morph_mode = (morph_mode + 1) % len(MORPH_MODES)
-                apply_morph(vals, vals["feel"], morph_mode)
-                dirty = True
-                status = f"Morph mode: {MORPH_MODES[morph_mode][0]} ({vals['feel']}%) - Enter to apply"
-            elif ch in (ord("r"), ord("R")):
-                vals = dict(saved)
-                apply_live(vals)
-                dirty = False
-                status = "Reset & applied saved nix/sway values"
-            elif ch in (ord("s"), ord("S")):
-                if dirty:
-                    apply_live(vals)
-                    dirty = False
-                save_to_repo(vals)
-                saved = dict(vals)
-                status = "Saved to nixos/hosts/thin/default.nix & config/sway/config!"
-    finally:
-        try:
-            curses.endwin()
-        except Exception:
-            pass
-        print("Restoring trackpoint-smooth.service...")
-        subprocess.run(["sudo", "pkill", "-9", "-x", "tp-smooth-tui"], stderr=subprocess.DEVNULL)
-        if os.path.exists(TMP_BIN):
-            os.remove(TMP_BIN)
-        subprocess.run([
-            "swaymsg", "-q",
-            f'input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel {saved["sway-accel"]:.2f}; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat'
-        ], stderr=subprocess.DEVNULL)
-        subprocess.run(["sudo", "systemctl", "start", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
-
-if __name__ == "__main__":
-    curses.wrapper(main)
-
-```
-
-## `scripts/tp-tui-v2.py`
-```py
-#!/usr/bin/env python3
-import curses, os, re, subprocess, time
-from pathlib import Path
-
-REPO = Path(__file__).resolve().parent.parent
-C_SRC = REPO / "nixos/hosts/scripts/trackpoint-smooth-v2.c"
-THIN_NIX = REPO / "nixos/hosts/thin/default.nix"
-SWAY_CFG = REPO / "config/sway/config"
-TMP_BIN = "/tmp/tp-v2-tui"
-
-PARAMS = [
-    ("hz",         "Frequency (Hz)",    250,    60,   500,    10,    50, True),
-    ("sens",       "X250 Sensitivity",  165,    40,   255,     5,    20, True),
-    ("speed",      "X250 Speed",        125,    30,   255,     5,    20, True),
-    ("min-cutoff", "1E Min Cutoff",    1.20,  0.20,  6.00,  0.10,  0.50, False),
-    ("beta",       "1E Speed Beta",   0.008, 0.000, 0.050, 0.002, 0.010, False),
-    ("curve",      "X250 S-Curve",     1.35,  0.50,  2.50,  0.05,  0.20, False),
-    ("deadzone",   "Deadzone",         0.00,  0.00,  3.00,  0.10,  0.50, False),
-    ("y-ratio",    "Y-Axis Ratio",     1.12,  0.50,  2.00,  0.05,  0.20, False),
-    ("sway-accel", "Sway Libinput",   -0.60, -1.00,  1.00,  0.05,  0.20, False),
-]
-
-PRESETS = {
-    "1": ("1E Balanced",    dict(hz=250, sens=175, speed=135, **{"min-cutoff":1.10, "beta":0.008}, curve=1.30, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.60})),
-    "2": ("1E Anti-Stair",  dict(hz=250, sens=190, speed=145, **{"min-cutoff":0.65, "beta":0.012}, curve=1.25, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.70})),
-    "3": ("1E Snappy",      dict(hz=250, sens=180, speed=140, **{"min-cutoff":1.80, "beta":0.015}, curve=1.35, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.55})),
-    "4": ("1E Sniper",      dict(hz=250, sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, deadzone=0.0, **{"y-ratio":1.10, "sway-accel":-0.70})),
-}
-
-def load_current():
-    vals = {k: d for k, _, d, *_ in PARAMS}
-    if THIN_NIX.exists():
-        txt = THIN_NIX.read_text()
-        if "trackpoint-smooth-v2.c" in txt:
-            for k in vals:
-                if k == "sway-accel": continue
-                m = re.search(rf"--{k}\s+([0-9.]+)", txt)
-                if m: vals[k] = int(float(m.group(1))) if k in ("hz", "sens", "speed") else float(m.group(1))
-    if SWAY_CFG.exists():
-        m = re.search(r'input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+([-0-9.]+)', SWAY_CFG.read_text())
-        if m: vals["sway-accel"] = float(m.group(1))
-    return vals
-
-def apply_live(vals):
-    subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
-    subprocess.run(["sudo", "pkill", "-9", "-x", "tp-v2-tui"], stderr=subprocess.DEVNULL)
-    subprocess.run(["sudo", "pkill", "-9", "-x", "tp-smooth-tui"], stderr=subprocess.DEVNULL)
-    cmd = [
-        "sudo", TMP_BIN,
-        "--hz", str(int(vals["hz"])), "--sens", str(int(vals["sens"])),
-        "--speed", str(int(vals["speed"])), "--min-cutoff", f"{vals['min-cutoff']:.2f}", "--beta", f"{vals['beta']:.4f}",
-        "--curve", f"{vals['curve']:.2f}", "--deadzone", f"{vals['deadzone']:.2f}",
-        "--y-ratio", f"{vals['y-ratio']:.2f}",
-    ]
-    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(0.20)
-    subprocess.run([
-        "swaymsg", "-q",
-        f'input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel {vals["sway-accel"]:.2f}; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat'
-    ], stderr=subprocess.DEVNULL)
-
-def save_to_repo(vals):
-    flags = (f"--hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
-             f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} "
-             f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f}")
-    if THIN_NIX.exists():
-        t = THIN_NIX.read_text().replace("trackpoint-smooth.c", "trackpoint-smooth-v2.c")
-        THIN_NIX.write_text(re.sub(r'(--hz\s+\d+[^";]*)', flags, t, count=1))
-    if SWAY_CFG.exists():
-        s = SWAY_CFG.read_text()
-        SWAY_CFG.write_text(re.sub(r'(input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+)([-0-9.]+)', rf"\g<1>{vals['sway-accel']:.2f}", s, count=1))
 
 def safe_addstr(win, y, x, text, attr=0):
     h, w = win.getmaxyx()
@@ -7569,7 +7246,7 @@ def prompt_value(stdscr, label, current, vmin, vmax, is_int):
         raw = stdscr.getstr(h - 2, min(w - 12, 2 + len(prompt)), 16).decode("utf-8", errors="ignore").strip()
         if not raw: return None
         val = max(vmin, min(vmax, int(float(raw)) if is_int else float(raw.replace(",", "."))))
-        return val if is_int else round(val, 2)
+        return val if is_int else round(val, 4)
     except Exception: return None
     finally: curses.noecho(); curses.curs_set(0)
 
@@ -7579,29 +7256,40 @@ def main(stdscr):
     curses.use_default_colors()
     curses.init_pair(1, curses.COLOR_CYAN, -1); curses.init_pair(2, curses.COLOR_GREEN, -1); curses.init_pair(3, curses.COLOR_YELLOW, -1)
     subprocess.run(["gcc", "-O2", str(C_SRC), "-lm", "-o", TMP_BIN], check=True)
-    subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
-    saved = load_current(); vals = dict(saved); idx, dirty = 0, False
-    status = "v2 Velocity Tuner active (systemd service paused)"; apply_live(vals)
+    saved_eng, saved = load_current()
+    engine, vals = saved_eng, dict(saved)
+    idx, dirty = 0, False
+    status = f"Active engine: {engine.upper()} (press 'a' to switch v1/v2)"
+    apply_live(engine, vals)
     try:
         while True:
+            params = PARAMS_V1 if engine == "v1" else PARAMS_V2
+            presets = PRESETS_V1 if engine == "v1" else PRESETS_V2
+            idx %= len(params)
+            eng_title = "v1: Impulse EMA" if engine == "v1" else "v2: Velocity + 1-Euro"
             stdscr.erase()
-            safe_addstr(stdscr, 1, 2, "Elan TrackPoint v2 Live Tuner (X250 Velocity Model)", curses.A_BOLD | curses.color_pair(1))
-            safe_addstr(stdscr, 2, 2, "j/k: select | h/l: step (H/L: fast) | e: type | Bksp: reset item", curses.A_DIM)
+            safe_addstr(stdscr, 1, 2, f"Elan TrackPoint Unified Tuner  [{eng_title}]", curses.A_BOLD | curses.color_pair(1))
+            safe_addstr(stdscr, 2, 2, "a: switch v1/v2 | j/k: select | h/l: step (H/L: fast) | e: type | Bksp: reset item", curses.A_DIM)
             safe_addstr(stdscr, 3, 2, "Enter: apply | 1-4: presets | r: reset | s: save to nix/sway | q: quit", curses.A_DIM)
-            for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(PARAMS):
+            for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(params):
                 v = vals[key]; ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
                 bar = "#" * int(round(ratio * 24)) + "-" * (24 - int(round(ratio * 24)))
                 v_str = f"{int(v):4d}" if is_int else (f"{v:6.3f}" if key == "beta" else f"{v:6.2f}")
                 safe_addstr(stdscr, 5 + i, 2, f" {label:<18} [{bar}] {v_str} ", curses.A_REVERSE | curses.A_BOLD if i == idx else 0)
-            safe_addstr(stdscr, 16, 2, "Presets: [1] 1E Balanced  [2] 1E Anti-Stair  [3] 1E Snappy  [4] 1E Sniper", curses.color_pair(3))
+            p_bar = "  ".join(f"[{k}] {v[0]}" for k, v in presets.items())
+            safe_addstr(stdscr, 16, 2, f"Presets: {p_bar}", curses.color_pair(3))
             safe_addstr(stdscr, 18, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
             stdscr.refresh()
             ch = stdscr.getch()
             if ch in (-1, curses.KEY_RESIZE): continue
-            key, label, _, vmin, vmax, step, big, is_int = PARAMS[idx]
+            key, label, _, vmin, vmax, step, big, is_int = params[idx]
             if ch in (ord("q"), ord("Q"), 27): break
-            elif ch in (curses.KEY_UP, ord("k"), ord("K")): idx = (idx - 1) % len(PARAMS)
-            elif ch in (curses.KEY_DOWN, ord("j"), ord("J")): idx = (idx + 1) % len(PARAMS)
+            elif ch in (ord("a"), ord("A")):
+                engine = "v2" if engine == "v1" else "v1"
+                apply_live(engine, vals); dirty = False
+                status = f"Switched architecture -> {engine.upper()}!"
+            elif ch in (curses.KEY_UP, ord("k"), ord("K")): idx = (idx - 1) % len(params)
+            elif ch in (curses.KEY_DOWN, ord("j"), ord("J")): idx = (idx + 1) % len(params)
             elif ch in (curses.KEY_LEFT, ord("h"), curses.KEY_SLEFT, ord("H")):
                 nv = max(vmin, vals[key] - (big if ch in (curses.KEY_SLEFT, ord("H")) else step))
                 vals[key] = int(round(nv)) if is_int else round(nv, 4); dirty = True; status = f"Pending: {label} = {vals[key]}"
@@ -7611,16 +7299,16 @@ def main(stdscr):
             elif ch in (ord("e"), ord("E")):
                 nv = prompt_value(stdscr, label, vals[key], vmin, vmax, is_int)
                 if nv is not None: vals[key] = nv; dirty = True; status = f"Pending: {label} = {vals[key]}"
-            elif ch in (10, 13, curses.KEY_ENTER): apply_live(vals); dirty = False; status = "Applied live!"
-            elif 49 <= ch <= 52 and chr(ch) in PRESETS:
-                pname, pvals = PRESETS[chr(ch)]; vals.update(pvals); apply_live(vals); dirty = False; status = f"Preset: {pname}"
+            elif ch in (10, 13, curses.KEY_ENTER): apply_live(engine, vals); dirty = False; status = f"Applied {engine.upper()} live!"
+            elif 49 <= ch <= 52 and chr(ch) in presets:
+                pname, pvals = presets[chr(ch)]; vals.update(pvals); apply_live(engine, vals); dirty = False; status = f"Preset: {pname}"
             elif ch in (curses.KEY_BACKSPACE, 127, 8): vals[key] = saved[key]; dirty = True; status = f"Reset {label} -> {vals[key]}"
-            elif ch in (ord("r"), ord("R")): vals = dict(saved); apply_live(vals); dirty = False; status = "Reset to saved"
+            elif ch in (ord("r"), ord("R")): engine = saved_eng; vals = dict(saved); apply_live(engine, vals); dirty = False; status = "Reset to saved"
             elif ch in (ord("s"), ord("S")):
-                if dirty: apply_live(vals); dirty = False
-                save_to_repo(vals); saved = dict(vals); status = "Saved v2 config to thin/default.nix & config/sway/config!"
+                if dirty: apply_live(engine, vals); dirty = False
+                save_to_repo(engine, vals); saved_eng = engine; saved = dict(vals); status = f"Saved {engine.upper()} to thin/default.nix & sway!"
     finally:
-        subprocess.run(["sudo", "pkill", "-9", "-x", "tp-v2-tui"], stderr=subprocess.DEVNULL)
+        subprocess.run(["sudo", "pkill", "-9", "-x", "tp-tui-bin"], stderr=subprocess.DEVNULL)
         if os.path.exists(TMP_BIN): os.remove(TMP_BIN)
         subprocess.run(["sudo", "systemctl", "start", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
 

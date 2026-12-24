@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 199309L
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,10 +9,32 @@
 #include <math.h>
 #include <poll.h>
 #include <ctype.h>
+#include <time.h>
 #include <linux/input.h>
 #include <linux/uinput.h>
 
-typedef struct { int hz; double alpha, base, slope, power, max_gain, deadzone, y_ratio; } Config;
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
+typedef struct {
+    int engine; // 1 = impulse EMA, 2 = X250 velocity + One-Euro
+    int hz, sens, speed;
+    double alpha, base, slope, power, max_gain;
+    double min_cutoff, beta, curve;
+    double deadzone, y_ratio;
+} Config;
+
+static double now_sec(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec + ts.tv_nsec * 1e-9;
+}
+
+static double oe_alpha(double dt, double cutoff) {
+    double tau = 1.0 / (2.0 * M_PI * cutoff);
+    return 1.0 / (1.0 + tau / dt);
+}
 
 static int find_tp(char *po, size_t psz, char *no, size_t nsz) {
     DIR *d = opendir("/dev/input");
@@ -39,23 +62,35 @@ static int find_tp(char *po, size_t psz, char *no, size_t nsz) {
 
 static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
     struct input_event ie = { .type = t, .code = c, .value = v };
-    write(fd, &ie, sizeof(ie));
+    if (write(fd, &ie, sizeof(ie)) < 0) {}
 }
 
 int main(int argc, char **argv) {
-    Config c = { 250, 0.68, 3.90, 1.45, 1.80, 9.5, 0.0, 1.00 };
+    Config c = {
+        .engine = 1, .hz = 250, .sens = 175, .speed = 135,
+        .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1,
+        .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
+        .deadzone = 0.0, .y_ratio = 1.00
+    };
     for (int i = 1; i + 1 < argc; i++) {
-        if      (!strcmp(argv[i], "--hz"))       c.hz       = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--alpha"))    c.alpha    = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--base"))     c.base     = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--slope"))    c.slope    = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--power"))    c.power    = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--max-gain")) c.max_gain = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--deadzone")) c.deadzone = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--y-ratio"))  c.y_ratio  = atof(argv[++i]);
+        if      (!strcmp(argv[i], "--engine"))     c.engine     = (!strcmp(argv[++i], "v2") || !strcmp(argv[i], "2")) ? 2 : 1;
+        else if (!strcmp(argv[i], "--hz"))         c.hz         = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--alpha"))      c.alpha      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--base"))       c.base       = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--slope"))      c.slope      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--power"))      c.power      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--max-gain"))   c.max_gain   = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--sens"))       c.sens       = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--speed"))      c.speed      = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--min-cutoff")) c.min_cutoff = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--beta"))       c.beta       = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--curve"))      c.curve      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--deadzone"))   c.deadzone   = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--y-ratio"))    c.y_ratio    = atof(argv[++i]);
     }
     if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
     if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
+    if (c.min_cutoff < 0.05) c.min_cutoff = 0.05;
 
     char sp[512], dn[256];
     if (find_tp(sp, sizeof(sp), dn, sizeof(dn)) < 0) return 1;
@@ -72,15 +107,18 @@ int main(int argc, char **argv) {
     struct uinput_setup us = { .id = { BUS_USB, 0x17ef, 0x6009, 1 } };
     strcpy(us.name, "Elan TrackPoint Smooth");
     ioctl(ufd, UI_DEV_SETUP, &us); ioctl(ufd, UI_DEV_CREATE);
-    usleep(150000);
-    printf("Active: %s (%s) | hz=%d alpha=%.2f base=%.2f slope=%.2f power=%.2f max=%.1f dz=%.2f yr=%.2f\n",
-           sp, dn, c.hz, c.alpha, c.base, c.slope, c.power, c.max_gain, c.deadzone, c.y_ratio);
+    nanosleep(&(struct timespec){0, 150000000}, NULL);
+    printf("Active [v%d]: %s (%s) | hz=%d\n", c.engine, sp, dn, c.hz);
     fflush(stdout);
 
     struct pollfd pfd = { .fd = sfd, .events = POLLIN };
     double tx = 0, ty = 0, rx = 0, ry = 0;
+    double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0;
+    double last_pkt = 0, last_tick = now_sec();
     int32_t ax = 0, ay = 0;
     int ms = 1000 / c.hz < 1 ? 1 : 1000 / c.hz;
+    double sens_scale = c.sens / 128.0;
+    double speed_scale = (c.speed / 100.0) * 1.45;
 
     while (1) {
         if (poll(&pfd, 1, ms) > 0 && (pfd.revents & POLLIN)) {
@@ -94,20 +132,56 @@ int main(int argc, char **argv) {
                     emit(ufd, EV_KEY, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0);
                 } else if (ie.type == EV_SYN && (ax || ay)) {
                     double dx = ax, dy = ay * c.y_ratio, mag = hypot(dx, dy);
-                    if (mag > c.deadzone) {
-                        double g = c.base + c.slope * pow(mag / 1.5, c.power);
-                        if (g > c.max_gain) g = c.max_gain;
-                        tx += dx * g; ty += dy * g;
+                    if (c.engine == 1) {
+                        if (mag > c.deadzone) {
+                            double g = c.base + c.slope * pow(mag / 1.5, c.power);
+                            if (g > c.max_gain) g = c.max_gain;
+                            tx += dx * g; ty += dy * g;
+                        }
+                    } else {
+                        double t = now_sec();
+                        double dt = (last_pkt > 0) ? (t - last_pkt) : 0.012;
+                        if (dt < 0.006) dt = 0.006;
+                        if (dt > 0.035) dt = 0.012;
+                        last_pkt = t;
+                        dx *= sens_scale; dy *= sens_scale; mag *= sens_scale;
+                        if (mag > c.deadzone) {
+                            double rate = mag / dt;
+                            double norm = rate / 220.0;
+                            double mult = (0.55 + 0.65 * pow(norm, c.curve)) * speed_scale;
+                            if (mult > 5.5) mult = 5.5;
+                            tvx = (dx / dt) * mult; tvy = (dy / dt) * mult;
+                        }
                     }
                     ax = ay = 0;
                 }
             }
         }
-        if (fabs(tx) < 0.01 && fabs(ty) < 0.01) { tx = ty = 0; continue; }
-        double sx = tx * c.alpha, sy = ty * c.alpha;
-        tx -= sx; ty -= sy; rx += sx; ry += sy;
-        int32_t ox = (int32_t)trunc(rx), oy = (int32_t)trunc(ry);
-        rx -= ox; ry -= oy;
+        int32_t ox = 0, oy = 0;
+        if (c.engine == 1) {
+            if (fabs(tx) < 0.01 && fabs(ty) < 0.01) { tx = ty = 0; continue; }
+            double sx = tx * c.alpha, sy = ty * c.alpha;
+            tx -= sx; ty -= sy; rx += sx; ry += sy;
+            ox = (int32_t)trunc(rx); oy = (int32_t)trunc(ry);
+            rx -= ox; ry -= oy;
+        } else {
+            double now = now_sec();
+            double tick_dt = now - last_tick;
+            if (tick_dt <= 0.0 || tick_dt > 0.02) tick_dt = 1.0 / c.hz;
+            last_tick = now;
+            if (now - last_pkt > 0.022) { tvx = 0; tvy = 0; }
+            double a_d = oe_alpha(tick_dt, 1.0);
+            dvx += (((tvx - cvx) / tick_dt) - dvx) * a_d;
+            dvy += (((tvy - cvy) / tick_dt) - dvy) * a_d;
+            double a = oe_alpha(tick_dt, c.min_cutoff + c.beta * hypot(dvx, dvy));
+            cvx += (tvx - cvx) * a; cvy += (tvy - cvy) * a;
+            if (fabs(cvx) < 1.0 && fabs(cvy) < 1.0 && tvx == 0 && tvy == 0) {
+                cvx = cvy = dvx = dvy = 0; continue;
+            }
+            rx += cvx * tick_dt; ry += cvy * tick_dt;
+            ox = (int32_t)trunc(rx); oy = (int32_t)trunc(ry);
+            rx -= ox; ry -= oy;
+        }
         if (ox || oy) {
             if (ox) emit(ufd, EV_REL, REL_X, ox);
             if (oy) emit(ufd, EV_REL, REL_Y, oy);
