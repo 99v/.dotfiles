@@ -22,7 +22,7 @@ typedef struct {
     int hz, sens, speed;
     double alpha, base, slope, power, max_gain;
     double min_cutoff, beta, curve;
-    double deadzone, y_ratio;
+    double deadzone, y_ratio, scale;
 } Config;
 
 static double now_sec(void) {
@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
         .engine = 1, .hz = 250, .sens = 175, .speed = 135,
         .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1,
         .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
-        .deadzone = 0.0, .y_ratio = 1.00
+        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50
     };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--engine"))     c.engine     = (!strcmp(argv[++i], "v2") || !strcmp(argv[i], "2")) ? 2 : 1;
@@ -87,6 +87,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--curve"))      c.curve      = atof(argv[++i]);
         else if (!strcmp(argv[i], "--deadzone"))   c.deadzone   = atof(argv[++i]);
         else if (!strcmp(argv[i], "--y-ratio"))    c.y_ratio    = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--scale"))      c.scale      = atof(argv[++i]);
     }
     if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
     if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
@@ -161,7 +162,7 @@ int main(int argc, char **argv) {
         if (c.engine == 1) {
             if (fabs(tx) < 0.01 && fabs(ty) < 0.01) { tx = ty = 0; continue; }
             double sx = tx * c.alpha, sy = ty * c.alpha;
-            tx -= sx; ty -= sy; rx += sx; ry += sy;
+            tx -= sx; ty -= sy; rx += sx * c.scale; ry += sy * c.scale;
             ox = (int32_t)trunc(rx); oy = (int32_t)trunc(ry);
             rx -= ox; ry -= oy;
         } else {
@@ -178,7 +179,7 @@ int main(int argc, char **argv) {
             if (fabs(cvx) < 1.0 && fabs(cvy) < 1.0 && tvx == 0 && tvy == 0) {
                 cvx = cvy = dvx = dvy = 0; continue;
             }
-            rx += cvx * tick_dt; ry += cvy * tick_dt;
+            rx += cvx * tick_dt * c.scale; ry += cvy * tick_dt * c.scale;
             ox = (int32_t)trunc(rx); oy = (int32_t)trunc(ry);
             rx -= ox; ry -= oy;
         }

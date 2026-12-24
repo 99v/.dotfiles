@@ -5,91 +5,90 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 C_SRC = REPO / "nixos/hosts/scripts/trackpoint-smooth.c"
 THIN_NIX = REPO / "nixos/hosts/thin/default.nix"
-SWAY_CFG = REPO / "config/sway/config"
 TMP_BIN = "/tmp/tp-tui-bin"
 
 COMMON_TAIL = [
-    ("deadzone",   "Deadzone",        0.00,  0.00,  3.00,  0.01,  0.10, False),
-    ("y-ratio",    "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.01,  0.10, False),
-    ("sway-accel", "Sway Libinput",  -0.50, -1.00,  1.00,  0.01,  0.10, False),
+    ("deadzone",   "Deadzone",        0.00,  0.00,  3.00,  0.05,  0.25, False),
+    ("y-ratio",    "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.05,  0.25, False),
+    ("scale",      "Output Scale",    0.50,  0.10,  2.00,  0.05,  0.25, False),
 ]
 
 PARAMS_V1 = [
-    ("hz",       "Frequency (Hz)",  250,   60,  500,    1,   10, True),
-    ("alpha",    "EMA Smoothing",  0.30, 0.05, 1.00, 0.01, 0.10, False),
-    ("base",     "Base Speed",     3.15, 0.50, 6.00, 0.01, 0.10, False),
-    ("slope",    "Accel Slope",    0.45, 0.00, 3.00, 0.01, 0.10, False),
-    ("power",    "Curve Power",    0.98, 0.30, 2.50, 0.01, 0.10, False),
-    ("max-gain", "Max Gain Clamp",  9.1,  2.0, 25.0,  0.1,  1.0, False),
+    ("hz",       "Frequency (Hz)",  250,   60,  500,   10,   50, True),
+    ("alpha",    "EMA Smoothing",  0.30, 0.05, 1.00, 0.05, 0.25, False),
+    ("base",     "Base Speed",     3.15, 0.50, 6.00, 0.05, 0.25, False),
+    ("slope",    "Accel Slope",    0.45, 0.00, 3.00, 0.05, 0.25, False),
+    ("power",    "Curve Power",    0.98, 0.30, 2.50, 0.05, 0.25, False),
+    ("max-gain", "Max Gain Clamp",  9.1,  2.0, 25.0,  0.5,  2.0, False),
 ] + COMMON_TAIL
 
 PARAMS_V2 = [
-    ("hz",         "Frequency (Hz)",    250,    60,   500,     1,    10, True),
-    ("sens",       "Sensitivity",       175,    40,   255,     1,    10, True),
-    ("speed",      "Speed",             135,    30,   255,     1,    10, True),
-    ("min-cutoff", "1E Min Cutoff",    1.10,  0.20,  6.00,  0.01,  0.10, False),
-    ("beta",       "1E Speed Beta",   0.008, 0.000, 0.050, 0.001, 0.005, False),
-    ("curve",      "Response Curve",    1.30,  0.50,  2.50,  0.01,  0.10, False),
+    ("hz",         "Frequency (Hz)",    250,    60,   500,    10,    50, True),
+    ("sens",       "Sensitivity",       175,    40,   255,     5,    20, True),
+    ("speed",      "Speed",             135,    30,   255,     5,    20, True),
+    ("min-cutoff", "1E Min Cutoff",    1.10,  0.20,  6.00,  0.05,  0.25, False),
+    ("beta",       "1E Speed Beta",   0.008, 0.000, 0.050, 0.002, 0.010, False),
+    ("curve",      "Response Curve",    1.30,  0.50,  2.50,  0.05,  0.25, False),
 ] + COMMON_TAIL
 
 PRESETS_V1 = {
-    "1": ("v1 Active",    dict(hz=250, alpha=0.30, base=3.15, slope=0.45, power=0.98, **{"max-gain":9.1, "deadzone":0.0, "y-ratio":1.00, "sway-accel":-0.50})),
-    "2": ("v1 Balanced",  dict(hz=250, alpha=0.41, base=2.50, slope=0.98, power=0.88, **{"max-gain":12.0, "deadzone":0.0, "y-ratio":1.15, "sway-accel":-0.65})),
-    "3": ("v1 Flat",      dict(hz=250, alpha=0.40, base=2.40, slope=0.08, power=1.00, **{"max-gain":4.0, "deadzone":0.0, "y-ratio":1.15, "sway-accel":-0.75})),
-    "4": ("v1 Precision", dict(hz=250, alpha=0.30, base=1.80, slope=0.35, power=0.75, **{"max-gain":6.2, "deadzone":0.0, "y-ratio":1.15, "sway-accel":-0.75})),
+    "1": ("v1 Active",    dict(hz=250, alpha=0.30, base=3.15, slope=0.45, power=0.98, **{"max-gain":9.1, "deadzone":0.0, "y-ratio":1.00, "scale":0.50})),
+    "2": ("v1 Balanced",  dict(hz=250, alpha=0.41, base=2.50, slope=0.98, power=0.88, **{"max-gain":12.0, "deadzone":0.0, "y-ratio":1.15, "scale":0.35})),
+    "3": ("v1 Flat",      dict(hz=250, alpha=0.40, base=2.40, slope=0.08, power=1.00, **{"max-gain":4.0, "deadzone":0.0, "y-ratio":1.15, "scale":0.25})),
+    "4": ("v1 Precision", dict(hz=250, alpha=0.30, base=1.80, slope=0.35, power=0.75, **{"max-gain":6.2, "deadzone":0.0, "y-ratio":1.15, "scale":0.25})),
 }
 
 PRESETS_V2 = {
-    "1": ("1E Balanced",   dict(hz=250, sens=175, speed=135, **{"min-cutoff":1.10, "beta":0.008}, curve=1.30, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.60})),
-    "2": ("1E Anti-Stair", dict(hz=250, sens=190, speed=145, **{"min-cutoff":0.65, "beta":0.012}, curve=1.25, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.70})),
-    "3": ("1E Snappy",     dict(hz=250, sens=180, speed=140, **{"min-cutoff":1.80, "beta":0.015}, curve=1.35, deadzone=0.0, **{"y-ratio":1.12, "sway-accel":-0.55})),
-    "4": ("1E Sniper",     dict(hz=250, sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, deadzone=0.0, **{"y-ratio":1.10, "sway-accel":-0.70})),
+    "1": ("1E Balanced",   dict(hz=250, sens=175, speed=135, **{"min-cutoff":1.10, "beta":0.008}, curve=1.30, deadzone=0.0, **{"y-ratio":1.12, "scale":0.40})),
+    "2": ("1E Anti-Stair", dict(hz=250, sens=190, speed=145, **{"min-cutoff":0.65, "beta":0.012}, curve=1.25, deadzone=0.0, **{"y-ratio":1.12, "scale":0.30})),
+    "3": ("1E Snappy",     dict(hz=250, sens=180, speed=140, **{"min-cutoff":1.80, "beta":0.015}, curve=1.35, deadzone=0.0, **{"y-ratio":1.12, "scale":0.45})),
+    "4": ("1E Sniper",     dict(hz=250, sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, deadzone=0.0, **{"y-ratio":1.10, "scale":0.30})),
 }
 
 
 MORPH_MODES = [
     ("Balanced", [
-        (0,   dict(alpha=0.25, base=1.90, slope=0.35, power=0.80, **{"max-gain":6.5},  **{"sway-accel":-0.75})),
-        (50,  dict(alpha=0.60, base=2.40, slope=1.10, power=1.25, **{"max-gain":15.0}, **{"sway-accel":-0.60})),
-        (100, dict(alpha=0.80, base=3.40, slope=1.65, power=1.55, **{"max-gain":22.0}, **{"sway-accel":-0.50})),
+        (0,   dict(alpha=0.25, base=1.90, slope=0.35, power=0.80, **{"max-gain":6.5},  **{"scale":0.25})),
+        (50,  dict(alpha=0.60, base=2.40, slope=1.10, power=1.25, **{"max-gain":15.0}, **{"scale":0.40})),
+        (100, dict(alpha=0.80, base=3.40, slope=1.65, power=1.55, **{"max-gain":22.0}, **{"scale":0.50})),
     ]),
     ("Heavy-Sniper", [
-        (0,   dict(alpha=0.20, base=1.70, slope=0.20, power=0.85, **{"max-gain":5.0},  **{"sway-accel":-0.80})),
-        (50,  dict(alpha=0.26, base=2.50, slope=0.35, power=0.95, **{"max-gain":7.5},  **{"sway-accel":-0.65})),
-        (100, dict(alpha=0.32, base=3.50, slope=0.50, power=1.00, **{"max-gain":10.0}, **{"sway-accel":-0.55})),
+        (0,   dict(alpha=0.20, base=1.70, slope=0.20, power=0.85, **{"max-gain":5.0},  **{"scale":0.20})),
+        (50,  dict(alpha=0.26, base=2.50, slope=0.35, power=0.95, **{"max-gain":7.5},  **{"scale":0.35})),
+        (100, dict(alpha=0.32, base=3.50, slope=0.50, power=1.00, **{"max-gain":10.0}, **{"scale":0.45})),
     ]),
     ("Feather-Flick", [
-        (0,   dict(alpha=0.45, base=1.80, slope=0.50, power=1.10, **{"max-gain":8.0},  **{"sway-accel":-0.75})),
-        (50,  dict(alpha=0.65, base=2.15, slope=1.35, power=1.55, **{"max-gain":18.0}, **{"sway-accel":-0.65})),
-        (100, dict(alpha=0.85, base=2.45, slope=2.40, power=2.05, **{"max-gain":30.0}, **{"sway-accel":-0.55})),
+        (0,   dict(alpha=0.45, base=1.80, slope=0.50, power=1.10, **{"max-gain":8.0},  **{"scale":0.25})),
+        (50,  dict(alpha=0.65, base=2.15, slope=1.35, power=1.55, **{"max-gain":18.0}, **{"scale":0.35})),
+        (100, dict(alpha=0.85, base=2.45, slope=2.40, power=2.05, **{"max-gain":30.0}, **{"scale":0.45})),
     ]),
     ("Plateau-Cruise", [
-        (0,   dict(alpha=0.45, base=2.40, slope=0.06, power=0.70, **{"max-gain":4.0},  **{"sway-accel":-0.70})),
-        (50,  dict(alpha=0.55, base=3.10, slope=0.10, power=0.65, **{"max-gain":5.5},  **{"sway-accel":-0.60})),
-        (100, dict(alpha=0.65, base=3.80, slope=0.15, power=0.60, **{"max-gain":7.0},  **{"sway-accel":-0.50})),
+        (0,   dict(alpha=0.45, base=2.40, slope=0.06, power=0.70, **{"max-gain":4.0},  **{"scale":0.30})),
+        (50,  dict(alpha=0.55, base=3.10, slope=0.10, power=0.65, **{"max-gain":5.5},  **{"scale":0.40})),
+        (100, dict(alpha=0.65, base=3.80, slope=0.15, power=0.60, **{"max-gain":7.0},  **{"scale":0.50})),
     ]),
 ]
 
 MORPH_MODES_V2 = [
     ("Balanced", [
-        (0,   dict(sens=145, speed=110, **{"min-cutoff":0.75, "beta":0.005}, curve=1.20, **{"sway-accel":-0.70})),
-        (50,  dict(sens=175, speed=135, **{"min-cutoff":1.10, "beta":0.008}, curve=1.30, **{"sway-accel":-0.60})),
-        (100, dict(sens=215, speed=165, **{"min-cutoff":1.65, "beta":0.014}, curve=1.45, **{"sway-accel":-0.50})),
+        (0,   dict(sens=145, speed=110, **{"min-cutoff":0.75, "beta":0.005}, curve=1.20, **{"scale":0.30})),
+        (50,  dict(sens=175, speed=135, **{"min-cutoff":1.10, "beta":0.008}, curve=1.30, **{"scale":0.40})),
+        (100, dict(sens=215, speed=165, **{"min-cutoff":1.65, "beta":0.014}, curve=1.45, **{"scale":0.50})),
     ]),
     ("Anti-Stair", [
-        (0,   dict(sens=155, speed=120, **{"min-cutoff":0.45, "beta":0.006}, curve=1.15, **{"sway-accel":-0.75})),
-        (50,  dict(sens=190, speed=145, **{"min-cutoff":0.65, "beta":0.012}, curve=1.25, **{"sway-accel":-0.70})),
-        (100, dict(sens=230, speed=175, **{"min-cutoff":0.95, "beta":0.020}, curve=1.35, **{"sway-accel":-0.60})),
+        (0,   dict(sens=155, speed=120, **{"min-cutoff":0.45, "beta":0.006}, curve=1.15, **{"scale":0.25})),
+        (50,  dict(sens=190, speed=145, **{"min-cutoff":0.65, "beta":0.012}, curve=1.25, **{"scale":0.30})),
+        (100, dict(sens=230, speed=175, **{"min-cutoff":0.95, "beta":0.020}, curve=1.35, **{"scale":0.40})),
     ]),
     ("Snappy-Flick", [
-        (0,   dict(sens=150, speed=115, **{"min-cutoff":1.20, "beta":0.008}, curve=1.25, **{"sway-accel":-0.65})),
-        (50,  dict(sens=180, speed=140, **{"min-cutoff":1.80, "beta":0.015}, curve=1.35, **{"sway-accel":-0.55})),
-        (100, dict(sens=220, speed=180, **{"min-cutoff":2.60, "beta":0.026}, curve=1.55, **{"sway-accel":-0.45})),
+        (0,   dict(sens=150, speed=115, **{"min-cutoff":1.20, "beta":0.008}, curve=1.25, **{"scale":0.35})),
+        (50,  dict(sens=180, speed=140, **{"min-cutoff":1.80, "beta":0.015}, curve=1.35, **{"scale":0.45})),
+        (100, dict(sens=220, speed=180, **{"min-cutoff":2.60, "beta":0.026}, curve=1.55, **{"scale":0.55})),
     ]),
     ("Sniper-Lock", [
-        (0,   dict(sens=120, speed=95,  **{"min-cutoff":0.40, "beta":0.003}, curve=1.35, **{"sway-accel":-0.75})),
-        (50,  dict(sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, **{"sway-accel":-0.70})),
-        (100, dict(sens=175, speed=140, **{"min-cutoff":0.85, "beta":0.009}, curve=1.55, **{"sway-accel":-0.60})),
+        (0,   dict(sens=120, speed=95,  **{"min-cutoff":0.40, "beta":0.003}, curve=1.35, **{"scale":0.25})),
+        (50,  dict(sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, **{"scale":0.30})),
+        (100, dict(sens=175, speed=140, **{"min-cutoff":0.85, "beta":0.009}, curve=1.55, **{"scale":0.40})),
     ]),
 ]
 
@@ -120,22 +119,18 @@ def load_current():
         txt = THIN_NIX.read_text()
         if "--engine v2" in txt: engine = "v2"
         for k in vals:
-            if k == "sway-accel": continue
             m = re.search(rf"--{k}\s+([0-9.]+)", txt)
             if m: vals[k] = int(float(m.group(1))) if k in ("hz", "sens", "speed") else float(m.group(1))
-    if SWAY_CFG.exists():
-        m = re.search(r'input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+([-0-9.]+)', SWAY_CFG.read_text())
-        if m: vals["sway-accel"] = float(m.group(1))
     return engine, vals
 
 def build_flags(engine, vals):
     if engine == "v1":
         return (f"--engine v1 --hz {int(vals['hz'])} --alpha {vals['alpha']:.2f} --base {vals['base']:.2f} "
                 f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} "
-                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f}")
+                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f}")
     return (f"--engine v2 --hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
             f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} "
-            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f}")
+            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f}")
 
 def apply_live(engine, vals):
     subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
@@ -143,10 +138,6 @@ def apply_live(engine, vals):
     cmd = ["sudo", TMP_BIN] + build_flags(engine, vals).split()
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.20)
-    subprocess.run([
-        "swaymsg", "-q",
-        f'input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel {vals["sway-accel"]:.2f}; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat'
-    ], stderr=subprocess.DEVNULL)
 
 def save_to_repo(engine, vals):
     flags = build_flags(engine, vals)
@@ -154,10 +145,6 @@ def save_to_repo(engine, vals):
         t = THIN_NIX.read_text()
         t = re.sub(r'(--(?:engine\s+v[12]\s+)?--hz\s+\d+[^";]*)', flags, t, count=1)
         THIN_NIX.write_text(t)
-    if SWAY_CFG.exists():
-        s = SWAY_CFG.read_text()
-        s = re.sub(r'(input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+)([-0-9.]+)', rf"\g<1>{vals['sway-accel']:.2f}", s, count=1)
-        SWAY_CFG.write_text(s)
 
 def safe_addstr(win, y, x, text, attr=0):
     h, w = win.getmaxyx()
@@ -200,7 +187,7 @@ PARAM_HELP = {
         "Выше = легче страгивать",
         "курсор легким касанием.",
         "ВНИМАНИЕ: выше ~3.8-4.2 (при",
-        "Sway -0.55) вернется проскок",
+        "Scale 0.45) вернется проскок",
         "через 1 пиксель на наводке!",
     ],
     "slope": [
@@ -287,13 +274,13 @@ PARAM_HELP = {
         "1.12-1.20: компенсирует",
         "  широкий экран 16:9.",
     ],
-    "sway-accel": [
-        "Множитель libinput в Sway:",
-        "Диапазон [-1.00 .. 1.00] (flat).",
-        "В common-laptop.nix задан +1,",
-        "поэтому здесь нужен минус.",
-        "-0.70: 1 тик = строго 1 пкс.",
-        "-0.50: быстрее на ~35%.",
+    "scale": [
+        "Общий масштаб вывода (Scale):",
+        "Независим от DE / композитора.",
+        "Работает одинаково в Sway,",
+        "Niri, Hyprland, GNOME и KDE.",
+        "0.30: 1 тик = строго 1 пкс.",
+        "0.50: сбалансированный ход.",
     ],
 }
 
@@ -351,7 +338,7 @@ def main(stdscr):
             stdscr.erase()
             safe_addstr(stdscr, 1, 2, f"Elan TrackPoint Unified Tuner  [{eng_title}]", curses.A_BOLD | curses.color_pair(1))
             safe_addstr(stdscr, 2, 2, "a: switch v1/v2 | m: morph mode | j/k: select | h/l: step (H/L: fast) | e: type", curses.A_DIM)
-            safe_addstr(stdscr, 3, 2, "Enter: apply | 1-4: presets | r: reset | s: save to nix/sway | q: quit", curses.A_DIM)
+            safe_addstr(stdscr, 3, 2, "Enter: apply | 1-4: presets | r: reset | s: save to nix | q: quit", curses.A_DIM)
             for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(params):
                 v = vals[key]; ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
                 bar = "#" * int(round(ratio * 24)) + "-" * (24 - int(round(ratio * 24)))
@@ -402,7 +389,7 @@ def main(stdscr):
             elif ch in (ord("r"), ord("R")): engine = saved_eng; vals = dict(saved); apply_live(engine, vals); dirty = False; status = "Reset to saved"
             elif ch in (ord("s"), ord("S")):
                 if dirty: apply_live(engine, vals); dirty = False
-                save_to_repo(engine, vals); saved_eng = engine; saved = dict(vals); status = f"Saved {engine.upper()} to thin/default.nix & sway!"
+                save_to_repo(engine, vals); saved_eng = engine; saved = dict(vals); status = f"Saved {engine.upper()} to thin/default.nix!"
     finally:
         subprocess.run(["sudo", "pkill", "-9", "-x", "tp-tui-bin"], stderr=subprocess.DEVNULL)
         if os.path.exists(TMP_BIN): os.remove(TMP_BIN)
