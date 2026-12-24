@@ -134,3 +134,11 @@
 - [ ] **Компактные TUI и сетевые утилиты в `cli.nix` (из Garuda Sway и Kali/BlackArch):**
   - *Системные TUI для выпадающего терминала:* `dust` (анализ диска), `bluetui` (TUI для Bluetooth) и `impala` (TUI для `iwd`, если переходить с NetworkManager на iwd).
   - *Сетевая диагностика и сниффинг (под `learn-net.md`):* `bandwhich` (трафик по процессам в реальном времени), `termshark` / `tshark` (консольный Wireshark), `doggo` (цветной DNS-клиент), `gping` (графический ping) и `mitmproxy` (инспекция HTTP/HTTPS-трафика).
+
+## TrackPoint Smoother & TUI (Next Iteration)
+- [ ] **Группировка TUI (4 вкладки со своим независимым морфом `m` и описанием каждой группы):**
+  - `[1] Speed & Curve`: тяга, кривая разгона (`v1`/`v2`), двухзонный порог `Knee Threshold`, `Output Scale`.
+  - `[2] Precision & Filters`: `Vector Angle`, `Aim Damping`, `Axis Snap`, `Snapback (ms)`, `Deadzone`, попиксельный замок **`Micro-Step Lock`** (шаг строго 1 пкс на слабом старте).
+  - `[3] Hardware & Scroll`: `Frequency (Hz)`, `Y-Axis Ratio`, `Release Stop (ms)`, `Hi-Res Scroll` + окно среднего клика по нижней и верхней границам **`Mid-Click Min/Max (ms)`** (отсечка дребезга и случайной вставки при долгом удержании СКМ).
+  - `[4] Ergonomics & Drift`: компенсация усилия пальца (**`Up Boost` / `Right Boost`**) и адаптивный **`Auto-Zero Drift`** после долгого удержания.
+- [ ] **Полное сохранение состояния TUI (`TP_TUI_STATE`):** восстановление значений всех 4 групп и позиций/режимов их морфов при перезапуске `tp-tui.py`.
