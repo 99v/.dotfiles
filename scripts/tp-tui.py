@@ -116,8 +116,10 @@ def load_current():
     vals = {k: d for k, _, d, *_ in (PARAMS_V1 + PARAMS_V2)}
     vals["feel"] = 50
     engine = "v1"
-    if THIN_NIX.exists():
-        txt = THIN_NIX.read_text()
+    env_file = Path("/var/lib/trackpoint-smooth/profile.env")
+    sources = ([env_file.read_text()] if env_file.exists() else []) + ([THIN_NIX.read_text()] if THIN_NIX.exists() else [])
+    if sources:
+        txt = sources[0]
         if "--engine v2" in txt: engine = "v2"
         for k in vals:
             m = re.search(rf"--{k}\s+([0-9.]+)", txt)
@@ -142,9 +144,16 @@ def apply_live(engine, vals):
 
 def save_to_repo(engine, vals):
     flags = build_flags(engine, vals)
+    subprocess.run(["sudo", "mkdir", "-p", "/var/lib/trackpoint-smooth"], stderr=subprocess.DEVNULL)
+    subprocess.run(
+        ["sudo", "tee", "/var/lib/trackpoint-smooth/profile.env"],
+        input=f'TP_ARGS="{flags}"\n'.encode(),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
     if THIN_NIX.exists():
         t = THIN_NIX.read_text()
-        t = re.sub(r'(--(?:engine\s+v[12]\s+)?--hz\s+\d+[^";]*)', flags, t, count=1)
+        t = re.sub(r'(?:--engine\s+v[12]\s+)?--hz\s+\d+[^";]*', flags, t, count=1)
         THIN_NIX.write_text(t)
 
 def safe_addstr(win, y, x, text, attr=0):
