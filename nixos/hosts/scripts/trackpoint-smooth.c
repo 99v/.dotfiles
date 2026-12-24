@@ -120,7 +120,7 @@ int main(int argc, char **argv) {
     struct pollfd pfd = { .fd = sfd, .events = POLLIN };
     double tx = 0, ty = 0, rx = 0, ry = 0;
     double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0;
-    double last_pkt = 0, last_tick = now_sec();
+    double last_pkt = 0, last_tick = now_sec(), last_fast_t = 0, last_dir_x = 0, last_dir_y = 0;
     int32_t ax = 0, ay = 0;
     int mid_down = 0, mid_scrolled = 0, scroll_axis = 0; // 0=none, 1=Y, 2=X
     double scr_rx = 0, scr_ry = 0, scr_vx = 0, scr_vy = 0;
@@ -164,7 +164,26 @@ int main(int argc, char **argv) {
                         ax = ay = 0;
                         continue;
                     }
+                    double now_ev = now_sec();
                     double dx = ax, dy = ay * c.y_ratio, mag = hypot(dx, dy);
+                    // Anti-Snapback: подавление одиночного обратного тика от распрямления резинки в течение 35 мс после броска
+                    if (mag > 0.0 && mag <= 1.5 && (now_ev - last_fast_t) < 0.035 && (dx * last_dir_x + dy * last_dir_y) < 0.0) {
+                        ax = ay = 0;
+                        continue;
+                    }
+                    if (mag >= 3.0) {
+                        last_fast_t = now_ev;
+                        last_dir_x = dx;
+                        last_dir_y = dy;
+                    }
+                    // Reverse Braking: мгновенный сброс накопленной инерции при резком реверсе направления
+                    if (c.engine == 1) {
+                        if (dx * tx < 0.0) tx = 0.0;
+                        if (dy * ty < 0.0) ty = 0.0;
+                    } else {
+                        if (dx * cvx < 0.0) { cvx = 0.0; dvx = 0.0; }
+                        if (dy * cvy < 0.0) { cvy = 0.0; dvy = 0.0; }
+                    }
                     if (c.engine == 1) {
                         if (mag > c.deadzone) {
                             double g = c.base + c.slope * pow(mag / 1.5, c.power);

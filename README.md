@@ -167,9 +167,6 @@
 │   │   │   │   └── zsh.nix
 │   │   │   └── virtualization.nix
 ├── scripts/
-│   ├── __pycache__/
-│   │   └── tp-tui-v2.cpython-312.pyc
-│   │   └── tp-tui.cpython-312.pyc
 │   └── build-dump.sh
 │   └── build-runtime.sh
 │   └── pre-commit

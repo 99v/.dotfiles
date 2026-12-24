@@ -2,3 +2,4 @@ raw.links
 /result
 
 config/aichat/messages.md
+__pycache__/
