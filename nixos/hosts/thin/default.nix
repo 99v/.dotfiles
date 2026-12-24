@@ -91,11 +91,12 @@
       Restart = "always";
       RestartSec = 2;
       Nice = -15;
+      Environment = [ "TP_ARGS=--hz 250 --alpha 0.30 --base 3.15 --slope 0.45 --power 0.98 --max-gain 9.1 --deadzone 0.00 --y-ratio 1.00" ];
       EnvironmentFile = "-/var/lib/trackpoint-smooth/profile.env";
       ExecStart = pkgs.writeShellScript "tp-smooth-run" (
         "exec "
         + "${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } "mkdir -p $out/bin && gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth"}/bin/trackpoint-smooth "
-        + "\${TP_ARGS:---engine v1 --hz 250 --alpha 0.26 --base 2.50 --slope 0.35 --power 0.95 --max-gain 7.5 --deadzone 0.00 --y-ratio 1.00 --scale 0.35 --scroll-speed 0.25"
+        + "$TP_ARGS"
       );
     };
   };
