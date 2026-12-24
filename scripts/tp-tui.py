@@ -8,6 +8,7 @@ THIN_NIX = REPO / "nixos/hosts/thin/default.nix"
 TMP_BIN = "/tmp/tp-tui-bin"
 
 COMMON_TAIL = [
+    ("knee",       "Knee Threshold",  0.00,  0.00,  5.00,  0.05,  0.25, False),
     ("deadzone",   "Deadzone",        0.00,  0.00,  3.00,  0.05,  0.25, False),
     ("y-ratio",    "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.05,  0.25, False),
     ("scale",        "Output Scale",    0.50,  0.10,  2.00,  0.05,  0.25, False),
@@ -54,9 +55,9 @@ MORPH_MODES = [
         (100, dict(alpha=0.80, base=3.40, slope=1.65, power=1.55, **{"max-gain":22.0}, **{"scale":0.50})),
     ]),
     ("Heavy-Sniper", [
-        (0,   dict(alpha=0.20, base=1.70, slope=0.20, power=0.85, **{"max-gain":5.0},  **{"scale":0.20})),
-        (50,  dict(alpha=0.26, base=2.50, slope=0.35, power=0.95, **{"max-gain":7.5},  **{"scale":0.35})),
-        (100, dict(alpha=0.32, base=3.50, slope=0.50, power=1.00, **{"max-gain":10.0}, **{"scale":0.45})),
+        (0,   dict(knee=2.20, alpha=0.20, base=1.70, slope=0.20, power=0.85, **{"max-gain":5.0},  **{"scale":0.20})),
+        (50,  dict(knee=1.50, alpha=0.26, base=2.50, slope=0.35, power=0.95, **{"max-gain":7.5},  **{"scale":0.35})),
+        (100, dict(knee=0.80, alpha=0.32, base=3.50, slope=0.50, power=1.00, **{"max-gain":10.0}, **{"scale":0.45})),
     ]),
     ("Feather-Flick", [
         (0,   dict(alpha=0.45, base=1.80, slope=0.50, power=1.10, **{"max-gain":8.0},  **{"scale":0.25})),
@@ -87,9 +88,9 @@ MORPH_MODES_V2 = [
         (100, dict(sens=220, speed=180, **{"min-cutoff":2.60, "beta":0.026}, curve=1.55, **{"scale":0.55})),
     ]),
     ("Sniper-Lock", [
-        (0,   dict(sens=120, speed=95,  **{"min-cutoff":0.40, "beta":0.003}, curve=1.35, **{"scale":0.25})),
-        (50,  dict(sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, **{"scale":0.30})),
-        (100, dict(sens=175, speed=140, **{"min-cutoff":0.85, "beta":0.009}, curve=1.55, **{"scale":0.40})),
+        (0,   dict(knee=2.20, sens=120, speed=95,  **{"min-cutoff":0.40, "beta":0.003}, curve=1.35, **{"scale":0.25})),
+        (50,  dict(knee=1.50, sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, **{"scale":0.30})),
+        (100, dict(knee=0.80, sens=175, speed=140, **{"min-cutoff":0.85, "beta":0.009}, curve=1.55, **{"scale":0.40})),
     ]),
 ]
 
@@ -268,6 +269,14 @@ PARAM_HELP = {
         "  + прогрессивный разгон.",
         "< 1.00: резкий старт.",
     ],
+    "knee": [
+        "Порог двухзонной кривой (Knee):",
+        "0.00: плавный разгон с нуля.",
+        "> 0.00 (1.5-2.5): зона плато",
+        "  для ювелирной микронаводки",
+        "  (скорость не растет от силы).",
+        "Выше порога: резкий турбо-бросок.",
+    ],
     "deadzone": [
         "Мертвая зона датчика:",
         "Отсекает тики с магнитудой",
@@ -313,7 +322,7 @@ def draw_help_panel(win, key, val):
     v_txt = f"{val:.3f}" if key == "beta" else f"{val}"
     title = f" Info: {key} ({v_txt}) "
     safe_addstr(win, 4, start_x + 2, title[:box_w - 4], curses.A_BOLD | curses.color_pair(1))
-    for row in range(10):
+    for row in range(11):
         y = 5 + row
         text = lines[row] if row < len(lines) else ""
         padded = f" {text:<{box_w - 3}}"[:box_w - 2]
