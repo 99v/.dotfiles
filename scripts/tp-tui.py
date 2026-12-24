@@ -138,9 +138,6 @@ def load_current():
         for k in vals:
             m = re.search(rf"--{k}\s+([0-9.]+)", txt)
             if m: vals[k] = int(float(m.group(1))) if k in ("hz", "sens", "speed") else float(m.group(1))
-    if SWAY_CFG.exists():
-        m = re.search(r'input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+([-0-9.]+)', SWAY_CFG.read_text())
-        if m: vals["sway-accel"] = float(m.group(1))
     return engine, morph_mode, vals
 
 def build_flags(engine, vals):
