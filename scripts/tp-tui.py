@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import curses, os, re, subprocess, time
+import curses, json, os, re, subprocess, time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -116,8 +116,21 @@ def apply_morph(vals, pct, mode_idx=0, engine="v1"):
 def load_current():
     vals = {k: d for k, _, d, *_ in (PARAMS_V1 + PARAMS_V2)}
     vals["feel"] = 50
-    engine = "v1"
+    engine, morph_mode = "v1", 0
     env_file = Path("/var/lib/trackpoint-smooth/profile.env")
+    if env_file.exists():
+        raw = env_file.read_text()
+        m_state = re.search(r"^TP_TUI_STATE='([^']+)'", raw, re.MULTILINE)
+        if m_state:
+            try:
+                st = json.loads(m_state.group(1))
+                engine = st.get("engine", engine)
+                morph_mode = int(st.get("morph_mode", morph_mode))
+                vals["feel"] = int(st.get("feel", 50))
+                vals.update(st.get("vals", {}))
+                return engine, morph_mode, vals
+            except Exception:
+                pass
     sources = ([env_file.read_text()] if env_file.exists() else []) + ([THIN_NIX.read_text()] if THIN_NIX.exists() else [])
     if sources:
         txt = sources[0]
@@ -125,7 +138,10 @@ def load_current():
         for k in vals:
             m = re.search(rf"--{k}\s+([0-9.]+)", txt)
             if m: vals[k] = int(float(m.group(1))) if k in ("hz", "sens", "speed") else float(m.group(1))
-    return engine, vals
+    if SWAY_CFG.exists():
+        m = re.search(r'input "6127:24585:Elan_TrackPoint_Smooth"\s*\{[^}]*pointer_accel\s+([-0-9.]+)', SWAY_CFG.read_text())
+        if m: vals["sway-accel"] = float(m.group(1))
+    return engine, morph_mode, vals
 
 def build_flags(engine, vals):
     if engine == "v1":
@@ -143,18 +159,20 @@ def apply_live(engine, vals):
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.20)
 
-def save_to_repo(engine, vals):
+def save_to_repo(engine, morph_mode, vals):
     flags = build_flags(engine, vals)
+    state_json = json.dumps({"engine": engine, "morph_mode": morph_mode, "feel": int(vals.get("feel", 50)), "vals": vals}, separators=(",", ":"))
+    env_payload = f'TP_ARGS="{flags}"\nTP_TUI_STATE=\'{state_json}\'\n'
     subprocess.run(["sudo", "mkdir", "-p", "/var/lib/trackpoint-smooth"], stderr=subprocess.DEVNULL)
     subprocess.run(
         ["sudo", "tee", "/var/lib/trackpoint-smooth/profile.env"],
-        input=f'TP_ARGS="{flags}"\n'.encode(),
+        input=env_payload.encode(),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
     if THIN_NIX.exists():
         t = THIN_NIX.read_text()
-        t = re.sub(r'(?:--engine\s+v[12]\s+)?--hz\s+\d+[^";]*', flags, t, count=1)
+        t = re.sub(r'(?:--engine\s+v[12]\s+)?--hz\s+\d+[^"\';]*', flags, t, count=1)
         THIN_NIX.write_text(t)
 
 def safe_addstr(win, y, x, text, attr=0):
@@ -351,9 +369,9 @@ def main(stdscr):
     curses.use_default_colors()
     curses.init_pair(1, curses.COLOR_CYAN, -1); curses.init_pair(2, curses.COLOR_GREEN, -1); curses.init_pair(3, curses.COLOR_YELLOW, -1)
     subprocess.run(["gcc", "-O2", str(C_SRC), "-lm", "-o", TMP_BIN], check=True)
-    saved_eng, saved = load_current()
+    saved_eng, saved_morph, saved = load_current()
     engine, vals = saved_eng, dict(saved)
-    idx, morph_mode, dirty = 0, 0, False
+    idx, morph_mode, dirty = 0, saved_morph, False
     status = f"Active engine: {engine.upper()} (press 'a' to switch v1/v2)"
     apply_live(engine, vals)
     try:
@@ -413,10 +431,10 @@ def main(stdscr):
             elif 49 <= ch <= 52 and chr(ch) in presets:
                 pname, pvals = presets[chr(ch)]; vals.update(pvals); apply_live(engine, vals); dirty = False; status = f"Preset: {pname}"
             elif ch in (curses.KEY_BACKSPACE, 127, 8): vals[key] = saved[key]; dirty = True; status = f"Reset {label} -> {vals[key]}"
-            elif ch in (ord("r"), ord("R")): engine = saved_eng; vals = dict(saved); apply_live(engine, vals); dirty = False; status = "Reset to saved"
+            elif ch in (ord("r"), ord("R")): engine = saved_eng; morph_mode = saved_morph; vals = dict(saved); apply_live(engine, vals); dirty = False; status = "Reset to saved"
             elif ch in (ord("s"), ord("S")):
                 if dirty: apply_live(engine, vals); dirty = False
-                save_to_repo(engine, vals); saved_eng = engine; saved = dict(vals); status = f"Saved {engine.upper()} to thin/default.nix!"
+                save_to_repo(engine, morph_mode, vals); saved_eng = engine; saved_morph = morph_mode; saved = dict(vals); status = f"Saved {engine.upper()} to thin/default.nix!"
     finally:
         subprocess.run(["sudo", "pkill", "-9", "-x", "tp-tui-bin"], stderr=subprocess.DEVNULL)
         if os.path.exists(TMP_BIN): os.remove(TMP_BIN)
