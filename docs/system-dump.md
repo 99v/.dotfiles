@@ -120,7 +120,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 89e9205 (HEAD -> refactor) feat(thinkpad): add 250Hz Hi-Res middle-button scrolling with axis lock
+* c04b4bb (HEAD -> refactor) feat(thinkpad): persist tp-tui settings immediately via EnvironmentFile
+* 89e9205 feat(thinkpad): add 250Hz Hi-Res middle-button scrolling with axis lock
 * a5d5857 docs(thinkpad): update base speed hint in tp-tui to reference Output Scale
 * 93b37c9 (origin/refactor) feat(thinkpad): unify v1 and v2 One-Euro engines with non-linear Feel Morph in tp-tui
 * 268ba9e feat(thinkpad): unify v1 impulse and v2 One-Euro velocity engines in tp-tui
@@ -2795,7 +2796,7 @@ fi
       ExecStart = pkgs.writeShellScript "tp-smooth-run" (
         "exec "
         + "${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } "mkdir -p $out/bin && gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth"}/bin/trackpoint-smooth "
-        + "\${TP_ARGS:---hz 250 --alpha 0.30 --base 3.15 --slope 0.45 --power 0.98 --max-gain 9.1 --deadzone 0.00 --y-ratio 1.00}"
+        + "\${TP_ARGS:---engine v1 --hz 250 --alpha 0.26 --base 2.50 --slope 0.35 --power 0.95 --max-gain 7.5 --deadzone 0.00 --y-ratio 1.00 --scale 0.35 --scroll-speed 0.25"
       );
     };
   };
