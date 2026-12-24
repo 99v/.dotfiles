@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 65017be (HEAD -> refactor, origin/refactor) feat(thinkpad): add radial vector angle smoothing to eliminate diagonal stair-stepping
+* f751d07 (HEAD -> refactor, origin/refactor) docs(todo): add 4-group trackpoint smoother and TUI roadmap
+* 65017be feat(thinkpad): add radial vector angle smoothing to eliminate diagonal stair-stepping
 * 2769886 feat(thinkpad): add reverse-direction braking and anti-snapback filter
 * 54ae9e0 fix(thinkpad): remove leftover SWAY_CFG lookup in load_current
 * a99fa92 feat(thinkpad): save and restore full tp-tui state including Feel Morph position
@@ -2552,7 +2553,7 @@ int main(int argc, char **argv) {
     struct pollfd pfd = { .fd = sfd, .events = POLLIN };
     double tx = 0, ty = 0, rx = 0, ry = 0;
     double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0;
-    double last_pkt = 0, last_tick = now_sec(), last_fast_t = 0, last_dir_x = 0, last_dir_y = 0, dir_x = 0, dir_y = 0;
+    double last_pkt = 0, last_tick = now_sec(), last_fast_t = 0, last_dir_x = 0, last_dir_y = 0, dir_x = 0, dir_y = 0, cross_x = 0, cross_y = 0, last_cx_t = 0, last_cy_t = 0;
     int32_t ax = 0, ay = 0;
     int mid_down = 0, mid_scrolled = 0, scroll_axis = 0; // 0=none, 1=Y, 2=X
     double scr_rx = 0, scr_ry = 0, scr_vx = 0, scr_vy = 0;
@@ -2616,16 +2617,34 @@ int main(int argc, char **argv) {
                         if (dx * cvx < 0.0) { cvx = 0.0; dvx = 0.0; }
                         if (dy * cvy < 0.0) { cvy = 0.0; dvy = 0.0; }
                     }
-                    // Векторное (радиальное) сглаживание угла на малой тяге против «лесенки»
+                    // 1. Phase-Locked Vector + 2. Curvature-Adaptive Angle Filter
                     if (mag > 0.0) {
-                        double ux = dx / mag, uy = dy / mag;
+                        if (fabs(dx) > 0.0) { cross_x = dx; last_cx_t = now_ev; }
+                        if (fabs(dy) > 0.0) { cross_y = dy; last_cy_t = now_ev; }
+
+                        double vdx = dx, vdy = dy;
+                        if (c.vec_smooth > 0.0 && mag <= 3.0) {
+                            double dt_cx = now_ev - last_cx_t, dt_cy = now_ev - last_cy_t;
+                            if (vdx == 0.0 && dt_cx > 0.0 && dt_cx < 0.055 && (cross_x * dir_x) > 0.0) {
+                                vdx = cross_x * (1.0 - dt_cx / 0.055) * 0.65 * c.vec_smooth;
+                            }
+                            if (vdy == 0.0 && dt_cy > 0.0 && dt_cy < 0.055 && (cross_y * dir_y) > 0.0) {
+                                vdy = cross_y * (1.0 - dt_cy / 0.055) * 0.65 * c.vec_smooth;
+                            }
+                        }
+                        double vmag = hypot(vdx, vdy);
+                        double ux = vdx / vmag, uy = vdy / vmag;
+
                         if ((now_ev - last_pkt) > 0.045 || (ux * dir_x + uy * dir_y) < 0.0 || c.vec_smooth <= 0.0) {
                             dir_x = ux; dir_y = uy;
                         } else {
-                            // На малой тяге (mag <= 3) сглаживаем угол сильнее, на бросках — ослабляем
+                            // Адаптация по кривизне: sin(theta) = |ux*dir_y - uy*dir_x|
+                            double sin_theta = fabs(ux * dir_y - uy * dir_x);
+                            double curve_fade = 1.0 - sin_theta * 1.35;
+                            if (curve_fade < 0.10) curve_fade = 0.10;
                             double speed_fade = (mag >= 4.0) ? 0.15 : (1.0 - 0.2 * (mag - 1.0));
-                            double w = c.vec_smooth * speed_fade;
-                            if (w > 0.92) w = 0.92;
+                            double w = c.vec_smooth * speed_fade * curve_fade;
+                            if (w > 0.94) w = 0.94;
                             dir_x = dir_x * w + ux * (1.0 - w);
                             dir_y = dir_y * w + uy * (1.0 - w);
                             double dlen = hypot(dir_x, dir_y);
