@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 7dc3605 (HEAD -> refactor, origin/refactor) feat(thinkpad): update thin host configuration for trackpoint smoother
+* 3b8a5aa (HEAD -> refactor, origin/refactor) docs(thinkpad): document v1/v2 engines, vector pipeline, Hi-Res scroll, and tp-tui persistence
+* 7dc3605 feat(thinkpad): update thin host configuration for trackpoint smoother
 * cc5bf2f feat(thinkpad): add phase-locked diagonal hold and curvature-adaptive vector filter
 * f751d07 docs(todo): add 4-group trackpoint smoother and TUI roadmap
 * 65017be feat(thinkpad): add radial vector angle smoothing to eliminate diagonal stair-stepping
@@ -2438,7 +2439,7 @@ typedef struct {
     int hz, sens, speed, snapback_ms;
     double alpha, base, slope, power, max_gain;
     double min_cutoff, beta, curve;
-    double deadzone, y_ratio, scale, scroll_speed, vec_smooth;
+    double deadzone, y_ratio, scale, scroll_speed, vec_smooth, spline_up;
 } Config;
 
 static double now_sec(void) {
@@ -2486,7 +2487,7 @@ int main(int argc, char **argv) {
         .engine = 1, .hz = 250, .snapback_ms = 35, .sens = 175, .speed = 135,
         .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1,
         .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
-        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65
+        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65, .spline_up = 0.50
     };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--engine"))     c.engine     = (!strcmp(argv[++i], "v2") || !strcmp(argv[i], "2")) ? 2 : 1;
@@ -2507,6 +2508,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--scale"))        c.scale        = atof(argv[++i]);
         else if (!strcmp(argv[i], "--scroll-speed")) c.scroll_speed = atof(argv[++i]);
         else if (!strcmp(argv[i], "--vec-smooth"))   c.vec_smooth   = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--spline-up"))    c.spline_up    = atof(argv[++i]);
     }
     if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
     if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
@@ -2539,6 +2541,7 @@ int main(int argc, char **argv) {
     double tx = 0, ty = 0, rx = 0, ry = 0;
     double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0;
     double last_pkt = 0, last_tick = now_sec(), last_fast_t = 0, last_dir_x = 0, last_dir_y = 0, dir_x = 0, dir_y = 0, cross_x = 0, cross_y = 0, last_cx_t = 0, last_cy_t = 0;
+    double sp_x0 = 0, sp_y0 = 0, sp_x1 = 0, sp_y1 = 0, sp_x2 = 0, sp_y2 = 0, sp_t = 0;
     int32_t ax = 0, ay = 0;
     int mid_down = 0, mid_scrolled = 0, scroll_axis = 0; // 0=none, 1=Y, 2=X
     double scr_rx = 0, scr_ry = 0, scr_vx = 0, scr_vy = 0;
@@ -2640,6 +2643,24 @@ int main(int argc, char **argv) {
                     }
                     if (c.engine == 1) {
                         if (mag > c.deadzone) {
+                        // Catmull-Rom Spline Upscale: сдвиг касательной по 3 последним сегментам дуги
+                        if (c.spline_up > 0.0) {
+                            if ((now_ev - sp_t) > 0.05 || (dx * sp_x2 + dy * sp_y2) < 0.0) {
+                                sp_x0 = sp_x1 = sp_x2 = dx;
+                                sp_y0 = sp_y1 = sp_y2 = dy;
+                            } else {
+                                sp_x0 = sp_x1; sp_y0 = sp_y1;
+                                sp_x1 = sp_x2; sp_y1 = sp_y2;
+                                sp_x2 = dx;    sp_y2 = dy;
+                                // Касательная дуги Catmull-Rom: разность между входным и выходным вектором
+                                double curv_x = 0.25 * (sp_x2 - sp_x0);
+                                double curv_y = 0.25 * (sp_y2 - sp_y0);
+                                dx += curv_x * c.spline_up;
+                                dy += curv_y * c.spline_up;
+                                mag = hypot(dx, dy);
+                            }
+                            sp_t = now_ev;
+                        }
                             double g = c.base + c.slope * pow(mag / 1.5, c.power);
                             if (g > c.max_gain) g = c.max_gain;
                             tx += dx * g; ty += dy * g;
@@ -7109,6 +7130,7 @@ COMMON_TAIL = [
     ("scroll-speed", "Hi-Res Scroll",   1.00,  0.00,  3.00,  0.01,  0.10, False),
     ("snapback-ms",  "Snapback (ms)",     35,     0,    80,     5,    15, True),
     ("vec-smooth",   "Vector Angle",    0.65,  0.00,  1.00,  0.05,  0.20, False),
+    ("spline-up",    "Spline Upscale",  0.50,  0.00,  1.00,  0.05,  0.20, False),
 ]
 
 PARAMS_V1 = [
@@ -7240,10 +7262,10 @@ def build_flags(engine, vals):
     if engine == "v1":
         return (f"--engine v1 --hz {int(vals['hz'])} --alpha {vals['alpha']:.2f} --base {vals['base']:.2f} "
                 f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} "
-                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f}")
+                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f}")
     return (f"--engine v2 --hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
             f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} "
-            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f}")
+            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f}")
 
 def apply_live(engine, vals):
     subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
@@ -7404,6 +7426,13 @@ PARAM_HELP = {
         "1.12-1.20: компенсирует",
         "  широкий экран 16:9.",
     ],
+    "spline-up": [
+        "Сплайн-апскейл (Catmull-Rom):",
+        "Достраивает гладкую дугу 250 Гц",
+        "между дискретными точками Elan",
+        "без срезания углов и вязкости.",
+        "0.00: ломаная | 0.50: гладкая дуга.",
+    ],
     "vec-smooth": [
         "Радиальное сглаживание угла:",
         "Выравнивает вектор диагонали",
@@ -7501,8 +7530,8 @@ def main(stdscr):
             cur_key = params[idx][0]
             draw_help_panel(stdscr, cur_key, vals[cur_key])
             p_bar = "  ".join(f"[{k}] {v[0]}" for k, v in presets.items())
-            safe_addstr(stdscr, 19, 2, f"Presets: {p_bar}", curses.color_pair(3))
-            safe_addstr(stdscr, 21, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
+            safe_addstr(stdscr, 20, 2, f"Presets: {p_bar}", curses.color_pair(3))
+            safe_addstr(stdscr, 22, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
             stdscr.refresh()
             ch = stdscr.getch()
             if ch in (-1, curses.KEY_RESIZE): continue
