@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* c9c1f50 (HEAD -> refactor, origin/refactor) feat(thinkpad): add directional finger asymmetry compensation (up/right boost)
+* 27d0d29 (HEAD -> refactor, origin/refactor) refactor(thinkpad): unify engine around v1 with Dynamic Alpha, Micro-Step Lock, and mid-click debounce
+* c9c1f50 feat(thinkpad): add directional finger asymmetry compensation (up/right boost)
 * f06606a fix(thinkpad): implement knee threshold, hz-invariant EMA, and live binary sync
 * 4e827ea feat(thinkpad): add release brake, dt weighting, and Holt trend lead filters
 * 8f829d1 feat(thinkpad): add ortho corridor, phase lead, and updated v1 defaults
@@ -2479,10 +2480,10 @@ static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
 
 int main(int argc, char **argv) {
     Config c = {
-        .hz = 250, .snapback_ms = 35, .mid_debounce_ms = 65, .mid_max_ms = 260,
-        .alpha = 0.30, .dyn_alpha = 0.00, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1, .knee = 0.00,
-        .deadzone = 0.0, .micro_step = 0.00, .y_ratio = 1.00, .up_boost = 1.00, .right_boost = 1.00, .scale = 0.50, .scroll_speed = 1.00,
-        .vec_smooth = 0.65, .spline_up = 0.50, .ortho_damp = 0.35, .phase_lead = 0.25, .release_brake = 0.00, .dt_weight = 0.00, .trend_lead = 0.00
+        .hz = 240, .snapback_ms = 35, .mid_debounce_ms = 40, .mid_max_ms = 260,
+        .alpha = 0.30, .dyn_alpha = 0.25, .base = 3.48, .slope = 0.93, .power = 1.10, .max_gain = 15.6, .knee = 0.00,
+        .deadzone = 0.00, .micro_step = 0.73, .y_ratio = 0.50, .up_boost = 1.00, .right_boost = 1.00, .scale = 0.10, .scroll_speed = 0.25,
+        .vec_smooth = 0.73, .spline_up = 0.60, .ortho_damp = 0.49, .phase_lead = 0.25, .release_brake = 0.55, .dt_weight = 0.40, .trend_lead = 0.20
     };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--engine"))          i++;
@@ -2929,7 +2930,7 @@ fi
       Restart = "always";
       RestartSec = 2;
       Nice = -15;
-      Environment = [ "TP_ARGS=--hz 120 --alpha 0.28 --dyn-alpha 0.30 --base 2.82 --slope 0.40 --power 0.97 --max-gain 8.3 --knee 1.27 --deadzone 0.00 --micro-step 0.00 --y-ratio 1.00 --up-boost 1.00 --right-boost 1.00 --scale 0.38 --scroll-speed 0.25 --mid-debounce-ms 35 --mid-max-ms 260 --snapback-ms 35 --vec-smooth 1.00 --spline-up 1.00 --ortho-damp 1.00 --phase-lead 1.00 --release-brake 1.00 --dt-weight 1.00 --trend-lead 1.00" ];
+      Environment = [ "TP_ARGS=--base 3.15 --slope 0.45 --power 0.98 --knee 0.00 --max-gain 9.1 --scale 0.50 --alpha 0.30 --dyn-alpha 0.25 --release-brake 0.55 --phase-lead 0.25 --trend-lead 0.20 --dt-weight 0.40 --deadzone 0.00 --micro-step 0.73 --vec-smooth 0.73 --ortho-damp 0.49 --spline-up 0.60 --snapback-ms 35 --y-ratio 1.00 --up-boost 1.00 --right-boost 1.00 --scroll-speed 0.25 --mid-debounce-ms 35 --mid-max-ms 260 --base 3.48 --slope 0.93 --power 1.10 --knee 0.00 --max-gain 15.6 --scale 0.10 --alpha 0.30 --dyn-alpha 0.25 --release-brake 0.55 --phase-lead 0.25 --trend-lead 0.20 --dt-weight 0.40 --deadzone 0.00 --micro-step 0.73 --vec-smooth 0.73 --ortho-damp 0.49 --spline-up 0.60 --snapback-ms 35 --y-ratio 0.50 --up-boost 1.00 --right-boost 1.00 --scroll-speed 0.25 --mid-debounce-ms 40 --mid-max-ms 260 --hz 240" ];
       EnvironmentFile = "-/var/lib/trackpoint-smooth/profile.env";
       ExecStart = pkgs.writeShellScript "tp-smooth-run" ''
         STORE_BIN="${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } "mkdir -p $out/bin && gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth"}/bin/trackpoint-smooth"
@@ -7183,69 +7184,105 @@ C_SRC = REPO / "nixos/hosts/scripts/trackpoint-smooth.c"
 THIN_NIX = REPO / "nixos/hosts/thin/default.nix"
 TMP_BIN = "/tmp/tp-tui-bin"
 
-PARAMS = [
-    ("hz",              "Frequency (Hz)",  250,   60,  500,   10,   50, True),
-    ("alpha",           "EMA Smoothing",  0.30, 0.05, 1.00, 0.05, 0.25, False),
-    ("dyn-alpha",       "Dynamic Alpha",  0.00, 0.00, 1.00, 0.05, 0.20, False),
-    ("base",            "Base Speed",     3.15, 0.50, 6.00, 0.05, 0.25, False),
-    ("slope",           "Accel Slope",    0.45, 0.00, 3.00, 0.05, 0.25, False),
-    ("power",           "Curve Power",    0.98, 0.30, 2.50, 0.05, 0.25, False),
-    ("max-gain",        "Max Gain Clamp",  9.1,  2.0, 25.0,  0.5,  2.0, False),
-    ("knee",            "Knee Threshold", 0.00, 0.00, 5.00, 0.05, 0.25, False),
-    ("deadzone",        "Deadzone",       0.00, 0.00, 3.00, 0.05, 0.25, False),
-    ("micro-step",      "Micro-Step Lock",0.00, 0.00, 1.00, 0.05, 0.20, False),
-    ("y-ratio",         "Y-Axis Ratio",   1.00, 0.50, 2.00, 0.05, 0.25, False),
-    ("up-boost",        "Up Boost",       1.00, 0.60, 1.40, 0.02, 0.10, False),
-    ("right-boost",     "Right Boost",    1.00, 0.60, 1.40, 0.02, 0.10, False),
-    ("scale",           "Output Scale",   0.50, 0.10, 2.00, 0.05, 0.25, False),
-    ("scroll-speed",    "Hi-Res Scroll",  1.00, 0.00, 3.00, 0.01, 0.10, False),
-    ("mid-debounce-ms", "Mid Debounce ms",  65,    0,  150,    5,   20, True),
-    ("mid-max-ms",      "Mid Click Max",   260,  100,  600,   20,   60, True),
-    ("snapback-ms",     "Snapback (ms)",    35,    0,   80,    5,   15, True),
-    ("vec-smooth",      "Vector Angle",   0.65, 0.00, 1.00, 0.05, 0.20, False),
-    ("spline-up",       "Spline Upscale", 0.50, 0.00, 1.00, 0.05, 0.20, False),
-    ("ortho-damp",      "Ortho Corridor", 0.35, 0.00, 1.00, 0.05, 0.20, False),
-    ("phase-lead",      "Phase Lead",     0.25, 0.00, 1.00, 0.05, 0.20, False),
-    ("release-brake",   "Release Brake",  0.00, 0.00, 1.00, 0.05, 0.20, False),
-    ("dt-weight",       "dt Weighting",   0.00, 0.00, 1.00, 0.05, 0.20, False),
-    ("trend-lead",      "Trend Lead",     0.00, 0.00, 1.00, 0.05, 0.20, False),
+TABS = [
+    ("Speed", [
+        ("base",            "Base Speed",     3.48, 0.50, 6.00, 0.05, 0.25, False),
+        ("slope",           "Accel Slope",    0.93, 0.00, 3.00, 0.05, 0.25, False),
+        ("power",           "Curve Power",    1.10, 0.30, 2.50, 0.05, 0.25, False),
+        ("knee",            "Knee Threshold", 0.00, 0.00, 5.00, 0.05, 0.25, False),
+        ("max-gain",        "Max Gain Clamp",  15.6,  2.0, 25.0,  0.5,  2.0, False),
+        ("scale",           "Output Scale",   0.10, 0.10, 2.00, 0.05, 0.25, False),
+    ]),
+    ("Inertia", [
+        ("alpha",           "EMA Smoothing",  0.30, 0.05, 1.00, 0.05, 0.25, False),
+        ("dyn-alpha",       "Dynamic Alpha",  0.25, 0.00, 1.00, 0.05, 0.20, False),
+        ("release-brake",   "Release Brake",  0.55, 0.00, 1.00, 0.05, 0.20, False),
+        ("phase-lead",      "Phase Lead",     0.25, 0.00, 1.00, 0.05, 0.20, False),
+        ("trend-lead",      "Trend Lead",     0.20, 0.00, 1.00, 0.05, 0.20, False),
+        ("dt-weight",       "dt Weighting",   0.40, 0.00, 1.00, 0.05, 0.20, False),
+    ]),
+    ("Vector", [
+        ("deadzone",        "Deadzone",       0.00, 0.00, 3.00, 0.05, 0.25, False),
+        ("micro-step",      "Micro-Step Lock",0.73, 0.00, 1.00, 0.05, 0.20, False),
+        ("vec-smooth",      "Vector Angle",   0.73, 0.00, 1.00, 0.05, 0.20, False),
+        ("ortho-damp",      "Ortho Corridor", 0.49, 0.00, 1.00, 0.05, 0.20, False),
+        ("spline-up",       "Spline Upscale", 0.60, 0.00, 1.00, 0.05, 0.20, False),
+        ("snapback-ms",     "Snapback (ms)",    35,    0,   80,    5,   15, True),
+    ]),
+    ("Hardware", [
+        ("y-ratio",         "Y-Axis Ratio",   0.50, 0.50, 2.00, 0.05, 0.25, False),
+        ("up-boost",        "Up Boost",       1.00, 0.60, 1.40, 0.02, 0.10, False),
+        ("right-boost",     "Right Boost",    1.00, 0.60, 1.40, 0.02, 0.10, False),
+        ("scroll-speed",    "Hi-Res Scroll",  0.25, 0.00, 3.00, 0.01, 0.10, False),
+        ("mid-debounce-ms", "Mid Debounce ms",  40,    0,  150,    5,   20, True),
+        ("mid-max-ms",      "Mid Click Max",   260,  100,  600,   20,   60, True),
+        ("hz",              "Frequency (Hz)",  240,   60,  500,   10,   50, True),
+    ]),
 ]
 
-INT_KEYS = {k for k, _, _, _, _, _, _, is_int in PARAMS if is_int}
+ALL_PARAMS = [item for _, items in TABS for item in items]
+INT_KEYS = {k for k, _, _, _, _, _, _, is_int in ALL_PARAMS if is_int}
 
 PRESETS = {
-    "1": ("Active",    dict(hz=250, alpha=0.30, **{"dyn-alpha":0.25}, base=3.15, slope=0.45, power=0.98, **{"max-gain":9.1, "deadzone":0.0, "y-ratio":1.00, "scale":0.50})),
+    "1": ("Active",    {"base": 3.48, "slope": 0.93, "power": 1.10, "knee": 0.00, "max-gain": 15.6, "scale": 0.10, "alpha": 0.30, "dyn-alpha": 0.25, "release-brake": 0.55, "phase-lead": 0.25, "trend-lead": 0.20, "dt-weight": 0.40, "deadzone": 0.00, "micro-step": 0.73, "vec-smooth": 0.73, "ortho-damp": 0.49, "spline-up": 0.60, "snapback-ms": 35, "y-ratio": 0.50, "up-boost": 1.00, "right-boost": 1.00, "scroll-speed": 0.25, "mid-debounce-ms": 40, "mid-max-ms": 260, "hz": 240}),
     "2": ("Balanced",  dict(hz=250, alpha=0.41, **{"dyn-alpha":0.20}, base=2.50, slope=0.98, power=0.88, **{"max-gain":12.0, "deadzone":0.0, "y-ratio":1.15, "scale":0.35})),
     "3": ("Flat",      dict(hz=250, alpha=0.40, **{"dyn-alpha":0.10}, base=2.40, slope=0.08, power=1.00, **{"max-gain":4.0, "deadzone":0.0, "y-ratio":1.15, "scale":0.25})),
     "4": ("Precision", dict(hz=250, alpha=0.26, **{"dyn-alpha":0.35}, base=1.80, slope=0.35, power=0.75, **{"max-gain":6.2, "deadzone":0.0, "y-ratio":1.15, "scale":0.25})),
 }
 
-MORPH_MODES = [
-    ("Balanced", [
-        (0,   dict(alpha=0.25, **{"dyn-alpha":0.15}, base=1.90, slope=0.35, power=0.80, **{"max-gain":6.5,  "scale":0.25})),
-        (50,  dict(alpha=0.55, **{"dyn-alpha":0.25}, base=2.40, slope=1.10, power=1.25, **{"max-gain":15.0, "scale":0.40})),
-        (100, dict(alpha=0.75, **{"dyn-alpha":0.40}, base=3.40, slope=1.65, power=1.55, **{"max-gain":22.0, "scale":0.50})),
-    ]),
-    ("Heavy-Sniper", [
-        (0,   dict(knee=2.20, alpha=0.20, **{"dyn-alpha":0.10}, base=1.70, slope=0.20, power=0.85, **{"max-gain":5.0,  "scale":0.20})),
-        (50,  dict(knee=1.50, alpha=0.26, **{"dyn-alpha":0.25}, base=2.50, slope=0.35, power=0.95, **{"max-gain":7.5,  "scale":0.35})),
-        (100, dict(knee=0.80, alpha=0.32, **{"dyn-alpha":0.40}, base=3.50, slope=0.50, power=1.00, **{"max-gain":10.0, "scale":0.45})),
-    ]),
-    ("Feather-Flick", [
-        (0,   dict(alpha=0.40, **{"dyn-alpha":0.25}, base=1.80, slope=0.50, power=1.10, **{"max-gain":8.0,  "scale":0.25})),
-        (50,  dict(alpha=0.60, **{"dyn-alpha":0.45}, base=2.15, slope=1.35, power=1.55, **{"max-gain":18.0, "scale":0.35})),
-        (100, dict(alpha=0.80, **{"dyn-alpha":0.65}, base=2.45, slope=2.40, power=2.05, **{"max-gain":30.0, "scale":0.45})),
-    ]),
-    ("Plateau-Cruise", [
-        (0,   dict(alpha=0.45, **{"dyn-alpha":0.05}, base=2.40, slope=0.06, power=0.70, **{"max-gain":4.0,  "scale":0.30})),
-        (50,  dict(alpha=0.55, **{"dyn-alpha":0.15}, base=3.10, slope=0.10, power=0.65, **{"max-gain":5.5,  "scale":0.40})),
-        (100, dict(alpha=0.65, **{"dyn-alpha":0.25}, base=3.80, slope=0.15, power=0.60, **{"max-gain":7.0,  "scale":0.50})),
-    ]),
-]
+TAB_MORPHS = {
+    0: [
+        ("Linear-Gain", [
+            (0,   dict(knee=0.00, base=2.10, slope=0.25, power=0.85, **{"max-gain":6.5,  "scale":0.30})),
+            (50,  dict(knee=0.00, base=3.15, slope=0.45, power=0.98, **{"max-gain":9.1,  "scale":0.50})),
+            (100, dict(knee=0.00, base=3.60, slope=1.10, power=1.15, **{"max-gain":18.0, "scale":0.55})),
+        ]),
+        ("Sniper-Knee", [
+            (0,   dict(knee=2.20, base=1.80, slope=0.20, power=0.85, **{"max-gain":5.5,  "scale":0.25})),
+            (50,  dict(knee=1.40, base=2.60, slope=0.40, power=0.95, **{"max-gain":8.5,  "scale":0.40})),
+            (100, dict(knee=0.70, base=3.40, slope=0.65, power=1.05, **{"max-gain":12.0, "scale":0.50})),
+        ]),
+        ("Exponential", [
+            (0,   dict(knee=0.00, base=1.85, slope=0.45, power=1.15, **{"max-gain":8.0,  "scale":0.30})),
+            (50,  dict(knee=0.00, base=2.25, slope=1.30, power=1.55, **{"max-gain":18.0, "scale":0.40})),
+            (100, dict(knee=0.00, base=2.55, slope=2.30, power=2.00, **{"max-gain":28.0, "scale":0.50})),
+        ]),
+    ],
+    1: [
+        ("Silky-Clamp", [
+            (0,   dict(alpha=0.20, **{"dyn-alpha":0.10, "release-brake":0.30, "phase-lead":0.10, "trend-lead":0.05, "dt-weight":0.70})),
+            (50,  dict(alpha=0.30, **{"dyn-alpha":0.25, "release-brake":0.55, "phase-lead":0.25, "trend-lead":0.20, "dt-weight":0.40})),
+            (100, dict(alpha=0.45, **{"dyn-alpha":0.45, "release-brake":0.80, "phase-lead":0.40, "trend-lead":0.35, "dt-weight":0.15})),
+        ]),
+        ("Zero-Lag", [
+            (0,   dict(alpha=0.28, **{"dyn-alpha":0.25, "release-brake":0.50, "phase-lead":0.25, "trend-lead":0.20, "dt-weight":0.30})),
+            (50,  dict(alpha=0.42, **{"dyn-alpha":0.45, "release-brake":0.75, "phase-lead":0.50, "trend-lead":0.45, "dt-weight":0.10})),
+            (100, dict(alpha=0.65, **{"dyn-alpha":0.70, "release-brake":0.95, "phase-lead":0.75, "trend-lead":0.65, "dt-weight":0.00})),
+        ]),
+    ],
+    2: [
+        ("Rail-Assist", [
+            (0,   dict(**{"micro-step":0.00, "vec-smooth":0.20, "ortho-damp":0.00, "spline-up":0.20})),
+            (50,  dict(**{"micro-step":0.55, "vec-smooth":0.65, "ortho-damp":0.35, "spline-up":0.50})),
+            (100, dict(**{"micro-step":1.00, "vec-smooth":0.85, "ortho-damp":0.70, "spline-up":0.75})),
+        ]),
+    ],
+}
 
-def apply_morph(vals, pct, mode_idx=0):
+def get_morph_name(tab_idx, mode_idx):
+    modes = TAB_MORPHS.get(tab_idx, ())
+    if not modes:
+        return ""
+    entry = modes[mode_idx % len(modes)]
+    return entry[0]
+
+def apply_tab_morph(vals, tab_idx, pct, mode_idx):
+    modes = TAB_MORPHS.get(tab_idx, ())
+    if not modes:
+        return
     pct = max(0, min(100, int(pct)))
-    _, nodes = MORPH_MODES[mode_idx % len(MORPH_MODES)]
+    entry = modes[mode_idx % len(modes)]
+    nodes = entry[1]
     p0, n0 = nodes[0] if pct <= 50 else nodes[1]
     p1, n1 = nodes[1] if pct <= 50 else nodes[2]
     t = (pct - p0) / float(p1 - p0)
@@ -7255,9 +7292,9 @@ def apply_morph(vals, pct, mode_idx=0):
         vals[k] = round(v, 1) if k == "max-gain" else round(v, 2)
 
 def load_current():
-    vals = {k: d for k, _, d, *_ in PARAMS}
-    vals["feel"] = 50
-    morph_mode = 0
+    vals = {k: d for k, _, d, *_ in ALL_PARAMS}
+    tm_pct = {0: 50, 1: 50, 2: 50}
+    tm_mode = {0: 0, 1: 0, 2: 0}
     env_file = Path("/var/lib/trackpoint-smooth/profile.env")
     if env_file.exists():
         raw = env_file.read_text()
@@ -7265,12 +7302,15 @@ def load_current():
         if m_state:
             try:
                 st = json.loads(m_state.group(1))
-                morph_mode = int(st.get("morph_mode", morph_mode))
-                vals["feel"] = int(st.get("feel", 50))
+                st_pct = st.get("tm_pct", {})
+                st_mode = st.get("tm_mode", {})
+                for ti in (0, 1, 2):
+                    if str(ti) in st_pct: tm_pct[ti] = int(st_pct[str(ti)])
+                    if str(ti) in st_mode: tm_mode[ti] = int(st_mode[str(ti)])
                 for k, v in st.get("vals", {}).items():
                     if k in vals:
-                        vals[k] = v
-                return morph_mode, vals
+                        vals[k] = int(v) if k in INT_KEYS else float(v)
+                return tm_pct, tm_mode, vals
             except Exception:
                 pass
     sources = ([env_file.read_text()] if env_file.exists() else []) + ([THIN_NIX.read_text()] if THIN_NIX.exists() else [])
@@ -7280,11 +7320,11 @@ def load_current():
             m = re.search(rf"--{k}\s+([0-9.]+)", txt)
             if m:
                 vals[k] = int(float(m.group(1))) if k in INT_KEYS else float(m.group(1))
-    return morph_mode, vals
+    return tm_pct, tm_mode, vals
 
 def build_flags(vals):
     parts = []
-    for k, _, _, _, _, _, _, is_int in PARAMS:
+    for k, _, _, _, _, _, _, is_int in ALL_PARAMS:
         if is_int:
             parts.append(f"--{k} {int(vals[k])}")
         elif k == "max-gain":
@@ -7300,9 +7340,9 @@ def apply_live(vals):
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.20)
 
-def save_to_repo(morph_mode, vals):
+def save_to_repo(tm_pct, tm_mode, vals):
     flags = build_flags(vals)
-    state_json = json.dumps({"morph_mode": morph_mode, "feel": int(vals.get("feel", 50)), "vals": vals}, separators=(",", ":"))
+    state_json = json.dumps({"tm_pct": tm_pct, "tm_mode": tm_mode, "vals": vals}, separators=(",", ":"))
     env_payload = f'TP_ARGS="{flags}"\nTP_TUI_STATE=\'{state_json}\'\n'
     subprocess.run(["sudo", "mkdir", "-p", "/var/lib/trackpoint-smooth"], stderr=subprocess.DEVNULL)
     subprocess.run(["sudo", "install", "-m", "0755", TMP_BIN, "/var/lib/trackpoint-smooth/trackpoint-smooth"], stderr=subprocess.DEVNULL)
@@ -7325,265 +7365,244 @@ def safe_addstr(win, y, x, text, attr=0):
 
 
 PARAM_HELP = {
-    "feel": [
-        "Мета-морф (клавиша m = режим):",
-        "1. Balanced: общий баланс.",
-        "2. Heavy-Sniper: вязкий контроль.",
-        "3. Feather-Flick: точный старт",
-        "   + резкий бросок на размахе.",
-        "4. Plateau-Cruise: ровная полка",
-        "   скорости без пинков сверху.",
-    ],
-    "hz": [
-        "Частота вывода (uinput):",
-        "Сколько раз в секунду микрошаги",
-        "отправляются в Wayland.",
-        "240-250 Гц = тик каждые 4 мс",
-        "(кратно 60 Гц экрану X390).",
-        "Выше = плавнее, но лишний",
-        "оверхед; ниже 120 = лесенка.",
-    ],
-    "dyn-alpha": [
-        "Динамическая Alpha (на фликах):",
-        "На медленной доводке работает",
-        "мягкий базовый EMA Smoothing,",
-        "а при резком броске (mag > 1.4)",
-        "прозрачность растет до 0.86,",
-        "убирая кисель при перелетах.",
-        "0.00: выкл | 0.25-0.45: оптимум.",
-    ],
-    "alpha": [
-        "Инерция / сглаживание (EMA):",
-        "Доля пути за 1 тик (0.01..1.0).",
-        "< 0.25: тягучий, мягкий ход,",
-        "  гасит дрожание пальца.",
-        "0.30-0.45: баланс плавности",
-        "  и мгновенной остановки.",
-        "1.00: ноль инерции (сухой ход).",
+    "morph": [
+        "Локальный морф вкладки (0..100%):",
+        "0% [мягко/точно] --- 100% [остро]",
+        "Меняет только параметры текущей",
+        "вкладки, не сбивая остальные.",
+        "Клавиша m: профиль кривой:",
+        "1:Speed -> Linear / Sniper / Exp",
+        "2:Inertia -> Silky / Zero-Lag",
+        "3:Vector -> Rail-Assist",
     ],
     "base": [
-        "Нижняя граница скорости:",
-        "Множитель на слабом старте.",
-        "Выше = легче страгивать",
-        "курсор легким касанием.",
-        "ВНИМАНИЕ: выше ~3.8-4.2 (при",
-        "Scale 0.45) вернется проскок",
-        "через 1 пиксель на наводке!",
+        "Стартовая полка (Base Speed):",
+        "gain = BASE + slope * mag^power",
+        "Определяет ход при легком касании:",
+        "2.0-2.6: ювелирный старт (1-2 пкс)",
+        "3.0-3.5: быстрый подхват с места",
+        "> 4.0 (при Scale 0.45): риск",
+        "  перепрыгнуть 1 пкс при наводке.",
     ],
     "slope": [
-        "Линейный разгон от усилия:",
-        "gain = base + slope * mag^power.",
-        "0.00: полностью плоская",
-        "  скорость (не зависит от силы).",
-        "0.30-0.50: мягкий подхват.",
-        "> 1.00: резкий разгон на",
-        "  сильном давлении пальцем.",
+        "Наклон разгона (Accel Slope):",
+        "  ^ gain   / (высокий slope)",
+        "  |      /  __ (низкий slope)",
+        "  +----------> сила нажатия",
+        "0.00: плоская скорость без разгона",
+        "0.35-0.65: мягкий подхват на ходе",
+        "> 1.20: мощный флик при нажиме.",
     ],
     "power": [
-        "Форма кривой (mag / 1.5)^p:",
-        "Нормирована под шаг Elan.",
-        "1.00: линейный рост от усилия.",
-        "< 1.00 (0.60): легче старт на",
-        "  mag=1 и спокойнее верх.",
-        "> 1.00 (1.60): точнее старт,",
-        "  но резкий рывок при нажиме.",
-    ],
-    "max-gain": [
-        "Потолок множителя (Clamp):",
-        "Жесткий ограничитель сверху.",
-        "Не дает курсору улетать за",
-        "край экрана при резком ударе",
-        "или сильном нажатии.",
-        "4-6: жесткий контроль.",
-        "12-25: свободный размах.",
-    ],
-    "sens": [
-        "Чувствительность датчика:",
-        "Масштабирует входной вектор",
-        "до кривой разгона (128 = 1.0x).",
-        "Выше = легче тронуть курсор",
-        "слабым давлением пальца.",
-        "140-165: точный контроль.",
-        "180-210: легкий отклик.",
-    ],
-    "speed": [
-        "Общий множитель скорости:",
-        "Масштабирует итоговую скорость",
-        "интегратора (100 = 1.0x).",
-        "Работает равномерно по всему",
-        "диапазону усилия пальца без",
-        "искажения формы кривой.",
-    ],
-    "min-cutoff": [
-        "1-Euro Min Cutoff (Гц):",
-        "Сглаживание на малой скорости.",
-        "0.55-0.80: сильно выравнивает",
-        "  лесенку на медленных углах.",
-        "1.10-1.80: более живой старт",
-        "  с минимальной фильтрацией.",
-    ],
-    "beta": [
-        "1-Euro Speed Beta:",
-        "Отключение фильтра на рывках.",
-        "0.000: обычный статичный фильтр.",
-        "0.008-0.015: при резком броске",
-        "  сглаживание отключается,",
-        "  убирая эффект киселя.",
-    ],
-    "curve": [
-        "Нелинейность (Response Curve):",
-        "1.00: линейный отклик.",
-        "1.25-1.50: широкое плато",
-        "  точности на малом нажатии",
-        "  + прогрессивный разгон.",
-        "< 1.00: резкий старт.",
+        "Форма кривой (mag / 1.5)^power:",
+        "  p<1: выпуклая  |  p>1: вогнутая",
+        "  (быстрый старт)  (спокойный низ)",
+        "0.65-0.85: легко страгивать,",
+        "  спокойно сверху.",
+        "1.00: строго линейный рост.",
+        "1.40-2.00: точный низ + резкий верх.",
     ],
     "knee": [
         "Порог двухзонной кривой (Knee):",
-        "0.00: плавный разгон с нуля.",
-        "> 0.00 (1.5-2.5): зона плато",
-        "  для ювелирной микронаводки",
-        "  (скорость не растет от силы).",
-        "Выше порога: резкий турбо-бросок.",
+        "  gain |        / (турбо-зона)",
+        "       |_______/  <-- Knee",
+        "       +-------------> усилие",
+        "0.00: разгон начинается с нуля.",
+        "1.2-2.2: до порога скорость равна",
+        "  ровно Base (плато для наводки).",
     ],
-    "micro-step": [
-        "Попиксельный старт (Micro-Step):",
-        "Ограничивает первый импульс после",
-        "паузы (>110 мс) строго до 1 пкс,",
-        "убирая проскок на мелких целях.",
-        "0.00: выкл | 0.70-1.00: 1-пкс клик.",
+    "max-gain": [
+        "Потолок множителя (Max Clamp):",
+        "       |    _______ <-- Max Gain",
+        "  gain |   /",
+        "       +--/-----------> усилие",
+        "Срезает пики при резком ударе.",
+        "5.0-7.5: жесткий контроль в окне.",
+        "12.0-25.0: свободный перелет.",
     ],
-    "deadzone": [
-        "Мертвая зона датчика:",
-        "Отсекает тики с магнитудой",
-        "меньше порога (mag <= dz).",
-        "0.00: реагирует на все (1 пкс).",
-        "1.10: убирает фантомный",
-        "  дрейф курсора в покое.",
+    "scale": [
+        "Финишный масштаб (Output Scale):",
+        "Умножает итог перед Wayland.",
+        "Независим от Sway / Niri / DE.",
+        "0.25-0.30: 1 тик = строго 1 пкс.",
+        "0.40-0.50: сбалансированный ход.",
+        "Совет: сначала настрой Scale,",
+        "затем подгоняй Base Speed.",
     ],
-    "y-ratio": [
-        "Баланс вертикальной оси Y:",
-        "Множитель для движения вверх-",
-        "вниз относительно влево-вправо.",
-        "1.00: 1:1 как отдает датчик.",
-        "1.12-1.20: компенсирует",
-        "  широкий экран 16:9.",
+    "alpha": [
+        "Базовая инерция (EMA Smoothing):",
+        "Доля пути, проходимая за 1 тик:",
+        "0.18-0.25: бархатный, вязкий ход,",
+        "  гасит микро-дрожание пальца.",
+        "0.30-0.42: золотая середина.",
+        "0.60-1.00: сухой отклик без",
+        "  остаточного доезда.",
     ],
-    "up-boost": [
-        "Компенсация движения вверх:",
-        "Усиливает ход только при dy < 0",
-        "(разгибание пальца дается тяжелее,",
-        "чем тяга шляпки вниз).",
-        "1.00: выкл | 1.12-1.25: баланс.",
-    ],
-    "right-boost": [
-        "Компенсация движения вправо:",
-        "Усиливает ход только при dx > 0",
-        "(отведение указательного пальца",
-        "вправо слабее, чем сгибание влево).",
-        "1.00: выкл | 1.08-1.18: баланс.",
-    ],
-    "ortho-damp": [
-        "Коридор доводки (Ortho Damp):",
-        "Гасит поперечное рыскание",
-        "перпендикулярно курсу движения,",
-        "не трогая продольную скорость.",
-        "0.00: выкл | 0.35-0.60: доводка.",
-    ],
-    "phase-lead": [
-        "Упреждение фазы (Phase Lead):",
-        "Компенсирует задержку фильтров",
-        "(1-2 тика) прогнозом по дельте,",
-        "делая подруливание острее.",
-        "0.00: выкл | 0.25-0.45: оптимум.",
+    "dyn-alpha": [
+        "Динамическая Alpha (на бросках):",
+        "  медленно -> alpha (мягко)",
+        "  бросок   -> до 0.86 (без киселя)",
+        "Снимает вязкость на фликах,",
+        "сохраняя плавность на наводке.",
+        "0.00: статичная alpha.",
+        "0.25-0.45: оптимум под X390.",
     ],
     "release-brake": [
         "Тормоз отпускания (Attack/Release):",
-        "Гасит остаточную инерцию EMA,",
-        "как только палец снят (>14 мс),",
-        "убирая проскок мимо мелких целей.",
-        "0.00: симметр. | 0.50-0.85: стоп.",
+        "Палец снят (>14 мс) -> alpha",
+        "резко растет до 0.92:",
+        "  движение: ~~~~> (плавно)",
+        "  стоп:     ~~~~| (как вкопанный)",
+        "0.00: обычный выбег EMA.",
+        "0.55-0.85: убирает проскок цели.",
+    ],
+    "phase-lead": [
+        "Упреждение фазы (Phase Lead):",
+        "  палец:  ----->",
+        "  фильтр: --->   (+lead => ----->)",
+        "Компенсирует задержку сглаживания",
+        "на 1-2 тика по дельте импульса.",
+        "0.00: выкл | 0.25-0.45: острый",
+        "  отклик без резинового хвоста.",
+    ],
+    "trend-lead": [
+        "Предиктор тренда (Holt alpha-beta):",
+        "Оценивает ускорение потока и",
+        "прогнозирует следующий шаг с",
+        "автозатуханием при остановке.",
+        "Позволяет снизить EMA до 0.20",
+        "без ощущения тяжести курсора.",
+        "0.00: выкл | 0.25-0.50: оптимум.",
     ],
     "dt-weight": [
         "Вес интервала тиков (dt Weight):",
         "Ослабляет редкие одиночные тики",
-        "при медленном ведении (dt > 12мс),",
-        "делая микронаводку шелковой.",
-        "0.00: выкл | 0.40-0.80: плавно.",
+        "на медленной доводке (dt > 12мс):",
+        "  плотно (8мс): 100% импульса",
+        "  редко (35мс): мягкий микрошаг",
+        "0.00: выкл | 0.40-0.75: шелковая",
+        "  плавность на малых скоростях.",
     ],
-    "trend-lead": [
-        "Предиктор тренда (Holt alpha-beta):",
-        "Прогнозирует ускорение импульса,",
-        "снимая резиновый хвост низкого",
-        "EMA Smoothing без потери плавности.",
-        "0.00: выкл | 0.25-0.60: остро.",
+    "deadzone": [
+        "Мертвая зона датчика (Deadzone):",
+        "Отсекает тики с mag <= dz.",
+        "0.00: ловит каждый 1-пкс импульс.",
+        "0.50-1.10: убирает фантомное",
+        "  ползание курсора в покое,",
+        "  если шляпка уставшая.",
     ],
-    "spline-up": [
-        "Сплайн-апскейл (Catmull-Rom):",
-        "Достраивает гладкую дугу 250 Гц",
-        "между дискретными точками Elan",
-        "без срезания углов и вязкости.",
-        "0.00: ломаная | 0.50: гладкая дуга.",
+    "micro-step": [
+        "Попиксельный старт (Micro-Step):",
+        "После паузы (>110 мс) первый",
+        "слабый тик зажимается в 1 пкс:",
+        "  [пауза] -> касание -> ровно 1 пкс",
+        "  далее   -> полная кривая скорости",
+        "0.00: выкл | 0.75-1.00: ювелирное",
+        "  попадание в рамки и чекбоксы.",
     ],
     "vec-smooth": [
         "Радиальное сглаживание угла:",
-        "Выравнивает вектор диагонали",
-        "между дискретными тиками Elan,",
-        "убирая лесенку на малых углах.",
-        "0.00: поканальный X/Y.",
-        "0.60-0.85: гладкие диагонали.",
+        "  без: _/- (лесенка 1:0, 1:1)",
+        "  с:   --- (ровная диагональ)",
+        "Выравнивает вектор на пологих",
+        "углах, автоматически отключаясь",
+        "на резких поворотах и фликах.",
+        "0.00: выкл | 0.60-0.80: оптимум.",
+    ],
+    "ortho-damp": [
+        "Коридор доводки (Ortho Corridor):",
+        "  курс:  ================>",
+        "  дрожь:  ^v (гасится поперек)",
+        "Подавляет боковое рыскание",
+        "перпендикулярно курсу движения,",
+        "не трогая продольную скорость.",
+        "0.00: выкл | 0.35-0.65: рельсы.",
+    ],
+    "spline-up": [
+        "Сплайн-апскейл (Catmull-Rom):",
+        "Достраивает гладкую дугу по 3",
+        "последним точкам датчика Elan,",
+        "превращая ломаную в плавную",
+        "кривую без срезания углов.",
+        "0.00: ломаная | 0.45-0.65: дуга.",
     ],
     "snapback-ms": [
         "Защита от отскока (Anti-Snapback):",
-        "Окно (мс) после броска, когда",
-        "игнорируется обратный тик от",
-        "распрямления резинки шляпки.",
-        "0: выкл | 35 мс: оптимум.",
+        "После резкого броска резинка",
+        "шляпки пружинит назад на 1 тик:",
+        "  бросок ======> | <-- отскок",
+        "Окно (мс) игнорирует этот тик.",
+        "0: выкл | 30-45 мс: чистый стоп.",
     ],
-    "mid-debounce-ms": [
-        "Антидребезг кнопки СКМ (мс):",
-        "Склеивает микро-разрывы контакта,",
-        "когда зажатая кнопка СКМ отходит",
-        "при скролле или удержании.",
-        "65 мс: убирает ложную вставку.",
+    "y-ratio": [
+        "Пропорция осей (Y-Axis Ratio):",
+        "Множитель вертикали Y к X.",
+        "1.00: 1:1 как отдает датчик.",
+        "1.12-1.18: компенсирует широкий",
+        "  экран 16:9 (круг пальцем =",
+        "  ровный круг на мониторе).",
     ],
-    "mid-max-ms": [
-        "Макс. время среднего клика (мс):",
-        "Если зажал СКМ дольше порога,",
-        "отпускание не вызывает клик",
-        "(вставку PRIMARY-буфера).",
-        "260 мс: защита при удержании.",
+    "up-boost": [
+        "Баланс вверх/вниз (Up Boost):",
+        "Действует только при dy < 0.",
+        "< 1.00 (0.85): ослабить толчок",
+        "  от себя (на низкопрофильном).",
+        "1.00: нейтрально (центр шкалы).",
+        "> 1.00 (1.15): усилить ход вверх.",
+    ],
+    "right-boost": [
+        "Баланс право/лево (Right Boost):",
+        "Действует только при dx > 0.",
+        "< 1.00 (0.90): приглушить право.",
+        "1.00: нейтрально (центр шкалы).",
+        "> 1.00 (1.12): компенсировать",
+        "  отведение указательного пальца.",
     ],
     "scroll-speed": [
         "Плавный Hi-Res скролл (СКМ):",
-        "120 ед. = 1 шаг колеса (попикс.).",
+        "120 ед. = 1 щелчок колеса.",
         "Встроена жесткая фиксация оси",
-        "X/Y (не уводит вбок при чтении).",
+        "X или Y (не уводит вбок).",
         "0.00: выкл (отдать СКМ в DE).",
-        "0.80-1.50: плавный ход 250 Гц.",
+        "0.80-1.40: попиксельный ход.",
     ],
-    "scale": [
-        "Общий масштаб вывода (Scale):",
-        "Независим от DE / композитора.",
-        "Работает одинаково в Sway,",
-        "Niri, Hyprland, GNOME и KDE.",
-        "0.30: 1 тик = строго 1 пкс.",
-        "0.50: сбалансированный ход.",
+    "mid-debounce-ms": [
+        "Антидребезг кнопки СКМ (мс):",
+        "  контакт: [===_===] -> [=======]",
+        "Склеивает микро-разрывы микрика",
+        "под пробелом при ослаблении",
+        "нажима во время скролла.",
+        "55-75 мс: нет ложных вставок.",
+    ],
+    "mid-max-ms": [
+        "Макс. время среднего клика (мс):",
+        "  тап < 260 мс  -> средний клик",
+        "  удержание > 260 мс -> отмена",
+        "Защищает от случайной вставки",
+        "PRIMARY-буфера, если зажал СКМ",
+        "и передумал скроллить.",
+    ],
+    "hz": [
+        "Частота опроса/вывода (Hz):",
+        "Частота отправки микрошагов в",
+        "Wayland (шаг EMA нормирован).",
+        "240-250 Гц: кратно 60 Гц экрану",
+        "  X390 (оптимум по CPU/плавности).",
+        "480 Гц: ультра-дробление шага.",
     ],
 }
 
 def draw_help_panel(win, key, val):
-    h, w = win.getmaxyx()
-    start_x = 56
+    _, w = win.getmaxyx()
+    start_x = 59
     if w <= start_x + 18:
         return
-    box_w = min(40, w - start_x - 2)
+    box_w = min(42, w - start_x - 2)
     lines = PARAM_HELP.get(key, [])
     safe_addstr(win, 4, start_x, "+" + "-" * (box_w - 2) + "+", curses.color_pair(1))
-    v_txt = f"{val:.3f}" if key == "beta" else f"{val}"
-    title = f" Info: {key} ({v_txt}) "
+    title = f" Info: {key} ({val}) "
     safe_addstr(win, 4, start_x + 2, title[:box_w - 4], curses.A_BOLD | curses.color_pair(1))
-    for row in range(11):
+    for row in range(10):
         y = 5 + row
         text = lines[row] if row < len(lines) else ""
         padded = f" {text:<{box_w - 3}}"[:box_w - 2]
@@ -7612,72 +7631,113 @@ def main(stdscr):
     curses.use_default_colors()
     curses.init_pair(1, curses.COLOR_CYAN, -1); curses.init_pair(2, curses.COLOR_GREEN, -1); curses.init_pair(3, curses.COLOR_YELLOW, -1)
     subprocess.run(["gcc", "-O2", str(C_SRC), "-lm", "-o", TMP_BIN], check=True)
-    saved_morph, saved = load_current()
-    vals = dict(saved)
-    idx, morph_mode, dirty = 0, saved_morph, False
-    status = "Active: Impulse EPA + Dynamic Alpha"
+    saved_pct, saved_mode, saved = load_current()
+    tm_pct, tm_mode, vals = dict(saved_pct), dict(saved_mode), dict(saved)
+    tab_idx, idx, dirty = 0, 0, False
+    status = "Ready (4 tabs + local morph)"
     apply_live(vals)
     try:
         while True:
-            params = [("feel", "Feel Morph (%)", 50, 0, 100, 1, 10, True)] + PARAMS
+            _, base_params = TABS[tab_idx]
+            has_morph = tab_idx in TAB_MORPHS
+            params = ([("morph", "Morph (%)", 50, 0, 100, 1, 10, True)] + base_params) if has_morph else base_params
             idx %= len(params)
             stdscr.erase()
             safe_addstr(stdscr, 1, 2, "Elan TrackPoint Unified Tuner", curses.A_BOLD | curses.color_pair(1))
-            safe_addstr(stdscr, 2, 2, "m: morph mode | j/k: select | h/l: step (H/L: fast) | e: type", curses.A_DIM)
+            safe_addstr(stdscr, 2, 2, "Tab: tab | m: morph mode | j/k: select | h/l: step | e: type", curses.A_DIM)
             safe_addstr(stdscr, 3, 2, "Enter: apply | 1-4: presets | r: reset | s: save to nix | q: quit", curses.A_DIM)
-            scr_h, _ = stdscr.getmaxyx()
-            max_rows = max(8, scr_h - 10)
-            win_start = max(0, min(idx - max_rows // 2, len(params) - max_rows))
-            vis_params = params[win_start:win_start + max_rows]
-            for row_i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(vis_params):
-                real_i = win_start + row_i
-                v = vals[key]; ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
-                bar = "#" * int(round(ratio * 24)) + "-" * (24 - int(round(ratio * 24)))
+            safe_addstr(stdscr, 4, 2, "Tabs:", curses.color_pair(3))
+            tx = 8
+            for ti, (tname, _) in enumerate(TABS):
+                tag = " " + tname + " "
+                attr = (curses.A_REVERSE | curses.A_BOLD | curses.color_pair(1)) if ti == tab_idx else curses.A_DIM
+                safe_addstr(stdscr, 4, tx, tag, attr)
+                tx += len(tag) + 1
+            for row_i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(params):
+                v = tm_pct[tab_idx] if key == "morph" else vals[key]
+                ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
+                filled = int(round(ratio * 24))
+                bar = "#" * filled + "-" * (24 - filled)
                 v_str = f"{int(v):4d}" if is_int else f"{v:6.2f}"
-                if key == "feel": label = f"Feel [{MORPH_MODES[morph_mode % len(MORPH_MODES)][0]}]"
-                safe_addstr(stdscr, 5 + row_i, 2, f"  {label:<18} [{bar}] {v_str} ", curses.A_REVERSE | curses.A_BOLD if real_i == idx else 0)
-            cur_key = params[idx][0]
-            draw_help_panel(stdscr, cur_key, vals[cur_key])
-            footer_y = 5 + len(vis_params) + 1
+                if key == "morph":
+                    mname = get_morph_name(tab_idx, tm_mode[tab_idx])
+                    label = f"Morph ({mname})"
+                safe_addstr(stdscr, 6 + row_i, 2, f" {label:<18} [{bar}] {v_str} ", curses.A_REVERSE | curses.A_BOLD if row_i == idx else 0)
+            cur_row = params[idx]
+            cur_key = cur_row[0]
+            cur_val = tm_pct[tab_idx] if cur_key == "morph" else vals[cur_key]
+            draw_help_panel(stdscr, cur_key, cur_val)
+            footer_y = 14
             p_bar = "  ".join("[" + k + "] " + v[0] for k, v in PRESETS.items())
-            safe_addstr(stdscr, footer_y, 2, f"Presets: {p_bar}", curses.color_pair(3))
-            safe_addstr(stdscr, footer_y + 1, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
+            safe_addstr(stdscr, footer_y, 2, f"Presets: {p_bar}"[:55], curses.color_pair(3))
+            safe_addstr(stdscr, footer_y + 1, 2, f"Status: {status}"[:55], curses.color_pair(3 if dirty else 2))
             stdscr.refresh()
             ch = stdscr.getch()
             if ch in (-1, curses.KEY_RESIZE): continue
             key, label, _, vmin, vmax, step, big, is_int = params[idx]
             if ch in (ord("q"), ord("Q"), 27): break
-            elif ch in (ord("m"), ord("M")):
-                morph_mode = (morph_mode + 1) % len(MORPH_MODES)
-                apply_morph(vals, vals["feel"], morph_mode)
-                dirty = True
-                status = f"Morph: {MORPH_MODES[morph_mode % len(MORPH_MODES)][0]} ({vals['feel']}%)"
+            elif ch in (9, ord("]")):
+                tab_idx = (tab_idx + 1) % len(TABS); idx = 0
+            elif ch in (curses.KEY_BTAB, ord("[")):
+                tab_idx = (tab_idx - 1) % len(TABS); idx = 0
+            elif ch in (ord("m"), ord("M")) and has_morph:
+                m_idx = tm_mode[tab_idx] + 1
+                tm_mode[tab_idx] = m_idx
+                m_pct = tm_pct[tab_idx]
+                apply_tab_morph(vals, tab_idx, m_pct, m_idx)
+                mname = get_morph_name(tab_idx, m_idx)
+                dirty = True; status = f"Morph: {mname} ({m_pct}%)"
             elif ch in (curses.KEY_UP, ord("k"), ord("K")): idx = (idx - 1) % len(params)
             elif ch in (curses.KEY_DOWN, ord("j"), ord("J")): idx = (idx + 1) % len(params)
-            elif ch in (curses.KEY_LEFT, ord('h'), curses.KEY_SLEFT, ord('H')):
-                nv = max(vmin, vals[key] - (big if ch in (curses.KEY_SLEFT, ord('H')) else step))
-                vals[key] = int(round(nv)) if is_int else round(nv, 4)
-                if key == "feel": apply_morph(vals, vals["feel"], morph_mode)
-                dirty = True; status = f"Pending: {label} = {vals[key]}"
-            elif ch in (curses.KEY_RIGHT, ord('l'), curses.KEY_SRIGHT, ord('L')):
-                nv = min(vmax, vals[key] + (big if ch in (curses.KEY_SRIGHT, ord('L')) else step))
-                vals[key] = int(round(nv)) if is_int else round(nv, 4)
-                if key == "feel": apply_morph(vals, vals["feel"], morph_mode)
-                dirty = True; status = f"Pending: {label} = {vals[key]}"
-            elif ch in (ord("e"), ord("E")):
-                nv = prompt_value(stdscr, label, vals[key], vmin, vmax, is_int)
-                if nv is not None:
+            elif ch in (curses.KEY_LEFT, ord("h"), curses.KEY_SLEFT, ord("H")):
+                cur = tm_pct[tab_idx] if key == "morph" else vals[key]
+                nv = max(vmin, cur - (big if ch in (curses.KEY_SLEFT, ord("H")) else step))
+                nv = int(round(nv)) if is_int else round(nv, 4)
+                if key == "morph":
+                    tm_pct[tab_idx] = nv
+                    apply_tab_morph(vals, tab_idx, nv, tm_mode[tab_idx])
+                else:
                     vals[key] = nv
-                    if key == "feel": apply_morph(vals, vals["feel"], morph_mode)
-                    dirty = True; status = f"Pending: {label} = {vals[key]}"
-            elif ch in (10, 13, curses.KEY_ENTER): apply_live(vals) ; dirty = False; status = "Applied live!"
+                dirty = True; status = f"Pending: {label} = {nv}"
+            elif ch in (curses.KEY_RIGHT, ord("l"), curses.KEY_SRIGHT, ord("L")):
+                cur = tm_pct[tab_idx] if key == "morph" else vals[key]
+                nv = min(vmax, cur + (big if ch in (curses.KEY_SRIGHT, ord("L")) else step))
+                nv = int(round(nv)) if is_int else round(nv, 4)
+                if key == "morph":
+                    tm_pct[tab_idx] = nv
+                    apply_tab_morph(vals, tab_idx, nv, tm_mode[tab_idx])
+                else:
+                    vals[key] = nv
+                dirty = True; status = f"Pending: {label} = {nv}"
+            elif ch in (ord("e"), ord("E")):
+                cur = tm_pct[tab_idx] if key == "morph" else vals[key]
+                nv = prompt_value(stdscr, label, cur, vmin, vmax, is_int)
+                if nv is not None:
+                    if key == "morph":
+                        tm_pct[tab_idx] = nv
+                        apply_tab_morph(vals, tab_idx, nv, tm_mode[tab_idx])
+                    else:
+                        vals[key] = nv
+                    dirty = True; status = f"Pending: {label} = {nv}"
+            elif ch in (10, 13, curses.KEY_ENTER): apply_live(vals); dirty = False; status = "Applied live!"
             elif 49 <= ch <= 52 and chr(ch) in PRESETS:
                 pname, pvals = PRESETS[chr(ch)]; vals.update(pvals); apply_live(vals); dirty = False; status = f"Preset: {pname}"
-            elif ch in (curses.KEY_BACKSPACE, 127, 8): vals[key] = saved[key]; dirty = True; status = f"Reset {label} -> {vals[key]}"
-            elif ch in (ord("r"), ord("R")): morph_mode = saved_morph; vals = dict(saved); apply_live(vals); dirty = False; status = "Reset to saved"
+            elif ch in (curses.KEY_BACKSPACE, 127, 8):
+                if key == "morph":
+                    tm_pct[tab_idx] = saved_pct[tab_idx]
+                    tm_mode[tab_idx] = saved_mode[tab_idx]
+                    apply_tab_morph(vals, tab_idx, tm_pct[tab_idx], tm_mode[tab_idx])
+                else:
+                    vals[key] = saved[key]
+                dirty = True; status = f"Reset {label}"
+            elif ch in (ord("r"), ord("R")):
+                tm_pct, tm_mode, vals = dict(saved_pct), dict(saved_mode), dict(saved)
+                apply_live(vals); dirty = False; status = "Reset to saved"
             elif ch in (ord("s"), ord("S")):
-                if dirty: apply_live(vals) ; dirty = False
-                save_to_repo(morph_mode, vals); saved_morph = morph_mode; saved = dict(vals); status = "Saved to thin/default.nix!"
+                if dirty: apply_live(vals); dirty = False
+                save_to_repo(tm_pct, tm_mode, vals)
+                saved_pct, saved_mode, saved = dict(tm_pct), dict(tm_mode), dict(vals)
+                status = "Saved to thin/default.nix!"
     finally:
         subprocess.run(["sudo", "pkill", "-9", "-x", "tp-tui-bin"], stderr=subprocess.DEVNULL)
         if os.path.exists(TMP_BIN): os.remove(TMP_BIN)

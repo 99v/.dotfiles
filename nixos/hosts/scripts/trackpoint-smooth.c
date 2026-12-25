@@ -57,10 +57,10 @@ static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
 
 int main(int argc, char **argv) {
     Config c = {
-        .hz = 250, .snapback_ms = 35, .mid_debounce_ms = 65, .mid_max_ms = 260,
-        .alpha = 0.30, .dyn_alpha = 0.00, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1, .knee = 0.00,
-        .deadzone = 0.0, .micro_step = 0.00, .y_ratio = 1.00, .up_boost = 1.00, .right_boost = 1.00, .scale = 0.50, .scroll_speed = 1.00,
-        .vec_smooth = 0.65, .spline_up = 0.50, .ortho_damp = 0.35, .phase_lead = 0.25, .release_brake = 0.00, .dt_weight = 0.00, .trend_lead = 0.00
+        .hz = 240, .snapback_ms = 35, .mid_debounce_ms = 40, .mid_max_ms = 260,
+        .alpha = 0.30, .dyn_alpha = 0.25, .base = 3.48, .slope = 0.93, .power = 1.10, .max_gain = 15.6, .knee = 0.00,
+        .deadzone = 0.00, .micro_step = 0.73, .y_ratio = 0.50, .up_boost = 1.00, .right_boost = 1.00, .scale = 0.10, .scroll_speed = 0.25,
+        .vec_smooth = 0.73, .spline_up = 0.60, .ortho_damp = 0.49, .phase_lead = 0.25, .release_brake = 0.55, .dt_weight = 0.40, .trend_lead = 0.20
     };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--engine"))          i++;
