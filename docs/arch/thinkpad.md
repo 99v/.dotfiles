@@ -1,55 +1,38 @@
-# ThinkPad Hardware, Power & LED Daemon
+# Архитектура подсистемы ввода ThinkPad (TrackPoint & Daemon)
 
-## Power & Thermals (`nixos/hosts/common-laptop.nix` + `{thin,fat}/default.nix`)
-- **TLP:** Battery charge thresholds `72%`–`82%`; `CPU_BOOST_ON_BAT = 0`, `CPU_MAX_PERF_ON_BAT = 80`, `PCIE_ASPM_ON_BAT = "powersupersave"`.
-- **Undervolt (`services.undervolt`):** `coreOffset = -70`, `uncoreOffset = -70`, `gpuOffset = -35`, `p1 = 20W (28s)`, `p2 = 30W (2.0s)`, thermal trip point `temp = 85` °C.
-- **Cooling (`services.thinkfan`):** Custom fan curve reading `/proc/acpi/ibm/thermal` (`0` up to 58°C, max `7` above 74°C).
-- **Memory & OOM (`boot.nix`):** `zramSwap` (zstd, 50%, priority 100) + 16GB `/var/lib/swapfile`, `vm.swappiness = 150`. `earlyoom` kills heavy compilers/nix-daemon before Sway/terminals.
+## 1. Аппаратный контекст
+На ThinkPad X390 (и современных моделях с контроллером Elan по шине Synaptics RMI4 F03 PS/2 pass-through) датчик TrackPoint имеет два ограничения:
+* **Низкая и неравномерная частота опроса:** отчёты приходят на частоте ~42–100 Гц с биением сеток (7.5 мс / 15 мс), из-за чего скорость курсора «плавает».
+* **Дискретность координат:** контроллер округляет аналоговое напряжение тензодатчика до целых чисел `dx, dy ∈ {-1, 0, 1}`, что вызывает «лесенку» на пологих диагоналях.
 
-## Power Button LED Daemon (`nixos/hosts/scripts/thinkpad-daemon.go`)
-- `/proc/acpi/ibm/led` permissions set to `0664 root:users` via `tmpfiles` and restored on resume by `thinkpad-led-resume.service`.
-- User systemd service `thinkpad-daemon` listens to Sway IPC (`i3ipc` `INPUT` events):
-  - **Russian layout active:** LED `0 on`.
-  - **US layout active:** LED `0 off`.
-  - **Battery < 15% (Discharging):** pulses `0 blink` for 1.5s every 15s.
-  - **`SIGUSR1`:** forces immediate layout resync (used by `ai.nix` and `CodeCompanion` after LLM streaming finishes).
-## Elan TrackPoint Smoother (`nixos/hosts/scripts/trackpoint-smooth.c`)
-- **Проблема:** Контроллер Elan на `thin` (ThinkPad X390) имеет низкую частоту опроса (~40–60 Гц) и грубое квантование шага, из-за чего при стандартном ускорении `libinput` курсор перескакивает через пиксели.
-- **Архитектура:** Системный сервис `trackpoint-smooth.service` (только на `thin`, `Nice = -15`) эксклюзивно захватывает физический TrackPoint (`EVIOCGRAB`), вычисляет коэффициент `gain = min(max_gain, base + slope * mag^power)` и сглаживает движение по времени (EMA + sub-pixel accumulator) на частоте `--hz` в виртуальное устройство `6127:24585:Elan_TrackPoint_Smooth` (`/dev/uinput`).
-- **Интеграция с Wayland (`libinput`):** Поскольку `common-laptop.nix` задаёт `services.libinput.mouse.accelSpeed = "1"`, для виртуального устройства в `config/sway/config` прописаны `pointer_accel -0.55` и `accel_profile flat` (диапазон `pointer_accel` в Sway/libinput ограничен `[-1.0 .. 1.0]`).
+---
 
-### Ручная сборка и запуск для живого тюнинга
-```bash
-sudo systemctl stop trackpoint-smooth
-gcc -O2 nixos/hosts/scripts/trackpoint-smooth.c -lm -o /tmp/tp-smooth
-sudo pkill -9 -x tp-smooth 2>/dev/null || true; sleep 0.2
-sudo /tmp/tp-smooth --hz 250 --alpha 0.42 --base 3.10 --slope 0.45 --power 1.0 --max-gain 9.5 --deadzone 0.0 --y-ratio 1.15 >/tmp/tp.log 2>&1 &
-sleep 0.3 && swaymsg -q 'input "6127:24585:Elan_TrackPoint_Smooth" pointer_accel -0.55; input "6127:24585:Elan_TrackPoint_Smooth" accel_profile flat' && cat /tmp/tp.log
-```
+## 2. Демон сглаживания `trackpoint-smooth.c`
+Расположение: `nixos/hosts/scripts/trackpoint-smooth.c` (systemd-сервис `trackpoint-smooth.service` в `nixos/hosts/thin/default.nix`).
+Демон захватывает физическое устройство (`EVIOCGRAB`) и создаёт виртуальную мышь `/dev/uinput` (`Elan TrackPoint Smooth`, `6127:24585`), работающую на фиксированной частоте **250 Гц** (тик каждые 4 мс) с субпиксельными аккумуляторами остатка.
 
-### CLI-параметры (с рабочими диапазонами)
-- `--hz` *(дефолт `250`, жёсткий лимит `30..1000`)* — частота отправки микрошагов в `uinput` (`250` = тик каждые 4 мс).
-- `--alpha` *(дефолт `0.42`, жёсткий лимит `0.01..1.0`)* — коэффициент сглаживания EMA: `0.20` = вязкий/плавный ход; `0.40–0.48` = резкий отклик без инерции; `1.0` = без сглаживания.
-- `--base` *(дефолт `3.10`, диапазон `0.5..4.0`)* — базовый множитель на слабом старте (`mag = 1`); выше `3.5` (при `pointer_accel -0.55`) появляется проскок через пиксели.
-- `--slope` *(дефолт `0.45`, диапазон `0.0..1.5`)* — добавка скорости при сильном давлении (`0.0` = полностью плоская характеристика).
-- `--power` *(дефолт `1.0`, диапазон `0.5..1.5`)* — степень кривой (`1.0` — линейный рост; `< 1.0` — быстрый старт и пологий верх; `> 1.0` — прогрессивный рывок).
-- `--max-gain` *(дефолт `9.5`, диапазон `3.0..18.0`)* — потолок множителя скорости (защита от перелётов через экран).
-- `--deadzone` *(дефолт `0.0`, диапазон `0.0..2.0`)* — порог отсечения шума (`1.1` гасит паразитные единичные тики дрейфа).
-- `--y-ratio` *(дефолт `1.15`, диапазон `0.8..1.4`)* — множитель вертикальной оси (`1.15` выравнивает усилие вверх-вниз на экранах 16:9).
+### Два движка обработки (`--engine v1 | v2`):
+* **`v1` (Impulse EMA):** каждый пакет `EV_REL` преобразуется в порцию пути с нелинейным усилением `gain = min(max_gain, base + slope * (mag / 1.5)^power)` и плавно раздаётся экспоненциальным фильтром (`--alpha`).
+* **`v2` (Velocity + One-Euro Filter):** переводит смещение за время `dt` в целевую скорость (`v = dx / dt`), устраняя пульсацию от склейки пакетов 7.5/15 мс. Сглаживание управляется адаптивным **фильтром одного евро (`One-Euro Filter`)**:
+  * `--min-cutoff` (Гц): сила фильтрации на малой скорости (убирает лесенку).
+  * `--beta`: скорость отключения фильтрации при ускорении (убирает инерцию на бросках).
+  * `--release-ms`: таймаут обнуления скорости после отпускания пальца.
 
-### Проверенные пресеты (в связке с `pointer_accel` в Sway)
-- **Активный (текущий дефолт — быстрый старт + линейный разгон на сильном нажатии):**
-  `--hz 250 --alpha 0.42 --base 3.10 --slope 0.45 --power 1.0 --max-gain 9.5 --deadzone 0.0 --y-ratio 1.15` *(Sway: `pointer_accel -0.55`)*
-- **Сбалансированный («золотая середина» — чуть мягче старт, активнее разгон):**
-  `--hz 250 --alpha 0.41 --base 2.50 --slope 0.98 --power 0.88 --max-gain 12.0 --deadzone 0.0 --y-ratio 1.15` *(Sway: `pointer_accel -0.65`)*
-- **Почти плоский (минимальная зависимость от силы нажатия):**
-  `--hz 250 --alpha 0.40 --base 2.40 --slope 0.08 --power 1.0 --max-gain 4.0 --deadzone 0.0 --y-ratio 1.15` *(Sway: `pointer_accel -0.75`)*
-- **Высокая отзывчивость (максимально лёгкий и быстрый ход):**
-  `--hz 250 --alpha 0.48 --base 2.80 --slope 1.15 --power 0.90 --max-gain 14.0 --deadzone 0.0 --y-ratio 1.15` *(Sway: `pointer_accel -0.55`)*
-- **Попиксельная точность с зажатым потолком:**
-  `--hz 250 --alpha 0.30 --base 1.80 --slope 0.35 --power 0.75 --max-gain 6.2 --deadzone 0.0 --y-ratio 1.15` *(Sway: `pointer_accel -0.75`)*
+### Конвейер векторной и физической коррекции (общий для `v1` и `v2`):
+1. **Auto-Zero Anti-Drift:** отсекает паразитный дрейф (серия из >18 идентичных единичных тиков `|ax|<=1, |ay|<=1` подряд).
+2. **Soft Magnetic Axis Pull (`--axis-snap`):** плавное притяжение траектории к осям X/Y через кубический `smoothstep` (убирает случайный боковой увод при выделении строк без скачка при выходе с «рельсов»).
+3. **Scaled Radial Deadzone (`--deadzone`):** вычитает порог из радиальной длины вектора с сохранением направления, обеспечивая плавный старт с `0.01` без ступеньки.
+4. **Anti-Snapback (`--snapback-ms`) & Reverse Braking:** подавляет одиночный обратный тик от распрямления резинки шляпки после броска и мгновенно сбрасывает остаточную инерцию при резком реверсе направления.
+5. **Phase-Locked & Curvature-Adaptive Vector (`--vec-smooth`):** удерживает фазу поперечной оси на «пустых» тиках диагонали (до 55 мс) и динамически ослабляет сглаживание угла пропорционально кривизне траектории ($\sin\theta$).
+6. **Universal Output Scale (`--scale`):** масштабирует выходной поток внутри C-демона (`0.10 .. 2.00`), позволяя держать композитор (Sway / Niri) в нейтральном профиле `flat` (`0`).
+7. **250 Гц Hi-Res Scroll (`--scroll-speed`):** перехватывает удержание `BTN_MIDDLE` и транслирует движение в попиксельные события `REL_WHEEL_HI_RES` / `REL_HWHEEL_HI_RES` (120 ед. = 1 щелчок `REL_WHEEL`) с жёсткой блокировкой оси X/Y. Короткий клик без движения транслируется как обычный `BTN_MIDDLE`.
 
-### Диагностика и управление сервисом
-- Статус и параметры запуска: `systemctl status trackpoint-smooth`
-- Список устройств ввода в Sway: `swaymsg -t get_inputs | grep -A 10 -i trackpoint`
-- Перезапуск сервиса: `sudo systemctl restart trackpoint-smooth`
+---
+
+## 3. Интерактивный тюнер `scripts/tp-tui.py` и персистентность
+* **Запуск:** `sudo -v && python3 ~/.dotfiles/scripts/tp-tui.py` (или `СКМ` по модулю `custom/sys` в Waybar).
+* **Управление:**
+  * `a` — переключение архитектуры `v1` <-> `v2` на лету.
+  * `Feel Morph (%)` + клавиша `m` — нелинейное морфирование всех параметров по кубической кривой Эрмита (`Balanced`, `Heavy-Sniper` / `Sniper-Lock`, `Feather-Flick` / `Snappy-Flick`, `Plateau-Cruise`).
+  * `Enter` — применить изменения в рантайме без перезаписи конфига.
+  * `s` — сохранить `TP_ARGS` и полный снимок состояния `TP_TUI_STATE` в `/var/lib/trackpoint-smooth/profile.env` (мгновенно подхватывается `systemd`-сервисом через `EnvironmentFile` без пересборки NixOS) + синхронизировать дефолты в `nixos/hosts/thin/default.nix`.
