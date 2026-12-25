@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 4e827ea (HEAD -> refactor, origin/refactor) feat(thinkpad): add release brake, dt weighting, and Holt trend lead filters
+* f06606a (HEAD -> refactor, origin/refactor) fix(thinkpad): implement knee threshold, hz-invariant EMA, and live binary sync
+* 4e827ea feat(thinkpad): add release brake, dt weighting, and Holt trend lead filters
 * 8f829d1 feat(thinkpad): add ortho corridor, phase lead, and updated v1 defaults
 * 26fdfc3 feat(thinkpad): add Catmull-Rom spline trajectory upscaling (--spline-up)
 * 3b8a5aa docs(thinkpad): document v1/v2 engines, vector pipeline, Hi-Res scroll, and tp-tui persistence
@@ -2442,7 +2443,7 @@ typedef struct {
     int hz, sens, speed, snapback_ms;
     double alpha, base, slope, power, max_gain, knee;
     double min_cutoff, beta, curve;
-    double deadzone, y_ratio, scale, scroll_speed, vec_smooth, spline_up, ortho_damp, phase_lead, release_brake, dt_weight, trend_lead;
+    double deadzone, y_ratio, up_boost, right_boost, scale, scroll_speed, vec_smooth, spline_up, ortho_damp, phase_lead, release_brake, dt_weight, trend_lead;
 } Config;
 
 static double now_sec(void) {
@@ -2490,7 +2491,7 @@ int main(int argc, char **argv) {
         .engine = 1, .hz = 250, .snapback_ms = 35, .sens = 175, .speed = 135,
         .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1, .knee = 0.00,
         .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
-        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65, .spline_up = 0.50, .ortho_damp = 0.35, .phase_lead = 0.25, .release_brake = 0.00, .dt_weight = 0.00, .trend_lead = 0.00
+        .deadzone = 0.0, .y_ratio = 1.00, .up_boost = 1.00, .right_boost = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65, .spline_up = 0.50, .ortho_damp = 0.35, .phase_lead = 0.25, .release_brake = 0.00, .dt_weight = 0.00, .trend_lead = 0.00
     };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--engine"))     c.engine     = (!strcmp(argv[++i], "v2") || !strcmp(argv[i], "2")) ? 2 : 1;
@@ -2509,6 +2510,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--curve"))      c.curve      = atof(argv[++i]);
         else if (!strcmp(argv[i], "--deadzone"))   c.deadzone   = atof(argv[++i]);
         else if (!strcmp(argv[i], "--y-ratio"))    c.y_ratio    = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--up-boost"))   c.up_boost   = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--right-boost")) c.right_boost = atof(argv[++i]);
         else if (!strcmp(argv[i], "--scale"))        c.scale        = atof(argv[++i]);
         else if (!strcmp(argv[i], "--scroll-speed")) c.scroll_speed = atof(argv[++i]);
         else if (!strcmp(argv[i], "--vec-smooth"))   c.vec_smooth   = atof(argv[++i]);
@@ -2596,7 +2599,7 @@ int main(int argc, char **argv) {
                         continue;
                     }
                     double now_ev = now_sec();
-                    double dx = ax, dy = ay * c.y_ratio, mag = hypot(dx, dy);
+                    double dx = ax * (ax > 0 ? c.right_boost : 1.0), dy = ay * c.y_ratio * (ay < 0 ? c.up_boost : 1.0), mag = hypot(dx, dy);
                     // Anti-Snapback: подавление одиночного обратного тика от распрямления резинки в течение 35 мс после броска
                     if (mag > 0.0 && mag <= 1.5 && c.snapback_ms > 0 && (now_ev - last_fast_t) < (c.snapback_ms / 1000.0) && (dx * last_dir_x + dy * last_dir_y) < 0.0) {
                         ax = ay = 0;
@@ -2951,7 +2954,7 @@ fi
       Restart = "always";
       RestartSec = 2;
       Nice = -15;
-      Environment = [ "TP_ARGS=--engine v1 --hz 120 --alpha 0.34 --base 3.55 --slope 0.40 --power 0.60 --max-gain 3.5 --deadzone 0.00 --y-ratio 1.00 --scale 0.39 --scroll-speed 0.25 --snapback-ms 35 --vec-smooth 1.00 --spline-up 1.00 --ortho-damp 1.00 --phase-lead 1.00 --release-brake 1.00 --dt-weight 1.00 --trend-lead 1.00" ];
+      Environment = [ "TP_ARGS=--engine v1 --hz 120 --alpha 0.28 --base 2.82 --slope 0.40 --power 0.97 --max-gain 8.3 --knee 1.27 --deadzone 0.00 --y-ratio 1.00 --up-boost 1.00 --right-boost 1.00 --scale 0.38 --scroll-speed 0.25 --snapback-ms 35 --vec-smooth 1.00 --spline-up 1.00 --ortho-damp 1.00 --phase-lead 1.00 --release-brake 1.00 --dt-weight 1.00 --trend-lead 1.00" ];
       EnvironmentFile = "-/var/lib/trackpoint-smooth/profile.env";
       ExecStart = pkgs.writeShellScript "tp-smooth-run" ''
         STORE_BIN="${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } "mkdir -p $out/bin && gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth"}/bin/trackpoint-smooth"
@@ -7208,7 +7211,9 @@ TMP_BIN = "/tmp/tp-tui-bin"
 COMMON_TAIL = [
     ("knee",       "Knee Threshold",  0.00,  0.00,  5.00,  0.05,  0.25, False),
     ("deadzone",   "Deadzone",        0.00,  0.00,  3.00,  0.05,  0.25, False),
-    ("y-ratio",    "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.05,  0.25, False),
+    ("y-ratio",     "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.05,  0.25, False),
+    ("up-boost",    "Up Boost",        1.00,  0.60,  1.40,  0.02,  0.10, False),
+    ("right-boost", "Right Boost",     1.00,  0.60,  1.40,  0.02,  0.10, False),
     ("scale",        "Output Scale",    0.50,  0.10,  2.00,  0.05,  0.25, False),
     ("scroll-speed", "Hi-Res Scroll",   1.00,  0.00,  3.00,  0.01,  0.10, False),
     ("snapback-ms",  "Snapback (ms)",     35,     0,    80,     5,    15, True),
@@ -7350,10 +7355,10 @@ def build_flags(engine, vals):
     if engine == "v1":
         return (f"--engine v1 --hz {int(vals['hz'])} --alpha {vals['alpha']:.2f} --base {vals['base']:.2f} "
                 f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} --knee {vals['knee']:.2f} "
-                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f} --release-brake {vals['release-brake']:.2f} --dt-weight {vals['dt-weight']:.2f} --trend-lead {vals['trend-lead']:.2f}")
+                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --up-boost {vals['up-boost']:.2f} --right-boost {vals['right-boost']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f} --release-brake {vals['release-brake']:.2f} --dt-weight {vals['dt-weight']:.2f} --trend-lead {vals['trend-lead']:.2f}")
     return (f"--engine v2 --hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
             f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} --knee {vals['knee']:.2f} "
-            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f} --release-brake {vals['release-brake']:.2f} --dt-weight {vals['dt-weight']:.2f} --trend-lead {vals['trend-lead']:.2f}")
+            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --up-boost {vals['up-boost']:.2f} --right-boost {vals['right-boost']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f} --release-brake {vals['release-brake']:.2f} --dt-weight {vals['dt-weight']:.2f} --trend-lead {vals['trend-lead']:.2f}")
 
 def apply_live(engine, vals):
     subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
@@ -7514,6 +7519,20 @@ PARAM_HELP = {
         "1.00: 1:1 как отдает датчик.",
         "1.12-1.20: компенсирует",
         "  широкий экран 16:9.",
+    ],
+    "up-boost": [
+        "Компенсация движения вверх:",
+        "Усиливает ход только при dy < 0",
+        "(разгибание пальца дается тяжелее,",
+        "чем тяга шляпки вниз).",
+        "1.00: выкл | 1.12-1.25: баланс.",
+    ],
+    "right-boost": [
+        "Компенсация движения вправо:",
+        "Усиливает ход только при dx > 0",
+        "(отведение указательного пальца",
+        "вправо слабее, чем сгибание влево).",
+        "1.00: выкл | 1.08-1.18: баланс.",
     ],
     "ortho-damp": [
         "Коридор доводки (Ortho Damp):",

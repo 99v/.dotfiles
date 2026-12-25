@@ -10,7 +10,9 @@ TMP_BIN = "/tmp/tp-tui-bin"
 COMMON_TAIL = [
     ("knee",       "Knee Threshold",  0.00,  0.00,  5.00,  0.05,  0.25, False),
     ("deadzone",   "Deadzone",        0.00,  0.00,  3.00,  0.05,  0.25, False),
-    ("y-ratio",    "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.05,  0.25, False),
+    ("y-ratio",     "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.05,  0.25, False),
+    ("up-boost",    "Up Boost",        1.00,  0.60,  1.40,  0.02,  0.10, False),
+    ("right-boost", "Right Boost",     1.00,  0.60,  1.40,  0.02,  0.10, False),
     ("scale",        "Output Scale",    0.50,  0.10,  2.00,  0.05,  0.25, False),
     ("scroll-speed", "Hi-Res Scroll",   1.00,  0.00,  3.00,  0.01,  0.10, False),
     ("snapback-ms",  "Snapback (ms)",     35,     0,    80,     5,    15, True),
@@ -152,10 +154,10 @@ def build_flags(engine, vals):
     if engine == "v1":
         return (f"--engine v1 --hz {int(vals['hz'])} --alpha {vals['alpha']:.2f} --base {vals['base']:.2f} "
                 f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} --knee {vals['knee']:.2f} "
-                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f} --release-brake {vals['release-brake']:.2f} --dt-weight {vals['dt-weight']:.2f} --trend-lead {vals['trend-lead']:.2f}")
+                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --up-boost {vals['up-boost']:.2f} --right-boost {vals['right-boost']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f} --release-brake {vals['release-brake']:.2f} --dt-weight {vals['dt-weight']:.2f} --trend-lead {vals['trend-lead']:.2f}")
     return (f"--engine v2 --hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
             f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} --knee {vals['knee']:.2f} "
-            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f} --release-brake {vals['release-brake']:.2f} --dt-weight {vals['dt-weight']:.2f} --trend-lead {vals['trend-lead']:.2f}")
+            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --up-boost {vals['up-boost']:.2f} --right-boost {vals['right-boost']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f} --release-brake {vals['release-brake']:.2f} --dt-weight {vals['dt-weight']:.2f} --trend-lead {vals['trend-lead']:.2f}")
 
 def apply_live(engine, vals):
     subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
@@ -316,6 +318,20 @@ PARAM_HELP = {
         "1.00: 1:1 как отдает датчик.",
         "1.12-1.20: компенсирует",
         "  широкий экран 16:9.",
+    ],
+    "up-boost": [
+        "Компенсация движения вверх:",
+        "Усиливает ход только при dy < 0",
+        "(разгибание пальца дается тяжелее,",
+        "чем тяга шляпки вниз).",
+        "1.00: выкл | 1.12-1.25: баланс.",
+    ],
+    "right-boost": [
+        "Компенсация движения вправо:",
+        "Усиливает ход только при dx > 0",
+        "(отведение указательного пальца",
+        "вправо слабее, чем сгибание влево).",
+        "1.00: выкл | 1.08-1.18: баланс.",
     ],
     "ortho-damp": [
         "Коридор доводки (Ortho Damp):",

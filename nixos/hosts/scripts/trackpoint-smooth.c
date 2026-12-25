@@ -22,7 +22,7 @@ typedef struct {
     int hz, sens, speed, snapback_ms;
     double alpha, base, slope, power, max_gain, knee;
     double min_cutoff, beta, curve;
-    double deadzone, y_ratio, scale, scroll_speed, vec_smooth, spline_up, ortho_damp, phase_lead, release_brake, dt_weight, trend_lead;
+    double deadzone, y_ratio, up_boost, right_boost, scale, scroll_speed, vec_smooth, spline_up, ortho_damp, phase_lead, release_brake, dt_weight, trend_lead;
 } Config;
 
 static double now_sec(void) {
@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
         .engine = 1, .hz = 250, .snapback_ms = 35, .sens = 175, .speed = 135,
         .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1, .knee = 0.00,
         .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
-        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65, .spline_up = 0.50, .ortho_damp = 0.35, .phase_lead = 0.25, .release_brake = 0.00, .dt_weight = 0.00, .trend_lead = 0.00
+        .deadzone = 0.0, .y_ratio = 1.00, .up_boost = 1.00, .right_boost = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65, .spline_up = 0.50, .ortho_damp = 0.35, .phase_lead = 0.25, .release_brake = 0.00, .dt_weight = 0.00, .trend_lead = 0.00
     };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--engine"))     c.engine     = (!strcmp(argv[++i], "v2") || !strcmp(argv[i], "2")) ? 2 : 1;
@@ -89,6 +89,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--curve"))      c.curve      = atof(argv[++i]);
         else if (!strcmp(argv[i], "--deadzone"))   c.deadzone   = atof(argv[++i]);
         else if (!strcmp(argv[i], "--y-ratio"))    c.y_ratio    = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--up-boost"))   c.up_boost   = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--right-boost")) c.right_boost = atof(argv[++i]);
         else if (!strcmp(argv[i], "--scale"))        c.scale        = atof(argv[++i]);
         else if (!strcmp(argv[i], "--scroll-speed")) c.scroll_speed = atof(argv[++i]);
         else if (!strcmp(argv[i], "--vec-smooth"))   c.vec_smooth   = atof(argv[++i]);
@@ -176,7 +178,7 @@ int main(int argc, char **argv) {
                         continue;
                     }
                     double now_ev = now_sec();
-                    double dx = ax, dy = ay * c.y_ratio, mag = hypot(dx, dy);
+                    double dx = ax * (ax > 0 ? c.right_boost : 1.0), dy = ay * c.y_ratio * (ay < 0 ? c.up_boost : 1.0), mag = hypot(dx, dy);
                     // Anti-Snapback: подавление одиночного обратного тика от распрямления резинки в течение 35 мс после броска
                     if (mag > 0.0 && mag <= 1.5 && c.snapback_ms > 0 && (now_ev - last_fast_t) < (c.snapback_ms / 1000.0) && (dx * last_dir_x + dy * last_dir_y) < 0.0) {
                         ax = ay = 0;
