@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* f06606a (HEAD -> refactor, origin/refactor) fix(thinkpad): implement knee threshold, hz-invariant EMA, and live binary sync
+* c9c1f50 (HEAD -> refactor, origin/refactor) feat(thinkpad): add directional finger asymmetry compensation (up/right boost)
+* f06606a fix(thinkpad): implement knee threshold, hz-invariant EMA, and live binary sync
 * 4e827ea feat(thinkpad): add release brake, dt weighting, and Holt trend lead filters
 * 8f829d1 feat(thinkpad): add ortho corridor, phase lead, and updated v1 defaults
 * 26fdfc3 feat(thinkpad): add Catmull-Rom spline trajectory upscaling (--spline-up)
@@ -2434,27 +2435,17 @@ func main() {
 #include <linux/input.h>
 #include <linux/uinput.h>
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
-
 typedef struct {
-    int engine; // 1 = impulse EMA, 2 = X250 velocity + One-Euro
-    int hz, sens, speed, snapback_ms;
-    double alpha, base, slope, power, max_gain, knee;
-    double min_cutoff, beta, curve;
-    double deadzone, y_ratio, up_boost, right_boost, scale, scroll_speed, vec_smooth, spline_up, ortho_damp, phase_lead, release_brake, dt_weight, trend_lead;
+    int hz, snapback_ms, mid_debounce_ms, mid_max_ms;
+    double alpha, dyn_alpha, base, slope, power, max_gain, knee;
+    double deadzone, micro_step, y_ratio, up_boost, right_boost, scale, scroll_speed;
+    double vec_smooth, spline_up, ortho_damp, phase_lead, release_brake, dt_weight, trend_lead;
 } Config;
 
 static double now_sec(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return ts.tv_sec + ts.tv_nsec * 1e-9;
-}
-
-static double oe_alpha(double dt, double cutoff) {
-    double tau = 1.0 / (2.0 * M_PI * cutoff);
-    return 1.0 / (1.0 + tau / dt);
 }
 
 static int find_tp(char *po, size_t psz, char *no, size_t nsz) {
@@ -2488,43 +2479,41 @@ static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
 
 int main(int argc, char **argv) {
     Config c = {
-        .engine = 1, .hz = 250, .snapback_ms = 35, .sens = 175, .speed = 135,
-        .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1, .knee = 0.00,
-        .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
-        .deadzone = 0.0, .y_ratio = 1.00, .up_boost = 1.00, .right_boost = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65, .spline_up = 0.50, .ortho_damp = 0.35, .phase_lead = 0.25, .release_brake = 0.00, .dt_weight = 0.00, .trend_lead = 0.00
+        .hz = 250, .snapback_ms = 35, .mid_debounce_ms = 65, .mid_max_ms = 260,
+        .alpha = 0.30, .dyn_alpha = 0.00, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1, .knee = 0.00,
+        .deadzone = 0.0, .micro_step = 0.00, .y_ratio = 1.00, .up_boost = 1.00, .right_boost = 1.00, .scale = 0.50, .scroll_speed = 1.00,
+        .vec_smooth = 0.65, .spline_up = 0.50, .ortho_damp = 0.35, .phase_lead = 0.25, .release_brake = 0.00, .dt_weight = 0.00, .trend_lead = 0.00
     };
     for (int i = 1; i + 1 < argc; i++) {
-        if      (!strcmp(argv[i], "--engine"))     c.engine     = (!strcmp(argv[++i], "v2") || !strcmp(argv[i], "2")) ? 2 : 1;
-        else if (!strcmp(argv[i], "--hz"))         c.hz         = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--snapback-ms")) c.snapback_ms = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--alpha"))      c.alpha      = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--base"))       c.base       = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--slope"))      c.slope      = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--power"))      c.power      = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--max-gain"))   c.max_gain   = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--knee"))       c.knee       = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--sens"))       c.sens       = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--speed"))      c.speed      = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--min-cutoff")) c.min_cutoff = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--beta"))       c.beta       = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--curve"))      c.curve      = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--deadzone"))   c.deadzone   = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--y-ratio"))    c.y_ratio    = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--up-boost"))   c.up_boost   = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--right-boost")) c.right_boost = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--scale"))        c.scale        = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--scroll-speed")) c.scroll_speed = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--vec-smooth"))   c.vec_smooth   = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--spline-up"))    c.spline_up    = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--ortho-damp"))   c.ortho_damp   = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--phase-lead"))   c.phase_lead   = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--release-brake")) c.release_brake = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--dt-weight"))     c.dt_weight     = atof(argv[++i]);
-        else if (!strcmp(argv[i], "--trend-lead"))    c.trend_lead    = atof(argv[++i]);
+        if      (!strcmp(argv[i], "--engine"))          i++;
+        else if (!strcmp(argv[i], "--hz"))              c.hz              = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--snapback-ms"))     c.snapback_ms     = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--mid-debounce-ms")) c.mid_debounce_ms = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--mid-max-ms"))      c.mid_max_ms      = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--alpha"))           c.alpha           = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--dyn-alpha"))       c.dyn_alpha       = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--base"))            c.base            = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--slope"))           c.slope           = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--power"))           c.power           = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--max-gain"))        c.max_gain        = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--knee"))            c.knee            = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--deadzone"))        c.deadzone        = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--micro-step"))      c.micro_step      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--y-ratio"))         c.y_ratio         = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--up-boost"))        c.up_boost        = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--right-boost"))     c.right_boost     = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--scale"))           c.scale           = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--scroll-speed"))    c.scroll_speed    = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--vec-smooth"))      c.vec_smooth      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--spline-up"))       c.spline_up       = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--ortho-damp"))      c.ortho_damp      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--phase-lead"))      c.phase_lead      = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--release-brake"))   c.release_brake   = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--dt-weight"))       c.dt_weight       = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--trend-lead"))      c.trend_lead      = atof(argv[++i]);
     }
     if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
     if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
-    if (c.min_cutoff < 0.05) c.min_cutoff = 0.05;
 
     char sp[512], dn[256];
     if (find_tp(sp, sizeof(sp), dn, sizeof(dn)) < 0) return 1;
@@ -2546,22 +2535,20 @@ int main(int argc, char **argv) {
     strcpy(us.name, "Elan TrackPoint Smooth");
     ioctl(ufd, UI_DEV_SETUP, &us); ioctl(ufd, UI_DEV_CREATE);
     nanosleep(&(struct timespec){0, 150000000}, NULL);
-    printf("Active [v%d]: %s (%s) | hz=%d\n", c.engine, sp, dn, c.hz);
+    printf("Active: %s (%s) | hz=%d\n", sp, dn, c.hz);
     fflush(stdout);
 
     struct pollfd pfd = { .fd = sfd, .events = POLLIN };
-    double tx = 0, ty = 0, rx = 0, ry = 0;
-    double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0;
+    double tx = 0, ty = 0, rx = 0, ry = 0, cur_alpha = c.alpha;
     double last_pkt = 0, last_tick = now_sec(), last_fast_t = 0, last_dir_x = 0, last_dir_y = 0, dir_x = 0, dir_y = 0, cross_x = 0, cross_y = 0, last_cx_t = 0, last_cy_t = 0;
     double sp_x0 = 0, sp_y0 = 0, sp_x1 = 0, sp_y1 = 0, sp_x2 = 0, sp_y2 = 0, sp_t = 0, lead_px = 0, lead_py = 0, lead_t = 0;
     double tr_bx = 0, tr_by = 0, tr_px = 0, tr_py = 0;
     int32_t ax = 0, ay = 0;
-    int mid_down = 0, mid_scrolled = 0, scroll_axis = 0; // 0=none, 1=Y, 2=X
+    int mid_down = 0, mid_scrolled = 0, scroll_axis = 0, mid_rel_pending = 0;
+    double mid_down_t = 0.0, mid_rel_t = 0.0, last_scroll_t = 0.0;
     double scr_rx = 0, scr_ry = 0, scr_vx = 0, scr_vy = 0;
     int32_t det_x = 0, det_y = 0, scr_acc_x = 0, scr_acc_y = 0;
     int ms = 1000 / c.hz < 1 ? 1 : 1000 / c.hz;
-    double sens_scale = c.sens / 128.0;
-    double speed_scale = (c.speed / 100.0) * 1.45;
 
     while (1) {
         if (poll(&pfd, 1, ms) > 0 && (pfd.revents & POLLIN)) {
@@ -2574,14 +2561,16 @@ int main(int argc, char **argv) {
                 } else if (ie.type == EV_KEY) {
                     if (ie.code == BTN_MIDDLE && c.scroll_speed > 0.0) {
                         if (ie.value == 1) {
-                            mid_down = 1; mid_scrolled = 0; scroll_axis = 0;
-                            scr_acc_x = scr_acc_y = det_x = det_y = 0;
-                        } else if (ie.value == 0) {
-                            if (!mid_scrolled) {
-                                emit(ufd, EV_KEY, BTN_MIDDLE, 1); emit(ufd, EV_SYN, SYN_REPORT, 0);
-                                emit(ufd, EV_KEY, BTN_MIDDLE, 0); emit(ufd, EV_SYN, SYN_REPORT, 0);
+                            if (mid_rel_pending) {
+                                mid_rel_pending = 0;
+                            } else {
+                                mid_down = 1; mid_scrolled = 0; scroll_axis = 0;
+                                mid_down_t = now_sec();
+                                scr_acc_x = scr_acc_y = det_x = det_y = 0;
                             }
-                            mid_down = 0; scroll_axis = 0;
+                        } else if (ie.value == 0 && mid_down) {
+                            mid_rel_pending = 1;
+                            mid_rel_t = now_sec();
                         }
                     } else {
                         emit(ufd, EV_KEY, ie.code, ie.value); emit(ufd, EV_SYN, SYN_REPORT, 0);
@@ -2590,17 +2579,19 @@ int main(int argc, char **argv) {
                     if (mid_down && c.scroll_speed > 0.0) {
                         scr_acc_x += ax; scr_acc_y += ay;
                         if (scroll_axis == 0) {
-                            if (abs(scr_acc_y) >= 3 && abs(scr_acc_y) >= abs(scr_acc_x)) scroll_axis = 1;
-                            else if (abs(scr_acc_x) >= 3) scroll_axis = 2;
+                            if (abs(scr_acc_y) >= 4 && abs(scr_acc_y) >= abs(scr_acc_x)) scroll_axis = 1;
+                            else if (abs(scr_acc_x) >= 4) scroll_axis = 2;
                         }
-                        if (scroll_axis == 1) { scr_vy += (-ay) * 18.0 * c.scroll_speed; mid_scrolled = 1; }
-                        else if (scroll_axis == 2) { scr_vx += ax * 18.0 * c.scroll_speed; mid_scrolled = 1; }
+                        if (scroll_axis == 1) { scr_vy += (-ay) * 18.0 * c.scroll_speed; mid_scrolled = 1; last_scroll_t = now_sec(); }
+                        else if (scroll_axis == 2) { scr_vx += ax * 18.0 * c.scroll_speed; mid_scrolled = 1; last_scroll_t = now_sec(); }
                         ax = ay = 0;
                         continue;
                     }
                     double now_ev = now_sec();
-                    double dx = ax * (ax > 0 ? c.right_boost : 1.0), dy = ay * c.y_ratio * (ay < 0 ? c.up_boost : 1.0), mag = hypot(dx, dy);
-                    // Anti-Snapback: подавление одиночного обратного тика от распрямления резинки в течение 35 мс после броска
+                    double dx = ax * (ax > 0 ? c.right_boost : 1.0);
+                    double dy = ay * c.y_ratio * (ay < 0 ? c.up_boost : 1.0);
+                    double mag = hypot(dx, dy);
+
                     if (mag > 0.0 && mag <= 1.5 && c.snapback_ms > 0 && (now_ev - last_fast_t) < (c.snapback_ms / 1000.0) && (dx * last_dir_x + dy * last_dir_y) < 0.0) {
                         ax = ay = 0;
                         continue;
@@ -2610,15 +2601,9 @@ int main(int argc, char **argv) {
                         last_dir_x = dx;
                         last_dir_y = dy;
                     }
-                    // Reverse Braking: мгновенный сброс накопленной инерции при резком реверсе направления
-                    if (c.engine == 1) {
-                        if (dx * tx < 0.0) tx = 0.0;
-                        if (dy * ty < 0.0) ty = 0.0;
-                    } else {
-                        if (dx * cvx < 0.0) { cvx = 0.0; dvx = 0.0; }
-                        if (dy * cvy < 0.0) { cvy = 0.0; dvy = 0.0; }
-                    }
-                    // 1. Phase-Locked Vector + 2. Curvature-Adaptive Angle Filter
+                    if (dx * tx < 0.0) tx = 0.0;
+                    if (dy * ty < 0.0) ty = 0.0;
+
                     if (mag > 0.0) {
                         if (fabs(dx) > 0.0) { cross_x = dx; last_cx_t = now_ev; }
                         if (fabs(dy) > 0.0) { cross_y = dy; last_cy_t = now_ev; }
@@ -2626,12 +2611,10 @@ int main(int argc, char **argv) {
                         double vdx = dx, vdy = dy;
                         if (c.vec_smooth > 0.0 && mag <= 3.0) {
                             double dt_cx = now_ev - last_cx_t, dt_cy = now_ev - last_cy_t;
-                            if (vdx == 0.0 && dt_cx > 0.0 && dt_cx < 0.055 && (cross_x * dir_x) > 0.0) {
+                            if (vdx == 0.0 && dt_cx > 0.0 && dt_cx < 0.055 && (cross_x * dir_x) > 0.0)
                                 vdx = cross_x * (1.0 - dt_cx / 0.055) * 0.65 * c.vec_smooth;
-                            }
-                            if (vdy == 0.0 && dt_cy > 0.0 && dt_cy < 0.055 && (cross_y * dir_y) > 0.0) {
+                            if (vdy == 0.0 && dt_cy > 0.0 && dt_cy < 0.055 && (cross_y * dir_y) > 0.0)
                                 vdy = cross_y * (1.0 - dt_cy / 0.055) * 0.65 * c.vec_smooth;
-                            }
                         }
                         double vmag = hypot(vdx, vdy);
                         double ux = vdx / vmag, uy = vdy / vmag;
@@ -2639,7 +2622,6 @@ int main(int argc, char **argv) {
                         if ((now_ev - last_pkt) > 0.045 || (ux * dir_x + uy * dir_y) < 0.0 || c.vec_smooth <= 0.0) {
                             dir_x = ux; dir_y = uy;
                         } else {
-                            // Адаптация по кривизне: sin(theta) = |ux*dir_y - uy*dir_x|
                             double sin_theta = fabs(ux * dir_y - uy * dir_x);
                             double curve_fade = 1.0 - sin_theta * 1.35;
                             if (curve_fade < 0.10) curve_fade = 0.10;
@@ -2651,7 +2633,6 @@ int main(int argc, char **argv) {
                             double dlen = hypot(dir_x, dir_y);
                             if (dlen > 1e-6) { dir_x /= dlen; dir_y /= dlen; }
                         }
-                        // Orthogonal Corridor: проекционное гашение поперечного рыскания при доводке
                         if (c.ortho_damp > 0.0 && mag <= 4.5 && hypot(dir_x, dir_y) > 0.5) {
                             double along = dx * dir_x + dy * dir_y;
                             double perp_x = dx - along * dir_x;
@@ -2666,7 +2647,7 @@ int main(int argc, char **argv) {
                             dy = dir_y * mag;
                         }
                     }
-                    // Vector Phase Lead: компенсация фазовой задержки конвейера упреждением
+
                     if (c.phase_lead > 0.0 && mag > 0.0) {
                         if ((now_ev - lead_t) < 0.045 && (dx * lead_px + dy * lead_py) > 0.0) {
                             double dvx = dx - lead_px, dvy = dy - lead_py;
@@ -2681,17 +2662,24 @@ int main(int argc, char **argv) {
                         }
                         lead_px = dx; lead_py = dy; lead_t = now_ev;
                     }
+
                     double raw_dt = (last_pkt > 0.0) ? (now_ev - last_pkt) : 0.012;
                     last_pkt = now_ev;
-                    if (c.engine == 1) {
-                        if (mag > c.deadzone) {
-                        // Inter-Arrival dt Weighting: ослабление редких одиночных тиков на медленной доводке
+
+                    if (mag > c.deadzone) {
+                        double dyn_t = (mag - 1.4) / 4.5;
+                        if (dyn_t < 0.0) dyn_t = 0.0;
+                        if (dyn_t > 1.0) dyn_t = 1.0;
+                        double target_alpha = c.alpha + (0.86 - c.alpha) * c.dyn_alpha * dyn_t;
+                        if (target_alpha > cur_alpha) cur_alpha = target_alpha;
+                        else cur_alpha += (target_alpha - cur_alpha) * 0.35;
+
                         if (c.dt_weight > 0.0 && mag <= 2.0 && raw_dt > 0.012 && raw_dt < 0.080) {
                             double w_dt = pow(0.012 / raw_dt, c.dt_weight * 0.85);
                             if (w_dt < 0.25) w_dt = 0.25;
                             dx *= w_dt; dy *= w_dt; mag *= w_dt;
                         }
-                        // Catmull-Rom Spline Upscale: сдвиг касательной по 3 последним сегментам дуги
+
                         if (c.spline_up > 0.0) {
                             if ((now_ev - sp_t) > 0.05 || (dx * sp_x2 + dy * sp_y2) < 0.0) {
                                 sp_x0 = sp_x1 = sp_x2 = dx;
@@ -2700,123 +2688,110 @@ int main(int argc, char **argv) {
                                 sp_x0 = sp_x1; sp_y0 = sp_y1;
                                 sp_x1 = sp_x2; sp_y1 = sp_y2;
                                 sp_x2 = dx;    sp_y2 = dy;
-                                // Касательная дуги Catmull-Rom: разность между входным и выходным вектором
-                                double curv_x = 0.25 * (sp_x2 - sp_x0);
-                                double curv_y = 0.25 * (sp_y2 - sp_y0);
-                                dx += curv_x * c.spline_up;
-                                dy += curv_y * c.spline_up;
+                                dx += 0.25 * (sp_x2 - sp_x0) * c.spline_up;
+                                dy += 0.25 * (sp_y2 - sp_y0) * c.spline_up;
                                 mag = hypot(dx, dy);
                             }
                             sp_t = now_ev;
                         }
-                            double eff_mag = (mag > c.knee) ? (mag - c.knee) : 0.0;
-                            double g = c.base + (eff_mag > 0.0 ? c.slope * pow(eff_mag / 1.5, c.power) : 0.0);
-                            if (g > c.max_gain) g = c.max_gain;
-                            double ix = dx * g, iy = dy * g;
-                            // Holt Alpha-Beta Trend Lead с временным затуханием и защитой от шума
-                            if (c.trend_lead > 0.0) {
-                                if (raw_dt > 0.045 || (ix * tr_px + iy * tr_py) < 0.0) {
-                                    tr_bx = tr_by = 0.0;
-                                } else {
-                                    double decay = exp(-raw_dt * 45.0);
-                                    tr_bx = 0.40 * (ix - tr_px) + 0.60 * tr_bx * decay;
-                                    tr_by = 0.40 * (iy - tr_py) + 0.60 * tr_by * decay;
-                                }
-                                tr_px = ix; tr_py = iy;
-                                double lead_x = tr_bx * c.trend_lead * 0.65;
-                                double lead_y = tr_by * c.trend_lead * 0.65;
-                                double lim = hypot(ix, iy) * 0.45;
-                                double lmag = hypot(lead_x, lead_y);
-                                if (lmag > lim && lmag > 1e-6) {
-                                    lead_x *= lim / lmag;
-                                    lead_y *= lim / lmag;
-                                }
-                                ix += lead_x;
-                                iy += lead_y;
+
+                        double eff_mag = (mag > c.knee) ? (mag - c.knee) : 0.0;
+                        double g = c.base + (eff_mag > 0.0 ? c.slope * pow(eff_mag / 1.5, c.power) : 0.0);
+                        if (g > c.max_gain) g = c.max_gain;
+                        double ix = dx * g, iy = dy * g;
+
+                        if (c.trend_lead > 0.0) {
+                            if (raw_dt > 0.045 || (ix * tr_px + iy * tr_py) < 0.0) {
+                                tr_bx = tr_by = 0.0;
+                            } else {
+                                double decay = exp(-raw_dt * 45.0);
+                                tr_bx = 0.40 * (ix - tr_px) + 0.60 * tr_bx * decay;
+                                tr_by = 0.40 * (iy - tr_py) + 0.60 * tr_by * decay;
                             }
-                            tx += ix; ty += iy;
+                            tr_px = ix; tr_py = iy;
+                            double lead_x = tr_bx * c.trend_lead * 0.65;
+                            double lead_y = tr_by * c.trend_lead * 0.65;
+                            double lim = hypot(ix, iy) * 0.45;
+                            double lmag = hypot(lead_x, lead_y);
+                            if (lmag > lim && lmag > 1e-6) {
+                                lead_x *= lim / lmag;
+                                lead_y *= lim / lmag;
+                            }
+                            ix += lead_x;
+                            iy += lead_y;
                         }
-                    } else {
-                        double dt = raw_dt;
-                        if (dt < 0.005) dt = 0.005;
-                        if (dt > 0.035) dt = 0.012;
-                        dx *= sens_scale; dy *= sens_scale; mag *= sens_scale;
-                        if (mag > c.deadzone) {
-                            double eff_mag = (mag > c.knee) ? (mag - c.knee) : 0.0;
-                            double rate = eff_mag / dt;
-                            double norm = rate / 220.0;
-                            double mult = (0.55 + (eff_mag > 0.0 ? 0.65 * pow(norm, c.curve) : 0.0)) * speed_scale;
-                            if (mult > 5.5) mult = 5.5;
-                            tvx = (dx / dt) * mult; tvy = (dy / dt) * mult;
-                        }
-                    }
-                    ax = ay = 0;
-                }
-            }
-        }
-        if (fabs(scr_vx) > 0.2 || fabs(scr_vy) > 0.2) {
-            double sx = scr_vx * 0.35, sy = scr_vy * 0.35;
-            scr_vx -= sx; scr_vy -= sy;
-            scr_rx += sx; scr_ry += sy;
-            int32_t hx = (int32_t)trunc(scr_rx), hy = (int32_t)trunc(scr_ry);
-            scr_rx -= hx; scr_ry -= hy;
-            if (hx || hy) {
+
+                        if (c.micro_step > 0.0 && raw_dt > 0.110 && abs(ax) <= 1 && abs(ay) <= 1 && c.scale > 0.0) {
+                            double im = hypot(ix, iy), target_m = 1.02 / c.scale;
+                            if (im > target_m) {
+double s_ms = 1.0 - c.micro_step * (1.0 - target_m / im);
+ix *= s_ms; iy *= s_ms; rx = 0.0; ry = 0.0;
+}
+}
+tx += ix; ty += iy;
+}
+ax = ay = 0;
+}
+}
+}
+if (fabs(scr_vx) > 0.2 || fabs(scr_vy) > 0.2) {
+double sx = scr_vx * 0.35, sy = scr_vy * 0.35;
+scr_vx -= sx; scr_vy -= sy;
+scr_rx += sx; scr_ry += sy;
+int32_t hx = (int32_t)trunc(scr_rx), hy = (int32_t)trunc(scr_ry);
+scr_rx -= hx; scr_ry -= hy;
+if (hx || hy) {
 #ifdef REL_WHEEL_HI_RES
-                if (hy) emit(ufd, EV_REL, REL_WHEEL_HI_RES, hy);
-                if (hx) emit(ufd, EV_REL, REL_HWHEEL_HI_RES, hx);
+if (hy) emit(ufd, EV_REL, REL_WHEEL_HI_RES, hy);
+if (hx) emit(ufd, EV_REL, REL_HWHEEL_HI_RES, hx);
 #endif
-                det_y += hy; det_x += hx;
-                int32_t wy = det_y / 120, wx = det_x / 120;
-                if (wy) { emit(ufd, EV_REL, REL_WHEEL, wy); det_y -= wy * 120; }
-                if (wx) { emit(ufd, EV_REL, REL_HWHEEL, wx); det_x -= wx * 120; }
-                emit(ufd, EV_SYN, SYN_REPORT, 0);
-            }
-        } else { scr_vx = scr_vy = 0; }
-        int32_t ox = 0, oy = 0;
-        double now = now_sec();
-        double tick_dt = now - last_tick;
-        if (tick_dt <= 0.0 || tick_dt > 0.02) tick_dt = 1.0 / c.hz;
-        last_tick = now;
-        if (c.engine == 1) {
-            if (fabs(tx) < 0.01 && fabs(ty) < 0.01) { tx = ty = 0; continue; }
-            double eff_alpha = c.alpha;
-            // Asymmetric Attack/Release: резкое торможение остатка при отпускании пальца (>14 мс без пакетов)
-            if (c.release_brake > 0.0 && last_pkt > 0.0) {
-                double idle_t = now - last_pkt;
-                if (idle_t > 0.014) {
-                    double ramp = (idle_t - 0.014) / 0.025;
-                    if (ramp > 1.0) ramp = 1.0;
-                    double target_a = c.alpha + (0.92 - c.alpha) * c.release_brake;
-                    eff_alpha = c.alpha + (target_a - c.alpha) * ramp;
-                }
-            }
-            // Нормировка EMA на базовые 250 Гц, чтобы кривая не зависела от --hz
-            double step_alpha = (eff_alpha >= 0.999) ? 1.0 : (1.0 - pow(1.0 - eff_alpha, tick_dt * 250.0));
-            double sx = tx * step_alpha, sy = ty * step_alpha;
-            tx -= sx; ty -= sy; rx += sx * c.scale; ry += sy * c.scale;
-            ox = (int32_t)trunc(rx); oy = (int32_t)trunc(ry);
-            rx -= ox; ry -= oy;
-        } else {
-            double hold_t = 0.022 - 0.013 * c.release_brake;
-            if (now - last_pkt > hold_t) { tvx = 0; tvy = 0; }
-            double a_d = oe_alpha(tick_dt, 1.0);
-            dvx += (((tvx - cvx) / tick_dt) - dvx) * a_d;
-            dvy += (((tvy - cvy) / tick_dt) - dvy) * a_d;
-            double a = oe_alpha(tick_dt, c.min_cutoff + c.beta * hypot(dvx, dvy));
-            cvx += (tvx - cvx) * a; cvy += (tvy - cvy) * a;
-            if (fabs(cvx) < 1.0 && fabs(cvy) < 1.0 && tvx == 0 && tvy == 0) {
-                cvx = cvy = dvx = dvy = 0; continue;
-            }
-            rx += cvx * tick_dt * c.scale; ry += cvy * tick_dt * c.scale;
-            ox = (int32_t)trunc(rx); oy = (int32_t)trunc(ry);
-            rx -= ox; ry -= oy;
-        }
-        if (ox || oy) {
-            if (ox) emit(ufd, EV_REL, REL_X, ox);
-            if (oy) emit(ufd, EV_REL, REL_Y, oy);
-            emit(ufd, EV_SYN, SYN_REPORT, 0);
-        }
-    }
+det_y += hy; det_x += hx;
+int32_t wy = det_y / 120, wx = det_x / 120;
+if (wy) { emit(ufd, EV_REL, REL_WHEEL, wy); det_y -= wy * 120; }
+if (wx) { emit(ufd, EV_REL, REL_HWHEEL, wx); det_x -= wx * 120; }
+emit(ufd, EV_SYN, SYN_REPORT, 0);
+}
+} else { scr_vx = scr_vy = 0; }
+int32_t ox = 0, oy = 0;
+double now = now_sec();
+if (mid_rel_pending && (now - mid_rel_t) * 1000.0 >= c.mid_debounce_ms) {
+double held_ms = (mid_rel_t - mid_down_t) * 1000.0;
+int after_scroll = (last_scroll_t > 0.0 && (mid_rel_t - last_scroll_t) < 0.22);
+if (!mid_scrolled && !after_scroll && held_ms >= 15.0 && (c.mid_max_ms <= 0 || held_ms <= c.mid_max_ms)) {
+emit(ufd, EV_KEY, BTN_MIDDLE, 1); emit(ufd, EV_SYN, SYN_REPORT, 0);
+emit(ufd, EV_KEY, BTN_MIDDLE, 0); emit(ufd, EV_SYN, SYN_REPORT, 0);
+}
+mid_down = 0; scroll_axis = 0; mid_rel_pending = 0;
+}
+double tick_dt = now - last_tick;
+if (tick_dt <= 0.0 || tick_dt > 0.02) tick_dt = 1.0 / c.hz;
+last_tick = now;
+if (fabs(tx) < 0.01 && fabs(ty) < 0.01) {
+tx = ty = 0;
+cur_alpha = c.alpha;
+continue;
+}
+double eff_alpha = cur_alpha;
+if (c.release_brake > 0.0 && last_pkt > 0.0) {
+double idle_t = now - last_pkt;
+if (idle_t > 0.014) {
+double ramp = (idle_t - 0.014) / 0.025;
+if (ramp > 1.0) ramp = 1.0;
+double target_a = eff_alpha + (0.92 - eff_alpha) * c.release_brake;
+eff_alpha = eff_alpha + (target_a - eff_alpha) * ramp;
+}
+}
+double step_alpha = (eff_alpha >= 0.999) ? 1.0 : (1.0 - pow(1.0 - eff_alpha, tick_dt * 250.0));
+double sx = tx * step_alpha, sy = ty * step_alpha;
+tx -= sx; ty -= sy; rx += sx * c.scale; ry += sy * c.scale;
+ox = (int32_t)trunc(rx); oy = (int32_t)trunc(ry);
+rx -= ox; ry -= oy;
+if (ox || oy) {
+if (ox) emit(ufd, EV_REL, REL_X, ox);
+if (oy) emit(ufd, EV_REL, REL_Y, oy);
+emit(ufd, EV_SYN, SYN_REPORT, 0);
+}
+}
 }
 
 ```
@@ -2954,7 +2929,7 @@ fi
       Restart = "always";
       RestartSec = 2;
       Nice = -15;
-      Environment = [ "TP_ARGS=--engine v1 --hz 120 --alpha 0.28 --base 2.82 --slope 0.40 --power 0.97 --max-gain 8.3 --knee 1.27 --deadzone 0.00 --y-ratio 1.00 --up-boost 1.00 --right-boost 1.00 --scale 0.38 --scroll-speed 0.25 --snapback-ms 35 --vec-smooth 1.00 --spline-up 1.00 --ortho-damp 1.00 --phase-lead 1.00 --release-brake 1.00 --dt-weight 1.00 --trend-lead 1.00" ];
+      Environment = [ "TP_ARGS=--hz 120 --alpha 0.28 --dyn-alpha 0.30 --base 2.82 --slope 0.40 --power 0.97 --max-gain 8.3 --knee 1.27 --deadzone 0.00 --micro-step 0.00 --y-ratio 1.00 --up-boost 1.00 --right-boost 1.00 --scale 0.38 --scroll-speed 0.25 --mid-debounce-ms 35 --mid-max-ms 260 --snapback-ms 35 --vec-smooth 1.00 --spline-up 1.00 --ortho-damp 1.00 --phase-lead 1.00 --release-brake 1.00 --dt-weight 1.00 --trend-lead 1.00" ];
       EnvironmentFile = "-/var/lib/trackpoint-smooth/profile.env";
       ExecStart = pkgs.writeShellScript "tp-smooth-run" ''
         STORE_BIN="${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } "mkdir -p $out/bin && gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth"}/bin/trackpoint-smooth"
@@ -7208,126 +7183,81 @@ C_SRC = REPO / "nixos/hosts/scripts/trackpoint-smooth.c"
 THIN_NIX = REPO / "nixos/hosts/thin/default.nix"
 TMP_BIN = "/tmp/tp-tui-bin"
 
-COMMON_TAIL = [
-    ("knee",       "Knee Threshold",  0.00,  0.00,  5.00,  0.05,  0.25, False),
-    ("deadzone",   "Deadzone",        0.00,  0.00,  3.00,  0.05,  0.25, False),
-    ("y-ratio",     "Y-Axis Ratio",    1.00,  0.50,  2.00,  0.05,  0.25, False),
-    ("up-boost",    "Up Boost",        1.00,  0.60,  1.40,  0.02,  0.10, False),
-    ("right-boost", "Right Boost",     1.00,  0.60,  1.40,  0.02,  0.10, False),
-    ("scale",        "Output Scale",    0.50,  0.10,  2.00,  0.05,  0.25, False),
-    ("scroll-speed", "Hi-Res Scroll",   1.00,  0.00,  3.00,  0.01,  0.10, False),
-    ("snapback-ms",  "Snapback (ms)",     35,     0,    80,     5,    15, True),
-    ("vec-smooth",   "Vector Angle",    0.65,  0.00,  1.00,  0.05,  0.20, False),
-    ("spline-up",    "Spline Upscale",  0.50,  0.00,  1.00,  0.05,  0.20, False),
-    ("ortho-damp",   "Ortho Corridor",  0.35,  0.00,  1.00,  0.05,  0.20, False),
-    ("phase-lead",    "Phase Lead",      0.25,  0.00,  1.00,  0.05,  0.20, False),
-    ("release-brake", "Release Brake",   0.00,  0.00,  1.00,  0.05,  0.20, False),
-    ("dt-weight",     "dt Weighting",    0.00,  0.00,  1.00,  0.05,  0.20, False),
-    ("trend-lead",    "Trend Lead",      0.00,  0.00,  1.00,  0.05,  0.20, False),
+PARAMS = [
+    ("hz",              "Frequency (Hz)",  250,   60,  500,   10,   50, True),
+    ("alpha",           "EMA Smoothing",  0.30, 0.05, 1.00, 0.05, 0.25, False),
+    ("dyn-alpha",       "Dynamic Alpha",  0.00, 0.00, 1.00, 0.05, 0.20, False),
+    ("base",            "Base Speed",     3.15, 0.50, 6.00, 0.05, 0.25, False),
+    ("slope",           "Accel Slope",    0.45, 0.00, 3.00, 0.05, 0.25, False),
+    ("power",           "Curve Power",    0.98, 0.30, 2.50, 0.05, 0.25, False),
+    ("max-gain",        "Max Gain Clamp",  9.1,  2.0, 25.0,  0.5,  2.0, False),
+    ("knee",            "Knee Threshold", 0.00, 0.00, 5.00, 0.05, 0.25, False),
+    ("deadzone",        "Deadzone",       0.00, 0.00, 3.00, 0.05, 0.25, False),
+    ("micro-step",      "Micro-Step Lock",0.00, 0.00, 1.00, 0.05, 0.20, False),
+    ("y-ratio",         "Y-Axis Ratio",   1.00, 0.50, 2.00, 0.05, 0.25, False),
+    ("up-boost",        "Up Boost",       1.00, 0.60, 1.40, 0.02, 0.10, False),
+    ("right-boost",     "Right Boost",    1.00, 0.60, 1.40, 0.02, 0.10, False),
+    ("scale",           "Output Scale",   0.50, 0.10, 2.00, 0.05, 0.25, False),
+    ("scroll-speed",    "Hi-Res Scroll",  1.00, 0.00, 3.00, 0.01, 0.10, False),
+    ("mid-debounce-ms", "Mid Debounce ms",  65,    0,  150,    5,   20, True),
+    ("mid-max-ms",      "Mid Click Max",   260,  100,  600,   20,   60, True),
+    ("snapback-ms",     "Snapback (ms)",    35,    0,   80,    5,   15, True),
+    ("vec-smooth",      "Vector Angle",   0.65, 0.00, 1.00, 0.05, 0.20, False),
+    ("spline-up",       "Spline Upscale", 0.50, 0.00, 1.00, 0.05, 0.20, False),
+    ("ortho-damp",      "Ortho Corridor", 0.35, 0.00, 1.00, 0.05, 0.20, False),
+    ("phase-lead",      "Phase Lead",     0.25, 0.00, 1.00, 0.05, 0.20, False),
+    ("release-brake",   "Release Brake",  0.00, 0.00, 1.00, 0.05, 0.20, False),
+    ("dt-weight",       "dt Weighting",   0.00, 0.00, 1.00, 0.05, 0.20, False),
+    ("trend-lead",      "Trend Lead",     0.00, 0.00, 1.00, 0.05, 0.20, False),
 ]
 
-PARAMS_V1 = [
-    ("hz",       "Frequency (Hz)",  250,   60,  500,   10,   50, True),
-    ("alpha",    "EMA Smoothing",  0.30, 0.05, 1.00, 0.05, 0.25, False),
-    ("base",     "Base Speed",     3.15, 0.50, 6.00, 0.05, 0.25, False),
-    ("slope",    "Accel Slope",    0.45, 0.00, 3.00, 0.05, 0.25, False),
-    ("power",    "Curve Power",    0.98, 0.30, 2.50, 0.05, 0.25, False),
-    ("max-gain", "Max Gain Clamp",  9.1,  2.0, 25.0,  0.5,  2.0, False),
-] + COMMON_TAIL
+INT_KEYS = {k for k, _, _, _, _, _, _, is_int in PARAMS if is_int}
 
-PARAMS_V2 = [
-    ("hz",         "Frequency (Hz)",    250,    60,   500,    10,    50, True),
-    ("sens",       "Sensitivity",       175,    40,   255,     5,    20, True),
-    ("speed",      "Speed",             135,    30,   255,     5,    20, True),
-    ("min-cutoff", "1E Min Cutoff",    1.10,  0.20,  6.00,  0.05,  0.25, False),
-    ("beta",       "1E Speed Beta",   0.008, 0.000, 0.050, 0.002, 0.010, False),
-    ("curve",      "Response Curve",    1.30,  0.50,  2.50,  0.05,  0.25, False),
-] + COMMON_TAIL
-
-PRESETS_V1 = {
-    "1": ("v1 Active",    dict(hz=250, alpha=0.30, base=3.15, slope=0.45, power=0.98, **{"max-gain":9.1, "deadzone":0.0, "y-ratio":1.00, "scale":0.50})),
-    "2": ("v1 Balanced",  dict(hz=250, alpha=0.41, base=2.50, slope=0.98, power=0.88, **{"max-gain":12.0, "deadzone":0.0, "y-ratio":1.15, "scale":0.35})),
-    "3": ("v1 Flat",      dict(hz=250, alpha=0.40, base=2.40, slope=0.08, power=1.00, **{"max-gain":4.0, "deadzone":0.0, "y-ratio":1.15, "scale":0.25})),
-    "4": ("v1 Precision", dict(hz=250, alpha=0.30, base=1.80, slope=0.35, power=0.75, **{"max-gain":6.2, "deadzone":0.0, "y-ratio":1.15, "scale":0.25})),
+PRESETS = {
+    "1": ("Active",    dict(hz=250, alpha=0.30, **{"dyn-alpha":0.25}, base=3.15, slope=0.45, power=0.98, **{"max-gain":9.1, "deadzone":0.0, "y-ratio":1.00, "scale":0.50})),
+    "2": ("Balanced",  dict(hz=250, alpha=0.41, **{"dyn-alpha":0.20}, base=2.50, slope=0.98, power=0.88, **{"max-gain":12.0, "deadzone":0.0, "y-ratio":1.15, "scale":0.35})),
+    "3": ("Flat",      dict(hz=250, alpha=0.40, **{"dyn-alpha":0.10}, base=2.40, slope=0.08, power=1.00, **{"max-gain":4.0, "deadzone":0.0, "y-ratio":1.15, "scale":0.25})),
+    "4": ("Precision", dict(hz=250, alpha=0.26, **{"dyn-alpha":0.35}, base=1.80, slope=0.35, power=0.75, **{"max-gain":6.2, "deadzone":0.0, "y-ratio":1.15, "scale":0.25})),
 }
-
-PRESETS_V2 = {
-    "1": ("1E Balanced",   dict(hz=250, sens=175, speed=135, **{"min-cutoff":1.10, "beta":0.008}, curve=1.30, deadzone=0.0, **{"y-ratio":1.12, "scale":0.40})),
-    "2": ("1E Anti-Stair", dict(hz=250, sens=190, speed=145, **{"min-cutoff":0.65, "beta":0.012}, curve=1.25, deadzone=0.0, **{"y-ratio":1.12, "scale":0.30})),
-    "3": ("1E Snappy",     dict(hz=250, sens=180, speed=140, **{"min-cutoff":1.80, "beta":0.015}, curve=1.35, deadzone=0.0, **{"y-ratio":1.12, "scale":0.45})),
-    "4": ("1E Sniper",     dict(hz=250, sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, deadzone=0.0, **{"y-ratio":1.10, "scale":0.30})),
-}
-
 
 MORPH_MODES = [
     ("Balanced", [
-        (0,   dict(alpha=0.25, base=1.90, slope=0.35, power=0.80, **{"max-gain":6.5},  **{"scale":0.25})),
-        (50,  dict(alpha=0.60, base=2.40, slope=1.10, power=1.25, **{"max-gain":15.0}, **{"scale":0.40})),
-        (100, dict(alpha=0.80, base=3.40, slope=1.65, power=1.55, **{"max-gain":22.0}, **{"scale":0.50})),
+        (0,   dict(alpha=0.25, **{"dyn-alpha":0.15}, base=1.90, slope=0.35, power=0.80, **{"max-gain":6.5,  "scale":0.25})),
+        (50,  dict(alpha=0.55, **{"dyn-alpha":0.25}, base=2.40, slope=1.10, power=1.25, **{"max-gain":15.0, "scale":0.40})),
+        (100, dict(alpha=0.75, **{"dyn-alpha":0.40}, base=3.40, slope=1.65, power=1.55, **{"max-gain":22.0, "scale":0.50})),
     ]),
     ("Heavy-Sniper", [
-        (0,   dict(knee=2.20, alpha=0.20, base=1.70, slope=0.20, power=0.85, **{"max-gain":5.0},  **{"scale":0.20})),
-        (50,  dict(knee=1.50, alpha=0.26, base=2.50, slope=0.35, power=0.95, **{"max-gain":7.5},  **{"scale":0.35})),
-        (100, dict(knee=0.80, alpha=0.32, base=3.50, slope=0.50, power=1.00, **{"max-gain":10.0}, **{"scale":0.45})),
+        (0,   dict(knee=2.20, alpha=0.20, **{"dyn-alpha":0.10}, base=1.70, slope=0.20, power=0.85, **{"max-gain":5.0,  "scale":0.20})),
+        (50,  dict(knee=1.50, alpha=0.26, **{"dyn-alpha":0.25}, base=2.50, slope=0.35, power=0.95, **{"max-gain":7.5,  "scale":0.35})),
+        (100, dict(knee=0.80, alpha=0.32, **{"dyn-alpha":0.40}, base=3.50, slope=0.50, power=1.00, **{"max-gain":10.0, "scale":0.45})),
     ]),
     ("Feather-Flick", [
-        (0,   dict(alpha=0.45, base=1.80, slope=0.50, power=1.10, **{"max-gain":8.0},  **{"scale":0.25})),
-        (50,  dict(alpha=0.65, base=2.15, slope=1.35, power=1.55, **{"max-gain":18.0}, **{"scale":0.35})),
-        (100, dict(alpha=0.85, base=2.45, slope=2.40, power=2.05, **{"max-gain":30.0}, **{"scale":0.45})),
+        (0,   dict(alpha=0.40, **{"dyn-alpha":0.25}, base=1.80, slope=0.50, power=1.10, **{"max-gain":8.0,  "scale":0.25})),
+        (50,  dict(alpha=0.60, **{"dyn-alpha":0.45}, base=2.15, slope=1.35, power=1.55, **{"max-gain":18.0, "scale":0.35})),
+        (100, dict(alpha=0.80, **{"dyn-alpha":0.65}, base=2.45, slope=2.40, power=2.05, **{"max-gain":30.0, "scale":0.45})),
     ]),
     ("Plateau-Cruise", [
-        (0,   dict(alpha=0.45, base=2.40, slope=0.06, power=0.70, **{"max-gain":4.0},  **{"scale":0.30})),
-        (50,  dict(alpha=0.55, base=3.10, slope=0.10, power=0.65, **{"max-gain":5.5},  **{"scale":0.40})),
-        (100, dict(alpha=0.65, base=3.80, slope=0.15, power=0.60, **{"max-gain":7.0},  **{"scale":0.50})),
+        (0,   dict(alpha=0.45, **{"dyn-alpha":0.05}, base=2.40, slope=0.06, power=0.70, **{"max-gain":4.0,  "scale":0.30})),
+        (50,  dict(alpha=0.55, **{"dyn-alpha":0.15}, base=3.10, slope=0.10, power=0.65, **{"max-gain":5.5,  "scale":0.40})),
+        (100, dict(alpha=0.65, **{"dyn-alpha":0.25}, base=3.80, slope=0.15, power=0.60, **{"max-gain":7.0,  "scale":0.50})),
     ]),
 ]
 
-MORPH_MODES_V2 = [
-    ("Balanced", [
-        (0,   dict(sens=145, speed=110, **{"min-cutoff":0.75, "beta":0.005}, curve=1.20, **{"scale":0.30})),
-        (50,  dict(sens=175, speed=135, **{"min-cutoff":1.10, "beta":0.008}, curve=1.30, **{"scale":0.40})),
-        (100, dict(sens=215, speed=165, **{"min-cutoff":1.65, "beta":0.014}, curve=1.45, **{"scale":0.50})),
-    ]),
-    ("Anti-Stair", [
-        (0,   dict(sens=155, speed=120, **{"min-cutoff":0.45, "beta":0.006}, curve=1.15, **{"scale":0.25})),
-        (50,  dict(sens=190, speed=145, **{"min-cutoff":0.65, "beta":0.012}, curve=1.25, **{"scale":0.30})),
-        (100, dict(sens=230, speed=175, **{"min-cutoff":0.95, "beta":0.020}, curve=1.35, **{"scale":0.40})),
-    ]),
-    ("Snappy-Flick", [
-        (0,   dict(sens=150, speed=115, **{"min-cutoff":1.20, "beta":0.008}, curve=1.25, **{"scale":0.35})),
-        (50,  dict(sens=180, speed=140, **{"min-cutoff":1.80, "beta":0.015}, curve=1.35, **{"scale":0.45})),
-        (100, dict(sens=220, speed=180, **{"min-cutoff":2.60, "beta":0.026}, curve=1.55, **{"scale":0.55})),
-    ]),
-    ("Sniper-Lock", [
-        (0,   dict(knee=2.20, sens=120, speed=95,  **{"min-cutoff":0.40, "beta":0.003}, curve=1.35, **{"scale":0.25})),
-        (50,  dict(knee=1.50, sens=145, speed=115, **{"min-cutoff":0.55, "beta":0.005}, curve=1.45, **{"scale":0.30})),
-        (100, dict(knee=0.80, sens=175, speed=140, **{"min-cutoff":0.85, "beta":0.009}, curve=1.55, **{"scale":0.40})),
-    ]),
-]
-
-def apply_morph(vals, pct, mode_idx=0, engine="v1"):
+def apply_morph(vals, pct, mode_idx=0):
     pct = max(0, min(100, int(pct)))
-    modes = MORPH_MODES if engine == "v1" else MORPH_MODES_V2
-    _, nodes = modes[mode_idx % len(modes)]
+    _, nodes = MORPH_MODES[mode_idx % len(MORPH_MODES)]
     p0, n0 = nodes[0] if pct <= 50 else nodes[1]
     p1, n1 = nodes[1] if pct <= 50 else nodes[2]
     t = (pct - p0) / float(p1 - p0)
     t = t * t * (3.0 - 2.0 * t)
     for k in n0:
         v = n0[k] + (n1[k] - n0[k]) * t
-        if k in ("sens", "speed"):
-            vals[k] = int(round(v))
-        elif k == "beta":
-            vals[k] = round(v, 4)
-        elif k == "max-gain":
-            vals[k] = round(v, 1)
-        else:
-            vals[k] = round(v, 2)
+        vals[k] = round(v, 1) if k == "max-gain" else round(v, 2)
 
 def load_current():
-    vals = {k: d for k, _, d, *_ in (PARAMS_V1 + PARAMS_V2)}
+    vals = {k: d for k, _, d, *_ in PARAMS}
     vals["feel"] = 50
-    engine, morph_mode = "v1", 0
+    morph_mode = 0
     env_file = Path("/var/lib/trackpoint-smooth/profile.env")
     if env_file.exists():
         raw = env_file.read_text()
@@ -7335,41 +7265,44 @@ def load_current():
         if m_state:
             try:
                 st = json.loads(m_state.group(1))
-                engine = st.get("engine", engine)
                 morph_mode = int(st.get("morph_mode", morph_mode))
                 vals["feel"] = int(st.get("feel", 50))
-                vals.update(st.get("vals", {}))
-                return engine, morph_mode, vals
+                for k, v in st.get("vals", {}).items():
+                    if k in vals:
+                        vals[k] = v
+                return morph_mode, vals
             except Exception:
                 pass
     sources = ([env_file.read_text()] if env_file.exists() else []) + ([THIN_NIX.read_text()] if THIN_NIX.exists() else [])
     if sources:
         txt = sources[0]
-        if "--engine v2" in txt: engine = "v2"
         for k in vals:
             m = re.search(rf"--{k}\s+([0-9.]+)", txt)
-            if m: vals[k] = int(float(m.group(1))) if k in ("hz", "sens", "speed", "snapback-ms") else float(m.group(1))
-    return engine, morph_mode, vals
+            if m:
+                vals[k] = int(float(m.group(1))) if k in INT_KEYS else float(m.group(1))
+    return morph_mode, vals
 
-def build_flags(engine, vals):
-    if engine == "v1":
-        return (f"--engine v1 --hz {int(vals['hz'])} --alpha {vals['alpha']:.2f} --base {vals['base']:.2f} "
-                f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} --knee {vals['knee']:.2f} "
-                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --up-boost {vals['up-boost']:.2f} --right-boost {vals['right-boost']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f} --release-brake {vals['release-brake']:.2f} --dt-weight {vals['dt-weight']:.2f} --trend-lead {vals['trend-lead']:.2f}")
-    return (f"--engine v2 --hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
-            f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} --knee {vals['knee']:.2f} "
-            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --up-boost {vals['up-boost']:.2f} --right-boost {vals['right-boost']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f} --release-brake {vals['release-brake']:.2f} --dt-weight {vals['dt-weight']:.2f} --trend-lead {vals['trend-lead']:.2f}")
+def build_flags(vals):
+    parts = []
+    for k, _, _, _, _, _, _, is_int in PARAMS:
+        if is_int:
+            parts.append(f"--{k} {int(vals[k])}")
+        elif k == "max-gain":
+            parts.append(f"--{k} {vals[k]:.1f}")
+        else:
+            parts.append(f"--{k} {vals[k]:.2f}")
+    return " ".join(parts)
 
-def apply_live(engine, vals):
+def apply_live(vals):
     subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
     subprocess.run(["sudo", "pkill", "-9", "-x", "tp-tui-bin"], stderr=subprocess.DEVNULL)
-    cmd = ["sudo", TMP_BIN] + build_flags(engine, vals).split()
+    cmd = ["sudo", TMP_BIN] + build_flags(vals).split()
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.20)
 
-def save_to_repo(engine, morph_mode, vals):
-    flags = build_flags(engine, vals)
-    state_json = json.dumps({"engine": engine, "morph_mode": morph_mode, "feel": int(vals.get("feel", 50)), "vals": vals}, separators=(",", ":"))
+def save_to_repo(morph_mode, vals):
+    flags = build_flags(vals)
+    state_json = json.dumps({"morph_mode": morph_mode, "feel": int(vals.get("feel", 50)), "vals": vals}, separators=(",", ":"))
     env_payload = f'TP_ARGS="{flags}"\nTP_TUI_STATE=\'{state_json}\'\n'
     subprocess.run(["sudo", "mkdir", "-p", "/var/lib/trackpoint-smooth"], stderr=subprocess.DEVNULL)
     subprocess.run(["sudo", "install", "-m", "0755", TMP_BIN, "/var/lib/trackpoint-smooth/trackpoint-smooth"], stderr=subprocess.DEVNULL)
@@ -7380,9 +7313,9 @@ def save_to_repo(engine, morph_mode, vals):
         stderr=subprocess.DEVNULL,
     )
     if THIN_NIX.exists():
-        t = THIN_NIX.read_text()
-        t = re.sub(r'(?:--engine\s+v[12]\s+)?--hz\s+\d+[^"\';]*', flags, t, count=1)
-        THIN_NIX.write_text(t)
+        t_nix = THIN_NIX.read_text()
+        t_nix = re.sub(r'(?:--engine\s+v[12]\s+)?--hz\s+\d+[^"\';]*', flags, t_nix, count=1)
+        THIN_NIX.write_text(t_nix)
 
 def safe_addstr(win, y, x, text, attr=0):
     h, w = win.getmaxyx()
@@ -7409,6 +7342,15 @@ PARAM_HELP = {
         "(кратно 60 Гц экрану X390).",
         "Выше = плавнее, но лишний",
         "оверхед; ниже 120 = лесенка.",
+    ],
+    "dyn-alpha": [
+        "Динамическая Alpha (на фликах):",
+        "На медленной доводке работает",
+        "мягкий базовый EMA Smoothing,",
+        "а при резком броске (mag > 1.4)",
+        "прозрачность растет до 0.86,",
+        "убирая кисель при перелетах.",
+        "0.00: выкл | 0.25-0.45: оптимум.",
     ],
     "alpha": [
         "Инерция / сглаживание (EMA):",
@@ -7504,6 +7446,13 @@ PARAM_HELP = {
         "  (скорость не растет от силы).",
         "Выше порога: резкий турбо-бросок.",
     ],
+    "micro-step": [
+        "Попиксельный старт (Micro-Step):",
+        "Ограничивает первый импульс после",
+        "паузы (>110 мс) строго до 1 пкс,",
+        "убирая проскок на мелких целях.",
+        "0.00: выкл | 0.70-1.00: 1-пкс клик.",
+    ],
     "deadzone": [
         "Мертвая зона датчика:",
         "Отсекает тики с магнитудой",
@@ -7591,6 +7540,20 @@ PARAM_HELP = {
         "распрямления резинки шляпки.",
         "0: выкл | 35 мс: оптимум.",
     ],
+    "mid-debounce-ms": [
+        "Антидребезг кнопки СКМ (мс):",
+        "Склеивает микро-разрывы контакта,",
+        "когда зажатая кнопка СКМ отходит",
+        "при скролле или удержании.",
+        "65 мс: убирает ложную вставку.",
+    ],
+    "mid-max-ms": [
+        "Макс. время среднего клика (мс):",
+        "Если зажал СКМ дольше порога,",
+        "отпускание не вызывает клик",
+        "(вставку PRIMARY-буфера).",
+        "260 мс: защита при удержании.",
+    ],
     "scroll-speed": [
         "Плавный Hi-Res скролл (СКМ):",
         "120 ед. = 1 шаг колеса (попикс.).",
@@ -7649,20 +7612,18 @@ def main(stdscr):
     curses.use_default_colors()
     curses.init_pair(1, curses.COLOR_CYAN, -1); curses.init_pair(2, curses.COLOR_GREEN, -1); curses.init_pair(3, curses.COLOR_YELLOW, -1)
     subprocess.run(["gcc", "-O2", str(C_SRC), "-lm", "-o", TMP_BIN], check=True)
-    saved_eng, saved_morph, saved = load_current()
-    engine, vals = saved_eng, dict(saved)
+    saved_morph, saved = load_current()
+    vals = dict(saved)
     idx, morph_mode, dirty = 0, saved_morph, False
-    status = f"Active engine: {engine.upper()} (press 'a' to switch v1/v2)"
-    apply_live(engine, vals)
+    status = "Active: Impulse EPA + Dynamic Alpha"
+    apply_live(vals)
     try:
         while True:
-            params = [("feel", "Feel Morph (%)", 50, 0, 100, 1, 10, True)] + (PARAMS_V1 if engine == "v1" else PARAMS_V2)
-            presets = PRESETS_V1 if engine == "v1" else PRESETS_V2
+            params = [("feel", "Feel Morph (%)", 50, 0, 100, 1, 10, True)] + PARAMS
             idx %= len(params)
-            eng_title = "v1: Impulse EMA" if engine == "v1" else "v2: Velocity + 1-Euro"
             stdscr.erase()
-            safe_addstr(stdscr, 1, 2, f"Elan TrackPoint Unified Tuner  [{eng_title}]", curses.A_BOLD | curses.color_pair(1))
-            safe_addstr(stdscr, 2, 2, "a: switch v1/v2 | m: morph mode | j/k: select | h/l: step (H/L: fast) | e: type", curses.A_DIM)
+            safe_addstr(stdscr, 1, 2, "Elan TrackPoint Unified Tuner", curses.A_BOLD | curses.color_pair(1))
+            safe_addstr(stdscr, 2, 2, "m: morph mode | j/k: select | h/l: step (H/L: fast) | e: type", curses.A_DIM)
             safe_addstr(stdscr, 3, 2, "Enter: apply | 1-4: presets | r: reset | s: save to nix | q: quit", curses.A_DIM)
             scr_h, _ = stdscr.getmaxyx()
             max_rows = max(8, scr_h - 10)
@@ -7672,13 +7633,13 @@ def main(stdscr):
                 real_i = win_start + row_i
                 v = vals[key]; ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
                 bar = "#" * int(round(ratio * 24)) + "-" * (24 - int(round(ratio * 24)))
-                v_str = f"{int(v):4d}" if is_int else (f"{v:6.3f}" if key == "beta" else f"{v:6.2f}")
-                if key == "feel": label = f"Feel [{(MORPH_MODES if engine == 'v1' else MORPH_MODES_V2)[morph_mode % 4][0]}]"
-                safe_addstr(stdscr, 5 + row_i, 2, f" {label:<18} [{bar}] {v_str} ", curses.A_REVERSE | curses.A_BOLD if real_i == idx else 0)
+                v_str = f"{int(v):4d}" if is_int else f"{v:6.2f}"
+                if key == "feel": label = f"Feel [{MORPH_MODES[morph_mode % len(MORPH_MODES)][0]}]"
+                safe_addstr(stdscr, 5 + row_i, 2, f"  {label:<18} [{bar}] {v_str} ", curses.A_REVERSE | curses.A_BOLD if real_i == idx else 0)
             cur_key = params[idx][0]
             draw_help_panel(stdscr, cur_key, vals[cur_key])
             footer_y = 5 + len(vis_params) + 1
-            p_bar = "  ".join(f"[{k}] {v[0]}" for k, v in presets.items())
+            p_bar = "  ".join("[" + k + "] " + v[0] for k, v in PRESETS.items())
             safe_addstr(stdscr, footer_y, 2, f"Presets: {p_bar}", curses.color_pair(3))
             safe_addstr(stdscr, footer_y + 1, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
             stdscr.refresh()
@@ -7688,39 +7649,35 @@ def main(stdscr):
             if ch in (ord("q"), ord("Q"), 27): break
             elif ch in (ord("m"), ord("M")):
                 morph_mode = (morph_mode + 1) % len(MORPH_MODES)
-                apply_morph(vals, vals["feel"], morph_mode, engine)
+                apply_morph(vals, vals["feel"], morph_mode)
                 dirty = True
-                status = f"Morph ({engine}): {(MORPH_MODES if engine == 'v1' else MORPH_MODES_V2)[morph_mode % 4][0]} ({vals['feel']}%)"
-            elif ch in (ord("a"), ord("A")):
-                engine = "v2" if engine == "v1" else "v1"
-                apply_live(engine, vals); dirty = False
-                status = f"Switched architecture -> {engine.upper()}!"
+                status = f"Morph: {MORPH_MODES[morph_mode % len(MORPH_MODES)][0]} ({vals['feel']}%)"
             elif ch in (curses.KEY_UP, ord("k"), ord("K")): idx = (idx - 1) % len(params)
             elif ch in (curses.KEY_DOWN, ord("j"), ord("J")): idx = (idx + 1) % len(params)
-            elif ch in (curses.KEY_LEFT, ord("h"), curses.KEY_SLEFT, ord("H")):
-                nv = max(vmin, vals[key] - (big if ch in (curses.KEY_SLEFT, ord("H")) else step))
+            elif ch in (curses.KEY_LEFT, ord('h'), curses.KEY_SLEFT, ord('H')):
+                nv = max(vmin, vals[key] - (big if ch in (curses.KEY_SLEFT, ord('H')) else step))
                 vals[key] = int(round(nv)) if is_int else round(nv, 4)
-                if key == "feel": apply_morph(vals, vals["feel"], morph_mode, engine)
+                if key == "feel": apply_morph(vals, vals["feel"], morph_mode)
                 dirty = True; status = f"Pending: {label} = {vals[key]}"
-            elif ch in (curses.KEY_RIGHT, ord("l"), curses.KEY_SRIGHT, ord("L")):
-                nv = min(vmax, vals[key] + (big if ch in (curses.KEY_SRIGHT, ord("L")) else step))
+            elif ch in (curses.KEY_RIGHT, ord('l'), curses.KEY_SRIGHT, ord('L')):
+                nv = min(vmax, vals[key] + (big if ch in (curses.KEY_SRIGHT, ord('L')) else step))
                 vals[key] = int(round(nv)) if is_int else round(nv, 4)
-                if key == "feel": apply_morph(vals, vals["feel"], morph_mode, engine)
+                if key == "feel": apply_morph(vals, vals["feel"], morph_mode)
                 dirty = True; status = f"Pending: {label} = {vals[key]}"
             elif ch in (ord("e"), ord("E")):
                 nv = prompt_value(stdscr, label, vals[key], vmin, vmax, is_int)
                 if nv is not None:
                     vals[key] = nv
-                    if key == "feel": apply_morph(vals, vals["feel"], morph_mode, engine)
+                    if key == "feel": apply_morph(vals, vals["feel"], morph_mode)
                     dirty = True; status = f"Pending: {label} = {vals[key]}"
-            elif ch in (10, 13, curses.KEY_ENTER): apply_live(engine, vals); dirty = False; status = f"Applied {engine.upper()} live!"
-            elif 49 <= ch <= 52 and chr(ch) in presets:
-                pname, pvals = presets[chr(ch)]; vals.update(pvals); apply_live(engine, vals); dirty = False; status = f"Preset: {pname}"
+            elif ch in (10, 13, curses.KEY_ENTER): apply_live(vals) ; dirty = False; status = "Applied live!"
+            elif 49 <= ch <= 52 and chr(ch) in PRESETS:
+                pname, pvals = PRESETS[chr(ch)]; vals.update(pvals); apply_live(vals); dirty = False; status = f"Preset: {pname}"
             elif ch in (curses.KEY_BACKSPACE, 127, 8): vals[key] = saved[key]; dirty = True; status = f"Reset {label} -> {vals[key]}"
-            elif ch in (ord("r"), ord("R")): engine = saved_eng; morph_mode = saved_morph; vals = dict(saved); apply_live(engine, vals); dirty = False; status = "Reset to saved"
+            elif ch in (ord("r"), ord("R")): morph_mode = saved_morph; vals = dict(saved); apply_live(vals); dirty = False; status = "Reset to saved"
             elif ch in (ord("s"), ord("S")):
-                if dirty: apply_live(engine, vals); dirty = False
-                save_to_repo(engine, morph_mode, vals); saved_eng = engine; saved_morph = morph_mode; saved = dict(vals); status = f"Saved {engine.upper()} to thin/default.nix!"
+                if dirty: apply_live(vals) ; dirty = False
+                save_to_repo(morph_mode, vals); saved_morph = morph_mode; saved = dict(vals); status = "Saved to thin/default.nix!"
     finally:
         subprocess.run(["sudo", "pkill", "-9", "-x", "tp-tui-bin"], stderr=subprocess.DEVNULL)
         if os.path.exists(TMP_BIN): os.remove(TMP_BIN)
