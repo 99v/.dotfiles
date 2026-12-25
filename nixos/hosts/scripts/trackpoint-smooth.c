@@ -22,7 +22,7 @@ typedef struct {
     int hz, sens, speed, snapback_ms;
     double alpha, base, slope, power, max_gain;
     double min_cutoff, beta, curve;
-    double deadzone, y_ratio, scale, scroll_speed, vec_smooth, spline_up, ortho_damp, phase_lead;
+    double deadzone, y_ratio, scale, scroll_speed, vec_smooth, spline_up, ortho_damp, phase_lead, release_brake, dt_weight, trend_lead;
 } Config;
 
 static double now_sec(void) {
@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
         .engine = 1, .hz = 250, .snapback_ms = 35, .sens = 175, .speed = 135,
         .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1,
         .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
-        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65, .spline_up = 0.50, .ortho_damp = 0.35, .phase_lead = 0.25
+        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65, .spline_up = 0.50, .ortho_damp = 0.35, .phase_lead = 0.25, .release_brake = 0.00, .dt_weight = 0.00, .trend_lead = 0.00
     };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--engine"))     c.engine     = (!strcmp(argv[++i], "v2") || !strcmp(argv[i], "2")) ? 2 : 1;
@@ -94,6 +94,9 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--spline-up"))    c.spline_up    = atof(argv[++i]);
         else if (!strcmp(argv[i], "--ortho-damp"))   c.ortho_damp   = atof(argv[++i]);
         else if (!strcmp(argv[i], "--phase-lead"))   c.phase_lead   = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--release-brake")) c.release_brake = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--dt-weight"))     c.dt_weight     = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--trend-lead"))    c.trend_lead    = atof(argv[++i]);
     }
     if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
     if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
@@ -127,6 +130,7 @@ int main(int argc, char **argv) {
     double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0;
     double last_pkt = 0, last_tick = now_sec(), last_fast_t = 0, last_dir_x = 0, last_dir_y = 0, dir_x = 0, dir_y = 0, cross_x = 0, cross_y = 0, last_cx_t = 0, last_cy_t = 0;
     double sp_x0 = 0, sp_y0 = 0, sp_x1 = 0, sp_y1 = 0, sp_x2 = 0, sp_y2 = 0, sp_t = 0, lead_px = 0, lead_py = 0, lead_t = 0;
+    double tr_bx = 0, tr_by = 0, tr_px = 0, tr_py = 0;
     int32_t ax = 0, ay = 0;
     int mid_down = 0, mid_scrolled = 0, scroll_axis = 0; // 0=none, 1=Y, 2=X
     double scr_rx = 0, scr_ry = 0, scr_vx = 0, scr_vy = 0;
@@ -253,8 +257,16 @@ int main(int argc, char **argv) {
                         }
                         lead_px = dx; lead_py = dy; lead_t = now_ev;
                     }
+                    double raw_dt = (last_pkt > 0.0) ? (now_ev - last_pkt) : 0.012;
+                    last_pkt = now_ev;
                     if (c.engine == 1) {
                         if (mag > c.deadzone) {
+                        // Inter-Arrival dt Weighting: ослабление редких одиночных тиков на медленной доводке
+                        if (c.dt_weight > 0.0 && mag <= 2.0 && raw_dt > 0.012 && raw_dt < 0.080) {
+                            double w_dt = pow(0.012 / raw_dt, c.dt_weight * 0.85);
+                            if (w_dt < 0.25) w_dt = 0.25;
+                            dx *= w_dt; dy *= w_dt; mag *= w_dt;
+                        }
                         // Catmull-Rom Spline Upscale: сдвиг касательной по 3 последним сегментам дуги
                         if (c.spline_up > 0.0) {
                             if ((now_ev - sp_t) > 0.05 || (dx * sp_x2 + dy * sp_y2) < 0.0) {
@@ -275,7 +287,20 @@ int main(int argc, char **argv) {
                         }
                             double g = c.base + c.slope * pow(mag / 1.5, c.power);
                             if (g > c.max_gain) g = c.max_gain;
-                            tx += dx * g; ty += dy * g;
+                            double ix = dx * g, iy = dy * g;
+                            // Holt Alpha-Beta Trend Lead: прогноз прироста импульса для снятия фазовой задержки
+                            if (c.trend_lead > 0.0) {
+                                if (raw_dt > 0.045 || (ix * tr_px + iy * tr_py) < 0.0) {
+                                    tr_bx = tr_by = 0.0;
+                                } else {
+                                    tr_bx = 0.45 * (ix - tr_px) + 0.55 * tr_bx;
+                                    tr_by = 0.45 * (iy - tr_py) + 0.55 * tr_by;
+                                }
+                                tr_px = ix; tr_py = iy;
+                                ix += tr_bx * c.trend_lead * 0.75;
+                                iy += tr_by * c.trend_lead * 0.75;
+                            }
+                            tx += ix; ty += iy;
                         }
                     } else {
                         double t = now_sec();
@@ -317,7 +342,18 @@ int main(int argc, char **argv) {
         int32_t ox = 0, oy = 0;
         if (c.engine == 1) {
             if (fabs(tx) < 0.01 && fabs(ty) < 0.01) { tx = ty = 0; continue; }
-            double sx = tx * c.alpha, sy = ty * c.alpha;
+            double eff_alpha = c.alpha;
+            // Asymmetric Attack/Release: резкое торможение остатка при отпускании пальца (>14 мс без пакетов)
+            if (c.release_brake > 0.0 && last_pkt > 0.0) {
+                double idle_t = now_sec() - last_pkt;
+                if (idle_t > 0.014) {
+                    double ramp = (idle_t - 0.014) / 0.025;
+                    if (ramp > 1.0) ramp = 1.0;
+                    double target_a = c.alpha + (0.92 - c.alpha) * c.release_brake;
+                    eff_alpha = c.alpha + (target_a - c.alpha) * ramp;
+                }
+            }
+            double sx = tx * eff_alpha, sy = ty * eff_alpha;
             tx -= sx; ty -= sy; rx += sx * c.scale; ry += sy * c.scale;
             ox = (int32_t)trunc(rx); oy = (int32_t)trunc(ry);
             rx -= ox; ry -= oy;
