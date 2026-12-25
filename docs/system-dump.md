@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 8f829d1 (HEAD -> refactor, origin/refactor) feat(thinkpad): add ortho corridor, phase lead, and updated v1 defaults
+* 4e827ea (HEAD -> refactor, origin/refactor) feat(thinkpad): add release brake, dt weighting, and Holt trend lead filters
+* 8f829d1 feat(thinkpad): add ortho corridor, phase lead, and updated v1 defaults
 * 26fdfc3 feat(thinkpad): add Catmull-Rom spline trajectory upscaling (--spline-up)
 * 3b8a5aa docs(thinkpad): document v1/v2 engines, vector pipeline, Hi-Res scroll, and tp-tui persistence
 * 7dc3605 feat(thinkpad): update thin host configuration for trackpoint smoother
@@ -2439,7 +2440,7 @@ func main() {
 typedef struct {
     int engine; // 1 = impulse EMA, 2 = X250 velocity + One-Euro
     int hz, sens, speed, snapback_ms;
-    double alpha, base, slope, power, max_gain;
+    double alpha, base, slope, power, max_gain, knee;
     double min_cutoff, beta, curve;
     double deadzone, y_ratio, scale, scroll_speed, vec_smooth, spline_up, ortho_damp, phase_lead, release_brake, dt_weight, trend_lead;
 } Config;
@@ -2487,7 +2488,7 @@ static void emit(int fd, uint16_t t, uint16_t c, int32_t v) {
 int main(int argc, char **argv) {
     Config c = {
         .engine = 1, .hz = 250, .snapback_ms = 35, .sens = 175, .speed = 135,
-        .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1,
+        .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1, .knee = 0.00,
         .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
         .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65, .spline_up = 0.50, .ortho_damp = 0.35, .phase_lead = 0.25, .release_brake = 0.00, .dt_weight = 0.00, .trend_lead = 0.00
     };
@@ -2500,6 +2501,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--slope"))      c.slope      = atof(argv[++i]);
         else if (!strcmp(argv[i], "--power"))      c.power      = atof(argv[++i]);
         else if (!strcmp(argv[i], "--max-gain"))   c.max_gain   = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--knee"))       c.knee       = atof(argv[++i]);
         else if (!strcmp(argv[i], "--sens"))       c.sens       = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--speed"))      c.speed      = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--min-cutoff")) c.min_cutoff = atof(argv[++i]);
@@ -2704,34 +2706,43 @@ int main(int argc, char **argv) {
                             }
                             sp_t = now_ev;
                         }
-                            double g = c.base + c.slope * pow(mag / 1.5, c.power);
+                            double eff_mag = (mag > c.knee) ? (mag - c.knee) : 0.0;
+                            double g = c.base + (eff_mag > 0.0 ? c.slope * pow(eff_mag / 1.5, c.power) : 0.0);
                             if (g > c.max_gain) g = c.max_gain;
                             double ix = dx * g, iy = dy * g;
-                            // Holt Alpha-Beta Trend Lead: прогноз прироста импульса для снятия фазовой задержки
+                            // Holt Alpha-Beta Trend Lead с временным затуханием и защитой от шума
                             if (c.trend_lead > 0.0) {
                                 if (raw_dt > 0.045 || (ix * tr_px + iy * tr_py) < 0.0) {
                                     tr_bx = tr_by = 0.0;
                                 } else {
-                                    tr_bx = 0.45 * (ix - tr_px) + 0.55 * tr_bx;
-                                    tr_by = 0.45 * (iy - tr_py) + 0.55 * tr_by;
+                                    double decay = exp(-raw_dt * 45.0);
+                                    tr_bx = 0.40 * (ix - tr_px) + 0.60 * tr_bx * decay;
+                                    tr_by = 0.40 * (iy - tr_py) + 0.60 * tr_by * decay;
                                 }
                                 tr_px = ix; tr_py = iy;
-                                ix += tr_bx * c.trend_lead * 0.75;
-                                iy += tr_by * c.trend_lead * 0.75;
+                                double lead_x = tr_bx * c.trend_lead * 0.65;
+                                double lead_y = tr_by * c.trend_lead * 0.65;
+                                double lim = hypot(ix, iy) * 0.45;
+                                double lmag = hypot(lead_x, lead_y);
+                                if (lmag > lim && lmag > 1e-6) {
+                                    lead_x *= lim / lmag;
+                                    lead_y *= lim / lmag;
+                                }
+                                ix += lead_x;
+                                iy += lead_y;
                             }
                             tx += ix; ty += iy;
                         }
                     } else {
-                        double t = now_sec();
-                        double dt = (last_pkt > 0) ? (t - last_pkt) : 0.012;
-                        if (dt < 0.006) dt = 0.006;
+                        double dt = raw_dt;
+                        if (dt < 0.005) dt = 0.005;
                         if (dt > 0.035) dt = 0.012;
-                        last_pkt = t;
                         dx *= sens_scale; dy *= sens_scale; mag *= sens_scale;
                         if (mag > c.deadzone) {
-                            double rate = mag / dt;
+                            double eff_mag = (mag > c.knee) ? (mag - c.knee) : 0.0;
+                            double rate = eff_mag / dt;
                             double norm = rate / 220.0;
-                            double mult = (0.55 + 0.65 * pow(norm, c.curve)) * speed_scale;
+                            double mult = (0.55 + (eff_mag > 0.0 ? 0.65 * pow(norm, c.curve) : 0.0)) * speed_scale;
                             if (mult > 5.5) mult = 5.5;
                             tvx = (dx / dt) * mult; tvy = (dy / dt) * mult;
                         }
@@ -2759,12 +2770,16 @@ int main(int argc, char **argv) {
             }
         } else { scr_vx = scr_vy = 0; }
         int32_t ox = 0, oy = 0;
+        double now = now_sec();
+        double tick_dt = now - last_tick;
+        if (tick_dt <= 0.0 || tick_dt > 0.02) tick_dt = 1.0 / c.hz;
+        last_tick = now;
         if (c.engine == 1) {
             if (fabs(tx) < 0.01 && fabs(ty) < 0.01) { tx = ty = 0; continue; }
             double eff_alpha = c.alpha;
             // Asymmetric Attack/Release: резкое торможение остатка при отпускании пальца (>14 мс без пакетов)
             if (c.release_brake > 0.0 && last_pkt > 0.0) {
-                double idle_t = now_sec() - last_pkt;
+                double idle_t = now - last_pkt;
                 if (idle_t > 0.014) {
                     double ramp = (idle_t - 0.014) / 0.025;
                     if (ramp > 1.0) ramp = 1.0;
@@ -2772,16 +2787,15 @@ int main(int argc, char **argv) {
                     eff_alpha = c.alpha + (target_a - c.alpha) * ramp;
                 }
             }
-            double sx = tx * eff_alpha, sy = ty * eff_alpha;
+            // Нормировка EMA на базовые 250 Гц, чтобы кривая не зависела от --hz
+            double step_alpha = (eff_alpha >= 0.999) ? 1.0 : (1.0 - pow(1.0 - eff_alpha, tick_dt * 250.0));
+            double sx = tx * step_alpha, sy = ty * step_alpha;
             tx -= sx; ty -= sy; rx += sx * c.scale; ry += sy * c.scale;
             ox = (int32_t)trunc(rx); oy = (int32_t)trunc(ry);
             rx -= ox; ry -= oy;
         } else {
-            double now = now_sec();
-            double tick_dt = now - last_tick;
-            if (tick_dt <= 0.0 || tick_dt > 0.02) tick_dt = 1.0 / c.hz;
-            last_tick = now;
-            if (now - last_pkt > 0.022) { tvx = 0; tvy = 0; }
+            double hold_t = 0.022 - 0.013 * c.release_brake;
+            if (now - last_pkt > hold_t) { tvx = 0; tvy = 0; }
             double a_d = oe_alpha(tick_dt, 1.0);
             dvx += (((tvx - cvx) / tick_dt) - dvx) * a_d;
             dvy += (((tvy - cvy) / tick_dt) - dvy) * a_d;
@@ -2937,13 +2951,15 @@ fi
       Restart = "always";
       RestartSec = 2;
       Nice = -15;
-      Environment = [ "TP_ARGS=--engine v1 --hz 480 --alpha 0.39 --base 4.25 --slope 0.40 --power 0.60 --max-gain 3.5 --deadzone 0.00 --y-ratio 1.00 --scale 0.39 --scroll-speed 0.25 --snapback-ms 35 --vec-smooth 1.00 --spline-up 1.00 --ortho-damp 1.00 --phase-lead 1.00 --release-brake 1.00 --dt-weight 1.00 --trend-lead 1.00" ];
+      Environment = [ "TP_ARGS=--engine v1 --hz 120 --alpha 0.34 --base 3.55 --slope 0.40 --power 0.60 --max-gain 3.5 --deadzone 0.00 --y-ratio 1.00 --scale 0.39 --scroll-speed 0.25 --snapback-ms 35 --vec-smooth 1.00 --spline-up 1.00 --ortho-damp 1.00 --phase-lead 1.00 --release-brake 1.00 --dt-weight 1.00 --trend-lead 1.00" ];
       EnvironmentFile = "-/var/lib/trackpoint-smooth/profile.env";
-      ExecStart = pkgs.writeShellScript "tp-smooth-run" (
-        "exec "
-        + "${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } "mkdir -p $out/bin && gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth"}/bin/trackpoint-smooth "
-        + "$TP_ARGS"
-      );
+      ExecStart = pkgs.writeShellScript "tp-smooth-run" ''
+        STORE_BIN="${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } "mkdir -p $out/bin && gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth"}/bin/trackpoint-smooth"
+        if [ -x /var/lib/trackpoint-smooth/trackpoint-smooth ] && [ /var/lib/trackpoint-smooth/trackpoint-smooth -nt "$STORE_BIN" ]; then
+          exec /var/lib/trackpoint-smooth/trackpoint-smooth $TP_ARGS
+        fi
+        exec "$STORE_BIN" $TP_ARGS
+      '';
     };
   };
 
@@ -7333,10 +7349,10 @@ def load_current():
 def build_flags(engine, vals):
     if engine == "v1":
         return (f"--engine v1 --hz {int(vals['hz'])} --alpha {vals['alpha']:.2f} --base {vals['base']:.2f} "
-                f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} "
+                f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} --knee {vals['knee']:.2f} "
                 f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f} --release-brake {vals['release-brake']:.2f} --dt-weight {vals['dt-weight']:.2f} --trend-lead {vals['trend-lead']:.2f}")
     return (f"--engine v2 --hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
-            f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} "
+            f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} --knee {vals['knee']:.2f} "
             f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f} --release-brake {vals['release-brake']:.2f} --dt-weight {vals['dt-weight']:.2f} --trend-lead {vals['trend-lead']:.2f}")
 
 def apply_live(engine, vals):
@@ -7351,6 +7367,7 @@ def save_to_repo(engine, morph_mode, vals):
     state_json = json.dumps({"engine": engine, "morph_mode": morph_mode, "feel": int(vals.get("feel", 50)), "vals": vals}, separators=(",", ":"))
     env_payload = f'TP_ARGS="{flags}"\nTP_TUI_STATE=\'{state_json}\'\n'
     subprocess.run(["sudo", "mkdir", "-p", "/var/lib/trackpoint-smooth"], stderr=subprocess.DEVNULL)
+    subprocess.run(["sudo", "install", "-m", "0755", TMP_BIN, "/var/lib/trackpoint-smooth/trackpoint-smooth"], stderr=subprocess.DEVNULL)
     subprocess.run(
         ["sudo", "tee", "/var/lib/trackpoint-smooth/profile.env"],
         input=env_payload.encode(),
@@ -7628,17 +7645,23 @@ def main(stdscr):
             safe_addstr(stdscr, 1, 2, f"Elan TrackPoint Unified Tuner  [{eng_title}]", curses.A_BOLD | curses.color_pair(1))
             safe_addstr(stdscr, 2, 2, "a: switch v1/v2 | m: morph mode | j/k: select | h/l: step (H/L: fast) | e: type", curses.A_DIM)
             safe_addstr(stdscr, 3, 2, "Enter: apply | 1-4: presets | r: reset | s: save to nix | q: quit", curses.A_DIM)
-            for i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(params):
+            scr_h, _ = stdscr.getmaxyx()
+            max_rows = max(8, scr_h - 10)
+            win_start = max(0, min(idx - max_rows // 2, len(params) - max_rows))
+            vis_params = params[win_start:win_start + max_rows]
+            for row_i, (key, label, _, vmin, vmax, step, big, is_int) in enumerate(vis_params):
+                real_i = win_start + row_i
                 v = vals[key]; ratio = max(0.0, min(1.0, (v - vmin) / (vmax - vmin)))
                 bar = "#" * int(round(ratio * 24)) + "-" * (24 - int(round(ratio * 24)))
                 v_str = f"{int(v):4d}" if is_int else (f"{v:6.3f}" if key == "beta" else f"{v:6.2f}")
                 if key == "feel": label = f"Feel [{(MORPH_MODES if engine == 'v1' else MORPH_MODES_V2)[morph_mode % 4][0]}]"
-                safe_addstr(stdscr, 5 + i, 2, f" {label:<18} [{bar}] {v_str} ", curses.A_REVERSE | curses.A_BOLD if i == idx else 0)
+                safe_addstr(stdscr, 5 + row_i, 2, f" {label:<18} [{bar}] {v_str} ", curses.A_REVERSE | curses.A_BOLD if real_i == idx else 0)
             cur_key = params[idx][0]
             draw_help_panel(stdscr, cur_key, vals[cur_key])
+            footer_y = 5 + len(vis_params) + 1
             p_bar = "  ".join(f"[{k}] {v[0]}" for k, v in presets.items())
-            safe_addstr(stdscr, 25, 2, f"Presets: {p_bar}", curses.color_pair(3))
-            safe_addstr(stdscr, 27, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
+            safe_addstr(stdscr, footer_y, 2, f"Presets: {p_bar}", curses.color_pair(3))
+            safe_addstr(stdscr, footer_y + 1, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
             stdscr.refresh()
             ch = stdscr.getch()
             if ch in (-1, curses.KEY_RESIZE): continue

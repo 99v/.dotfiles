@@ -91,13 +91,15 @@
       Restart = "always";
       RestartSec = 2;
       Nice = -15;
-      Environment = [ "TP_ARGS=--engine v1 --hz 480 --alpha 0.39 --base 4.25 --slope 0.40 --power 0.60 --max-gain 3.5 --deadzone 0.00 --y-ratio 1.00 --scale 0.39 --scroll-speed 0.25 --snapback-ms 35 --vec-smooth 1.00 --spline-up 1.00 --ortho-damp 1.00 --phase-lead 1.00 --release-brake 1.00 --dt-weight 1.00 --trend-lead 1.00" ];
+      Environment = [ "TP_ARGS=--engine v1 --hz 120 --alpha 0.34 --base 3.55 --slope 0.40 --power 0.60 --max-gain 3.5 --deadzone 0.00 --y-ratio 1.00 --scale 0.39 --scroll-speed 0.25 --snapback-ms 35 --vec-smooth 1.00 --spline-up 1.00 --ortho-damp 1.00 --phase-lead 1.00 --release-brake 1.00 --dt-weight 1.00 --trend-lead 1.00" ];
       EnvironmentFile = "-/var/lib/trackpoint-smooth/profile.env";
-      ExecStart = pkgs.writeShellScript "tp-smooth-run" (
-        "exec "
-        + "${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } "mkdir -p $out/bin && gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth"}/bin/trackpoint-smooth "
-        + "$TP_ARGS"
-      );
+      ExecStart = pkgs.writeShellScript "tp-smooth-run" ''
+        STORE_BIN="${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } "mkdir -p $out/bin && gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth"}/bin/trackpoint-smooth"
+        if [ -x /var/lib/trackpoint-smooth/trackpoint-smooth ] && [ /var/lib/trackpoint-smooth/trackpoint-smooth -nt "$STORE_BIN" ]; then
+          exec /var/lib/trackpoint-smooth/trackpoint-smooth $TP_ARGS
+        fi
+        exec "$STORE_BIN" $TP_ARGS
+      '';
     };
   };
 
