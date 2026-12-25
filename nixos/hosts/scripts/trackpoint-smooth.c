@@ -22,7 +22,7 @@ typedef struct {
     int hz, sens, speed, snapback_ms;
     double alpha, base, slope, power, max_gain;
     double min_cutoff, beta, curve;
-    double deadzone, y_ratio, scale, scroll_speed, vec_smooth, spline_up;
+    double deadzone, y_ratio, scale, scroll_speed, vec_smooth, spline_up, ortho_damp, phase_lead;
 } Config;
 
 static double now_sec(void) {
@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
         .engine = 1, .hz = 250, .snapback_ms = 35, .sens = 175, .speed = 135,
         .alpha = 0.30, .base = 3.15, .slope = 0.45, .power = 0.98, .max_gain = 9.1,
         .min_cutoff = 1.10, .beta = 0.008, .curve = 1.30,
-        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65, .spline_up = 0.50
+        .deadzone = 0.0, .y_ratio = 1.00, .scale = 0.50, .scroll_speed = 1.00, .vec_smooth = 0.65, .spline_up = 0.50, .ortho_damp = 0.35, .phase_lead = 0.25
     };
     for (int i = 1; i + 1 < argc; i++) {
         if      (!strcmp(argv[i], "--engine"))     c.engine     = (!strcmp(argv[++i], "v2") || !strcmp(argv[i], "2")) ? 2 : 1;
@@ -92,6 +92,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--scroll-speed")) c.scroll_speed = atof(argv[++i]);
         else if (!strcmp(argv[i], "--vec-smooth"))   c.vec_smooth   = atof(argv[++i]);
         else if (!strcmp(argv[i], "--spline-up"))    c.spline_up    = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--ortho-damp"))   c.ortho_damp   = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--phase-lead"))   c.phase_lead   = atof(argv[++i]);
     }
     if (c.hz < 30) c.hz = 30; if (c.hz > 1000) c.hz = 1000;
     if (c.alpha <= 0.0) c.alpha = 0.01; if (c.alpha > 1.0) c.alpha = 1.0;
@@ -124,7 +126,7 @@ int main(int argc, char **argv) {
     double tx = 0, ty = 0, rx = 0, ry = 0;
     double tvx = 0, tvy = 0, cvx = 0, cvy = 0, dvx = 0, dvy = 0;
     double last_pkt = 0, last_tick = now_sec(), last_fast_t = 0, last_dir_x = 0, last_dir_y = 0, dir_x = 0, dir_y = 0, cross_x = 0, cross_y = 0, last_cx_t = 0, last_cy_t = 0;
-    double sp_x0 = 0, sp_y0 = 0, sp_x1 = 0, sp_y1 = 0, sp_x2 = 0, sp_y2 = 0, sp_t = 0;
+    double sp_x0 = 0, sp_y0 = 0, sp_x1 = 0, sp_y1 = 0, sp_x2 = 0, sp_y2 = 0, sp_t = 0, lead_px = 0, lead_py = 0, lead_t = 0;
     int32_t ax = 0, ay = 0;
     int mid_down = 0, mid_scrolled = 0, scroll_axis = 0; // 0=none, 1=Y, 2=X
     double scr_rx = 0, scr_ry = 0, scr_vx = 0, scr_vy = 0;
@@ -221,8 +223,35 @@ int main(int argc, char **argv) {
                             double dlen = hypot(dir_x, dir_y);
                             if (dlen > 1e-6) { dir_x /= dlen; dir_y /= dlen; }
                         }
-                        dx = dir_x * mag;
-                        dy = dir_y * mag;
+                        // Orthogonal Corridor: проекционное гашение поперечного рыскания при доводке
+                        if (c.ortho_damp > 0.0 && mag <= 4.5 && hypot(dir_x, dir_y) > 0.5) {
+                            double along = dx * dir_x + dy * dir_y;
+                            double perp_x = dx - along * dir_x;
+                            double perp_y = dy - along * dir_y;
+                            double damp = 1.0 - (c.ortho_damp * 0.65);
+                            dx = along * dir_x + perp_x * damp;
+                            dy = along * dir_y + perp_y * damp;
+                            mag = hypot(dx, dy);
+                            if (mag > 1e-6) { dir_x = dx / mag; dir_y = dy / mag; }
+                        } else {
+                            dx = dir_x * mag;
+                            dy = dir_y * mag;
+                        }
+                    }
+                    // Vector Phase Lead: компенсация фазовой задержки конвейера упреждением
+                    if (c.phase_lead > 0.0 && mag > 0.0) {
+                        if ((now_ev - lead_t) < 0.045 && (dx * lead_px + dy * lead_py) > 0.0) {
+                            double dvx = dx - lead_px, dvy = dy - lead_py;
+                            double dvmag = hypot(dvx, dvy);
+                            if (dvmag > mag * 0.6) {
+                                dvx *= (mag * 0.6) / dvmag;
+                                dvy *= (mag * 0.6) / dvmag;
+                            }
+                            dx += dvx * c.phase_lead * 0.55;
+                            dy += dvy * c.phase_lead * 0.55;
+                            mag = hypot(dx, dy);
+                        }
+                        lead_px = dx; lead_py = dy; lead_t = now_ev;
                     }
                     if (c.engine == 1) {
                         if (mag > c.deadzone) {

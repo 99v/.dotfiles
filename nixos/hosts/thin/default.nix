@@ -91,7 +91,7 @@
       Restart = "always";
       RestartSec = 2;
       Nice = -15;
-      Environment = [ "TP_ARGS=--engine v2 --hz 240 --sens 255 --speed 240 --min-cutoff 1.34 --beta 0.0082 --curve 1.18 --deadzone 0.00 --y-ratio 1.00 --scale 0.13 --scroll-speed 0.25 --snapback-ms 0 --vec-smooth 1.00" ];
+      Environment = [ "TP_ARGS=--engine v1 --hz 240 --alpha 0.30 --base 4.05 --slope 0.35 --power 1.28 --max-gain 2.0 --deadzone 0.00 --y-ratio 1.00 --scale 0.70 --scroll-speed 0.25 --snapback-ms 0 --vec-smooth 1.00 --spline-up 1.00 --ortho-damp 1.00 --phase-lead 1.00" ];
       EnvironmentFile = "-/var/lib/trackpoint-smooth/profile.env";
       ExecStart = pkgs.writeShellScript "tp-smooth-run" (
         "exec "

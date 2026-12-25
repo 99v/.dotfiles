@@ -16,6 +16,8 @@ COMMON_TAIL = [
     ("snapback-ms",  "Snapback (ms)",     35,     0,    80,     5,    15, True),
     ("vec-smooth",   "Vector Angle",    0.65,  0.00,  1.00,  0.05,  0.20, False),
     ("spline-up",    "Spline Upscale",  0.50,  0.00,  1.00,  0.05,  0.20, False),
+    ("ortho-damp",   "Ortho Corridor",  0.35,  0.00,  1.00,  0.05,  0.20, False),
+    ("phase-lead",   "Phase Lead",      0.25,  0.00,  1.00,  0.05,  0.20, False),
 ]
 
 PARAMS_V1 = [
@@ -147,10 +149,10 @@ def build_flags(engine, vals):
     if engine == "v1":
         return (f"--engine v1 --hz {int(vals['hz'])} --alpha {vals['alpha']:.2f} --base {vals['base']:.2f} "
                 f"--slope {vals['slope']:.2f} --power {vals['power']:.2f} --max-gain {vals['max-gain']:.1f} "
-                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f}")
+                f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f}")
     return (f"--engine v2 --hz {int(vals['hz'])} --sens {int(vals['sens'])} --speed {int(vals['speed'])} "
             f"--min-cutoff {vals['min-cutoff']:.2f} --beta {vals['beta']:.4f} --curve {vals['curve']:.2f} "
-            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f}")
+            f"--deadzone {vals['deadzone']:.2f} --y-ratio {vals['y-ratio']:.2f} --scale {vals['scale']:.2f} --scroll-speed {vals['scroll-speed']:.2f} --snapback-ms {int(vals['snapback-ms'])} --vec-smooth {vals['vec-smooth']:.2f} --spline-up {vals['spline-up']:.2f} --ortho-damp {vals['ortho-damp']:.2f} --phase-lead {vals['phase-lead']:.2f}")
 
 def apply_live(engine, vals):
     subprocess.run(["sudo", "systemctl", "stop", "trackpoint-smooth"], stderr=subprocess.DEVNULL)
@@ -311,6 +313,20 @@ PARAM_HELP = {
         "1.12-1.20: компенсирует",
         "  широкий экран 16:9.",
     ],
+    "ortho-damp": [
+        "Коридор доводки (Ortho Damp):",
+        "Гасит поперечное рыскание",
+        "перпендикулярно курсу движения,",
+        "не трогая продольную скорость.",
+        "0.00: выкл | 0.35-0.60: доводка.",
+    ],
+    "phase-lead": [
+        "Упреждение фазы (Phase Lead):",
+        "Компенсирует задержку фильтров",
+        "(1-2 тика) прогнозом по дельте,",
+        "делая подруливание острее.",
+        "0.00: выкл | 0.25-0.45: оптимум.",
+    ],
     "spline-up": [
         "Сплайн-апскейл (Catmull-Rom):",
         "Достраивает гладкую дугу 250 Гц",
@@ -415,8 +431,8 @@ def main(stdscr):
             cur_key = params[idx][0]
             draw_help_panel(stdscr, cur_key, vals[cur_key])
             p_bar = "  ".join(f"[{k}] {v[0]}" for k, v in presets.items())
-            safe_addstr(stdscr, 20, 2, f"Presets: {p_bar}", curses.color_pair(3))
-            safe_addstr(stdscr, 22, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
+            safe_addstr(stdscr, 22, 2, f"Presets: {p_bar}", curses.color_pair(3))
+            safe_addstr(stdscr, 24, 2, f"Status: {status}", curses.color_pair(3 if dirty else 2))
             stdscr.refresh()
             ch = stdscr.getch()
             if ch in (-1, curses.KEY_RESIZE): continue
