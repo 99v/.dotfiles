@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* a1483b7 (HEAD -> refactor, origin/refactor) feat(thinkpad): add 4-tab TUI with local morphs, visual help, and synced defaults
+* 324f385 (HEAD -> refactor, origin/refactor) feat(shell): auto-accept single completion candidate in fzf-tab
+* a1483b7 feat(thinkpad): add 4-tab TUI with local morphs, visual help, and synced defaults
 * 27d0d29 refactor(thinkpad): unify engine around v1 with Dynamic Alpha, Micro-Step Lock, and mid-click debounce
 * c9c1f50 feat(thinkpad): add directional finger asymmetry compensation (up/right boost)
 * f06606a fix(thinkpad): implement knee threshold, hz-invariant EMA, and live binary sync
@@ -6242,7 +6243,7 @@ in
           zle reset-prompt
           ;;
         m|ь|M|Ь)
-          BUFFER="git push origin refactor && git checkout main && git merge refactor && git push origin main && git checkout refactor"
+          local br=$(git branch --show-current 2>/dev/null); BUFFER="git push origin $br && git checkout main && git merge $br && git push origin main && git checkout $br"
           zle accept-line
           ;;
         n|т|N|Т) BUFFER="nrs"; zle accept-line ;;
@@ -6412,7 +6413,7 @@ in
 
                                   local atuin_cmd=(atuin)
         [ "$EUID" -eq 0 ] && atuin_cmd=(sudo -H -u ${config.mySystem.user} env -u XDG_DATA_HOME -u ATUIN_CONFIG_DIR -u ATUIN_DB_PATH ATUIN_SESSION="''${ATUIN_SESSION:-00000000000000000000000000000000}" atuin)
-        selected=$("''${atuin_cmd[@]}" search --reverse --format $'{time}\t{command}' |
+        selected=$("''${atuin_cmd[@]}" search --reverse --limit 3000 --format $'{time}\t{command}' |
                     awk -F'\t' '{
                       if ($1 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}/) next
                       cmd = $2
@@ -6504,8 +6505,8 @@ in
             zstyle ':completion:*:git-checkout:*' sort false
 
             # Live previews when tab-completing cd, nvim, cat, etc.
-            zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
-            zstyle ':fzf-tab:complete:(nvim|vim|cat|bat):*' fzf-preview 'bat -n --color=always --line-range :200 $realpath 2>/dev/null || eza -1 --color=always $realpath'
+            zstyle ':fzf-tab:complete:(cd|eza|ls|ll|lt):*' fzf-preview 'eza -1 --icons --color=always "$realpath"'
+            zstyle ':fzf-tab:complete:(nvim|vim|cat|bat|glow|less|rm):*' fzf-preview 'bat -n --color=always --line-range :200 "$realpath" 2>/dev/null || eza -1 --icons --color=always "$realpath"'
 
           
             export NH_FLAKE="$HOME/.dotfiles/nixos"
@@ -6522,6 +6523,7 @@ in
   # Опции шелла и коррекция опечаток
     setopt AUTO_CD MULTIOS LONG_LIST_JOBS NOTIFY NO_BG_NICE INC_APPEND_HISTORY SHARE_HISTORY CORRECT
     SPROMPT="Исправить '%R' на '%r'? [Y/n/e/a]: "
+    CORRECT_IGNORE='_*'
 
     # Перемещение по словам (Ctrl+Left/Right), удаление слова (Ctrl+BS) и Alt+S (sudo)
     bindkey '^[[1;5D' backward-word

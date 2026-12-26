@@ -67,7 +67,7 @@
           zle reset-prompt
           ;;
         m|ь|M|Ь)
-          BUFFER="git push origin refactor && git checkout main && git merge refactor && git push origin main && git checkout refactor"
+          local br=$(git branch --show-current 2>/dev/null); BUFFER="git push origin $br && git checkout main && git merge $br && git push origin main && git checkout $br"
           zle accept-line
           ;;
         n|т|N|Т) BUFFER="nrs"; zle accept-line ;;
