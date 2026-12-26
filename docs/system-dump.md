@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 27d0d29 (HEAD -> refactor, origin/refactor) refactor(thinkpad): unify engine around v1 with Dynamic Alpha, Micro-Step Lock, and mid-click debounce
+* a1483b7 (HEAD -> refactor, origin/refactor) feat(thinkpad): add 4-tab TUI with local morphs, visual help, and synced defaults
+* 27d0d29 refactor(thinkpad): unify engine around v1 with Dynamic Alpha, Micro-Step Lock, and mid-click debounce
 * c9c1f50 feat(thinkpad): add directional finger asymmetry compensation (up/right boost)
 * f06606a fix(thinkpad): implement knee threshold, hz-invariant EMA, and live binary sync
 * 4e827ea feat(thinkpad): add release brake, dt weighting, and Holt trend lead filters
@@ -2930,7 +2931,7 @@ fi
       Restart = "always";
       RestartSec = 2;
       Nice = -15;
-      Environment = [ "TP_ARGS=--base 3.15 --slope 0.45 --power 0.98 --knee 0.00 --max-gain 9.1 --scale 0.50 --alpha 0.30 --dyn-alpha 0.25 --release-brake 0.55 --phase-lead 0.25 --trend-lead 0.20 --dt-weight 0.40 --deadzone 0.00 --micro-step 0.73 --vec-smooth 0.73 --ortho-damp 0.49 --spline-up 0.60 --snapback-ms 35 --y-ratio 1.00 --up-boost 1.00 --right-boost 1.00 --scroll-speed 0.25 --mid-debounce-ms 35 --mid-max-ms 260 --base 3.48 --slope 0.93 --power 1.10 --knee 0.00 --max-gain 15.6 --scale 0.10 --alpha 0.30 --dyn-alpha 0.25 --release-brake 0.55 --phase-lead 0.25 --trend-lead 0.20 --dt-weight 0.40 --deadzone 0.00 --micro-step 0.73 --vec-smooth 0.73 --ortho-damp 0.49 --spline-up 0.60 --snapback-ms 35 --y-ratio 0.50 --up-boost 1.00 --right-boost 1.00 --scroll-speed 0.25 --mid-debounce-ms 40 --mid-max-ms 260 --hz 240" ];
+      Environment = [ "TP_ARGS=--base 3.15 --slope 0.45 --power 0.98 --knee 0.00 --max-gain 9.1 --scale 0.50 --alpha 0.30 --dyn-alpha 0.25 --release-brake 0.55 --phase-lead 0.25 --trend-lead 0.20 --dt-weight 0.40 --deadzone 0.00 --micro-step 0.73 --vec-smooth 0.73 --ortho-damp 0.49 --spline-up 0.60 --snapback-ms 35 --y-ratio 1.00 --up-boost 1.00 --right-boost 1.00 --scroll-speed 0.25 --mid-debounce-ms 35 --mid-max-ms 260 --base 3.48 --slope 0.93 --power 1.10 --knee 0.00 --max-gain 15.6 --scale 0.10 --alpha 0.30 --dyn-alpha 0.25 --release-brake 0.55 --phase-lead 0.25 --trend-lead 0.20 --dt-weight 0.40 --deadzone 0.00 --micro-step 0.73 --vec-smooth 0.73 --ortho-damp 0.49 --spline-up 0.60 --snapback-ms 35 --y-ratio 0.50 --up-boost 1.00 --right-boost 1.00 --scroll-speed 0.25 --mid-debounce-ms 40 --mid-max-ms 260 --base 2.70 --slope 0.35 --power 0.75 --knee 0.00 --max-gain 6.2 --scale 0.30 --alpha 0.35 --dyn-alpha 0.00 --release-brake 0.55 --phase-lead 0.00 --trend-lead 0.80 --dt-weight 0.40 --deadzone 0.00 --micro-step 0.98 --vec-smooth 0.73 --ortho-damp 0.49 --spline-up 1.00 --snapback-ms 35 --y-ratio 1.00 --up-boost 1.00 --right-boost 1.00 --scroll-speed 0.25 --mid-debounce-ms 40 --mid-max-ms 260 --base 4.20 --slope 0.55 --power 1.40 --knee 0.00 --max-gain 6.2 --scale 0.30 --alpha 0.35 --dyn-alpha 0.00 --release-brake 0.00 --phase-lead 0.00 --trend-lead 0.80 --dt-weight 0.40 --deadzone 0.00 --micro-step 0.98 --vec-smooth 0.73 --ortho-damp 0.50 --spline-up 1.00 --snapback-ms 65 --y-ratio 1.00 --up-boost 1.16 --right-boost 1.16 --scroll-speed 0.25 --mid-debounce-ms 65 --mid-max-ms 260 --base 4.20 --slope 0.55 --power 1.40 --knee 0.00 --max-gain 6.2 --scale 0.30 --alpha 0.35 --dyn-alpha 0.00 --release-brake 0.00 --phase-lead 0.00 --trend-lead 0.80 --dt-weight 0.40 --deadzone 0.00 --micro-step 0.98 --vec-smooth 0.73 --ortho-damp 0.50 --spline-up 1.00 --snapback-ms 65 --y-ratio 1.00 --up-boost 1.16 --right-boost 1.16 --scroll-speed 0.25 --mid-debounce-ms 65 --mid-max-ms 260 --base 4.20 --slope 0.55 --power 1.40 --knee 0.00 --max-gain 6.2 --scale 0.30 --alpha 0.35 --dyn-alpha 0.00 --release-brake 0.00 --phase-lead 0.00 --trend-lead 0.80 --dt-weight 0.40 --deadzone 0.00 --micro-step 0.98 --vec-smooth 0.73 --ortho-damp 0.50 --spline-up 1.00 --snapback-ms 65 --y-ratio 1.00 --up-boost 1.16 --right-boost 1.16 --scroll-speed 0.25 --mid-debounce-ms 65 --mid-max-ms 260 --base 4.20 --slope 0.55 --power 1.40 --knee 0.00 --max-gain 6.2 --scale 0.30 --alpha 0.35 --dyn-alpha 0.00 --release-brake 0.00 --phase-lead 0.00 --trend-lead 0.80 --dt-weight 0.40 --deadzone 0.00 --micro-step 0.98 --vec-smooth 0.73 --ortho-damp 0.50 --spline-up 1.00 --snapback-ms 65 --y-ratio 1.00 --up-boost 1.16 --right-boost 1.16 --scroll-speed 0.25 --mid-debounce-ms 65 --mid-max-ms 260 --hz 240" ];
       EnvironmentFile = "-/var/lib/trackpoint-smooth/profile.env";
       ExecStart = pkgs.writeShellScript "tp-smooth-run" ''
         STORE_BIN="${pkgs.runCommand "trackpoint-smooth" { nativeBuildInputs = [ pkgs.gcc ]; } "mkdir -p $out/bin && gcc -O2 ${../scripts/trackpoint-smooth.c} -lm -o $out/bin/trackpoint-smooth"}/bin/trackpoint-smooth"
@@ -6496,6 +6497,8 @@ in
 
             # Use your Gruvbox FZF_DEFAULT_OPTS inside fzf-tab
             zstyle ':fzf-tab:*' use-fzf-default-opts yes
+            zstyle ':fzf-tab:*' fzf-flags --select-1 --exit-0
+            zstyle ':fzf-tab:*' show-group brief
 
             # Disable default zsh menu sort when using git checkout
             zstyle ':completion:*:git-checkout:*' sort false

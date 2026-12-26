@@ -232,6 +232,8 @@
 
             # Use your Gruvbox FZF_DEFAULT_OPTS inside fzf-tab
             zstyle ':fzf-tab:*' use-fzf-default-opts yes
+            zstyle ':fzf-tab:*' fzf-flags --select-1 --exit-0
+            zstyle ':fzf-tab:*' show-group brief
 
             # Disable default zsh menu sort when using git checkout
             zstyle ':completion:*:git-checkout:*' sort false
