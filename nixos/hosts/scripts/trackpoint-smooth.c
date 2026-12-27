@@ -129,7 +129,10 @@ int main(int argc, char **argv) {
     int ms = 1000 / c.hz < 1 ? 1 : 1000 / c.hz;
 
     while (1) {
-        if (poll(&pfd, 1, ms) > 0 && (pfd.revents & POLLIN)) {
+        int pr = poll(&pfd, 1, ms);
+        if (pr > 0) {
+            if (pfd.revents & (POLLHUP | POLLERR | POLLNVAL)) break;
+            if (pfd.revents & POLLIN) {
             struct input_event ie;
             while (read(sfd, &ie, sizeof(ie)) == sizeof(ie)) {
                 if (ie.type == EV_REL) {
@@ -312,6 +315,7 @@ ax = ay = 0;
 }
 }
 }
+        }
 if (fabs(scr_vx) > 0.2 || fabs(scr_vy) > 0.2) {
 double sx = scr_vx * 0.35, sy = scr_vy * 0.35;
 scr_vx -= sx; scr_vy -= sy;
@@ -370,4 +374,8 @@ if (oy) emit(ufd, EV_REL, REL_Y, oy);
 emit(ufd, EV_SYN, SYN_REPORT, 0);
 }
 }
+    ioctl(ufd, UI_DEV_DESTROY);
+    close(ufd);
+    close(sfd);
+    return 1;
 }
