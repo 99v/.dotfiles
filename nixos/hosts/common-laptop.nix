@@ -53,6 +53,7 @@
   services.power-profiles-daemon.enable = false;
   services.thermald.enable = false;
   services.fwupd.enable = true;
+  systemd.timers.fwupd-refresh.enable = false;
 
   systemd.services.disable-power-led = {
     description = "Disable ThinkPad power button LED";

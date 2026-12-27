@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 324f385 (HEAD -> refactor, origin/refactor) feat(shell): auto-accept single completion candidate in fzf-tab
+* 03dbd3e (HEAD -> refactor, origin/refactor) perf(shell): optimize fzf-tab previews, limit atuin Ctrl+R scan, and dynamic branch merge
+* 324f385 feat(shell): auto-accept single completion candidate in fzf-tab
 * a1483b7 feat(thinkpad): add 4-tab TUI with local morphs, visual help, and synced defaults
 * 27d0d29 refactor(thinkpad): unify engine around v1 with Dynamic Alpha, Micro-Step Lock, and mid-click debounce
 * c9c1f50 feat(thinkpad): add directional finger asymmetry compensation (up/right boost)
@@ -1802,6 +1803,7 @@ __pycache__/
   services.power-profiles-daemon.enable = false;
   services.thermald.enable = false;
   services.fwupd.enable = true;
+  systemd.timers.fwupd-refresh.enable = false;
 
   systemd.services.disable-power-led = {
     description = "Disable ThinkPad power button LED";
