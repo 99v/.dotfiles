@@ -65,7 +65,7 @@
 
   networking.nameservers = [
     "1.1.1.1"
-    "9.9.9.9"
+    "8.8.8.8"
   ];
 
   services.resolved = {
@@ -73,7 +73,7 @@
     settings.Resolve = {
       DNSOverTLS = "no";
       DNSSEC = "allow-downgrade";
-      FallbackDNS = [ "1.1.1.1" "9.9.9.9" ];
+      FallbackDNS = [ "1.1.1.1" "8.8.8.8" ];
     };
   };
   services.openssh = {

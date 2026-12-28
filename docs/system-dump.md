@@ -118,8 +118,9 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* c58fd0c (HEAD -> refactor) fix(power): disable periodic fwupd-refresh timer to prevent network timeout failures
-* 03dbd3e (origin/refactor) perf(shell): optimize fzf-tab previews, limit atuin Ctrl+R scan, and dynamic branch merge
+* 9beb0de (HEAD -> refactor, origin/refactor) fix(thinkpad): exit cleanly on POLLHUP/POLLERR after sleep to prevent 100% CPU spin
+* c58fd0c fix(power): disable periodic fwupd-refresh timer to prevent network timeout failures
+* 03dbd3e perf(shell): optimize fzf-tab previews, limit atuin Ctrl+R scan, and dynamic branch merge
 * 324f385 feat(shell): auto-accept single completion candidate in fzf-tab
 * a1483b7 feat(thinkpad): add 4-tab TUI with local morphs, visual help, and synced defaults
 * 27d0d29 refactor(thinkpad): unify engine around v1 with Dynamic Alpha, Micro-Step Lock, and mid-click debounce
@@ -3183,7 +3184,7 @@ fi
 
   networking.nameservers = [
     "1.1.1.1"
-    "9.9.9.9"
+    "8.8.8.8"
   ];
 
   services.resolved = {
@@ -3191,7 +3192,7 @@ fi
     settings.Resolve = {
       DNSOverTLS = "no";
       DNSSEC = "allow-downgrade";
-      FallbackDNS = [ "1.1.1.1" "9.9.9.9" ];
+      FallbackDNS = [ "1.1.1.1" "8.8.8.8" ];
     };
   };
   services.openssh = {
