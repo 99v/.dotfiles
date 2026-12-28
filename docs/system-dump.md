@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 9beb0de (HEAD -> refactor, origin/refactor) fix(thinkpad): exit cleanly on POLLHUP/POLLERR after sleep to prevent 100% CPU spin
+* 80bea22 (HEAD -> refactor, origin/refactor) fix(net): replace 9.9.9.9 with tun0-routed 8.8.8.8 in nameservers
+* 9beb0de fix(thinkpad): exit cleanly on POLLHUP/POLLERR after sleep to prevent 100% CPU spin
 * c58fd0c fix(power): disable periodic fwupd-refresh timer to prevent network timeout failures
 * 03dbd3e perf(shell): optimize fzf-tab previews, limit atuin Ctrl+R scan, and dynamic branch merge
 * 324f385 feat(shell): auto-accept single completion candidate in fzf-tab
