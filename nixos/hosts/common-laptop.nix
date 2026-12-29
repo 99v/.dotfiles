@@ -16,6 +16,7 @@
       "thinkpad_acpi"
       "snd-seq"
       "snd-seq-midi"
+      "thunderbolt-net"
     ];
     supportedFilesystems = [ "ntfs" "exfat" ];
     kernelPackages = pkgs.linuxPackages_latest;
@@ -48,7 +49,6 @@
   };
   services.systembus-notify.enable = true;
   services.hardware.bolt.enable = true;
-  boot.kernelModules = [ "thunderbolt-net" ];
   networking.firewall.trustedInterfaces = [ "thunderbolt0" ];
 
   hardware.bluetooth.enable = true;

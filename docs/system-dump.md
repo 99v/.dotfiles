@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 1c28d3d (HEAD -> refactor) fix(nix,docs): prioritize cache.nixos.org and enforce URL splitting rule
+* 4d206b0 (HEAD -> refactor) feat(net): configure automatic Thunderbolt 4 P2P network on thin and fat
+* 1c28d3d fix(nix,docs): prioritize cache.nixos.org and enforce URL splitting rule
 * 51377e1 docs(context): refine flake.nix rule to avoid overhead on simple scripts
 * 29951c7 (origin/refactor) perf(waybar): switch custom/audio to event-driven audio-watch
 * 80bea22 fix(net): replace 9.9.9.9 with tun0-routed 8.8.8.8 in nameservers
@@ -1773,6 +1774,7 @@ __pycache__/
       "thinkpad_acpi"
       "snd-seq"
       "snd-seq-midi"
+      "thunderbolt-net"
     ];
     supportedFilesystems = [ "ntfs" "exfat" ];
     kernelPackages = pkgs.linuxPackages_latest;
@@ -1805,7 +1807,6 @@ __pycache__/
   };
   services.systembus-notify.enable = true;
   services.hardware.bolt.enable = true;
-  boot.kernelModules = [ "thunderbolt-net" ];
   networking.firewall.trustedInterfaces = [ "thunderbolt0" ];
 
   hardware.bluetooth.enable = true;
