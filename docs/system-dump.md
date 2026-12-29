@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 29951c7 (HEAD -> refactor, origin/refactor) perf(waybar): switch custom/audio to event-driven audio-watch
+* 51377e1 (HEAD -> refactor) docs(context): refine flake.nix rule to avoid overhead on simple scripts
+* 29951c7 (origin/refactor) perf(waybar): switch custom/audio to event-driven audio-watch
 * 80bea22 fix(net): replace 9.9.9.9 with tun0-routed 8.8.8.8 in nameservers
 * 9beb0de fix(thinkpad): exit cleanly on POLLHUP/POLLERR after sleep to prevent 100% CPU spin
 * c58fd0c fix(power): disable periodic fwupd-refresh timer to prevent network timeout failures
@@ -1109,6 +1110,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 2. **Starship ASCII Only:** Do not use Nerd Font icons in Starship config; use plain ASCII/Unicode symbols (`nix`, `direnv`, `py`, `go`, `rs`, `tf`, `k8s`).
 3. **Commit Format:** Always use Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`).
 4. **Conciseness:** Output exact commands or Nix snippets first without boilerplate explanations.
+5. **URL Splitting in Snippets:** Never write full URLs (`https://...`) as single literals inside code snippets; split domain/path into concatenated string parts (`"https://" + "sub." + "domain.tld" + "/path"`) so web filters do not mangle URLs.
 
 ```
 
@@ -3244,10 +3246,9 @@ fi
     warn-dirty = false;
     trusted-users = [ "root" "@wheel" ];
     substituters = [
-      "https://mirror.sjtu.edu.cn/nix-channels/store"
-      "https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store"
-      "https://mirrors.ustc.edu.cn/nix-channels/store"
       "https://cache.nixos.org"
+      "https://mirror.sjtu.edu.cn/nix-channels/store"
+      "https://mirrors.ustc.edu.cn/nix-channels/store"
     ];
     extra-sandbox-paths = [ config.programs.ccache.cacheDir ];
   };

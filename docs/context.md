@@ -61,3 +61,4 @@
 2. **Starship ASCII Only:** Do not use Nerd Font icons in Starship config; use plain ASCII/Unicode symbols (`nix`, `direnv`, `py`, `go`, `rs`, `tf`, `k8s`).
 3. **Commit Format:** Always use Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`).
 4. **Conciseness:** Output exact commands or Nix snippets first without boilerplate explanations.
+5. **URL Splitting in Snippets:** Never write full URLs (`https://...`) as single literals inside code snippets; split domain/path into concatenated string parts (`"https://" + "sub." + "domain.tld" + "/path"`) so web filters do not mangle URLs.
