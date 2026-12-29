@@ -118,10 +118,11 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 4d206b0 (HEAD -> refactor) feat(net): configure automatic Thunderbolt 4 P2P network on thin and fat
+* 5ce0b58 (HEAD -> refactor, origin/refactor) fix(net): merge thunderbolt-net into existing kernelModules list
+* 4d206b0 feat(net): configure automatic Thunderbolt 4 P2P network on thin and fat
 * 1c28d3d fix(nix,docs): prioritize cache.nixos.org and enforce URL splitting rule
 * 51377e1 docs(context): refine flake.nix rule to avoid overhead on simple scripts
-* 29951c7 (origin/refactor) perf(waybar): switch custom/audio to event-driven audio-watch
+* 29951c7 perf(waybar): switch custom/audio to event-driven audio-watch
 * 80bea22 fix(net): replace 9.9.9.9 with tun0-routed 8.8.8.8 in nameservers
 * 9beb0de fix(thinkpad): exit cleanly on POLLHUP/POLLERR after sleep to prevent 100% CPU spin
 * c58fd0c fix(power): disable periodic fwupd-refresh timer to prevent network timeout failures
@@ -2012,7 +2013,7 @@ __pycache__/
 
   system.stateVersion = "25.11";
 
-  systemd.network.networks."40-thunderbolt" = {
+  systemd.network.networks."15-thunderbolt" = {
     matchConfig.Name = "thunderbolt0";
     address = [ "10.100.0.1/30" ];
     linkConfig.MTUBytes = "65520";
@@ -2976,7 +2977,7 @@ fi
 
   system.stateVersion = "25.11";
 
-  systemd.network.networks."40-thunderbolt" = {
+  systemd.network.networks."15-thunderbolt" = {
     matchConfig.Name = "thunderbolt0";
     address = [ "10.100.0.2/30" ];
     linkConfig.MTUBytes = "65520";

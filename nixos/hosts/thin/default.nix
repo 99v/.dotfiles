@@ -107,7 +107,7 @@
 
   system.stateVersion = "25.11";
 
-  systemd.network.networks."40-thunderbolt" = {
+  systemd.network.networks."15-thunderbolt" = {
     matchConfig.Name = "thunderbolt0";
     address = [ "10.100.0.2/30" ];
     linkConfig.MTUBytes = "65520";
