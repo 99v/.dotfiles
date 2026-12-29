@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 5ce0b58 (HEAD -> refactor, origin/refactor) fix(net): merge thunderbolt-net into existing kernelModules list
+* b64a0c2 (HEAD -> refactor, origin/refactor) fix(net): rename thunderbolt network unit to 15-thunderbolt to override 30-wired
+* 5ce0b58 fix(net): merge thunderbolt-net into existing kernelModules list
 * 4d206b0 feat(net): configure automatic Thunderbolt 4 P2P network on thin and fat
 * 1c28d3d fix(nix,docs): prioritize cache.nixos.org and enforce URL splitting rule
 * 51377e1 docs(context): refine flake.nix rule to avoid overhead on simple scripts
@@ -1534,7 +1535,7 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
   - Проверить прошивку 2.4G-донгла (избегать проблемной `1.05`, использовать `1.04` или `1.06+`).
 - [ ] **Работа с закрытой крышкой (Clamshell mode):** добавить `services.logind.lidSwitchDocked = "ignore";` в базовый профиль `laptop`, чтобы убирать хост-ноутбук в сумку при подключённых очках.
 - [ ] **Связка `P14s Gen 5` (Compute/Display) + `X390` (Input/Terminal):**
-  - Настроить прямое P2P-соединение по кабелю Thunderbolt 4 (`thunderbolt0`, статические IP) или локальный Wi-Fi 6/6E.
+  - [x] Настроить прямое P2P-соединение по кабелю Thunderbolt 4 (`thunderbolt0`, статические IP) или локальный Wi-Fi 6/6E.
   - Развернуть программный KVM (`input-leap` с `libei`/порталами) для проброса клавиатуры и трекпоинта с `X390` на `P14s`, к которому подключены очки в режиме `3840x1200 @ 120Hz`.
   - Настроить резервный fallback-сценарий: подключение очков напрямую к `X390` (`60Hz` в Ultrawide) и сессию `Eternal Terminal` (`et`) / `mosh` + `tmux` до `P14s`.
 
