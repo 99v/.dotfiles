@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 80bea22 (HEAD -> refactor, origin/refactor) fix(net): replace 9.9.9.9 with tun0-routed 8.8.8.8 in nameservers
+* 29951c7 (HEAD -> refactor, origin/refactor) perf(waybar): switch custom/audio to event-driven audio-watch
+* 80bea22 fix(net): replace 9.9.9.9 with tun0-routed 8.8.8.8 in nameservers
 * 9beb0de fix(thinkpad): exit cleanly on POLLHUP/POLLERR after sleep to prevent 100% CPU spin
 * c58fd0c fix(power): disable periodic fwupd-refresh timer to prevent network timeout failures
 * 03dbd3e perf(shell): optimize fzf-tab previews, limit atuin Ctrl+R scan, and dynamic branch merge
@@ -1104,7 +1105,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 <!-- /AUTO:OPTIONS -->
 
 ## 4. Strict Rules for Assistant Responses
-1. **No Home Manager / Imperative Installs:** Never suggest `home.packages`, `pip install`, `npm i -g`, or `nix-env`. For project dependencies, provide a `flake.nix` + `.envrc` (`use flake`).
+1. **No Home Manager / Imperative Installs:** Never suggest `home.packages`, `pip install`, `npm i -g`, or `nix-env`. Rely on standard Python or global system tools when sufficient; generate `flake.nix` + `.envrc` (`use flake`) only for isolated projects with specialized dependencies.
 2. **Starship ASCII Only:** Do not use Nerd Font icons in Starship config; use plain ASCII/Unicode symbols (`nix`, `direnv`, `py`, `go`, `rs`, `tf`, `k8s`).
 3. **Commit Format:** Always use Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`).
 4. **Conciseness:** Output exact commands or Nix snippets first without boilerplate explanations.

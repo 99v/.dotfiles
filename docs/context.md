@@ -57,7 +57,7 @@
 <!-- /AUTO:OPTIONS -->
 
 ## 4. Strict Rules for Assistant Responses
-1. **No Home Manager / Imperative Installs:** Never suggest `home.packages`, `pip install`, `npm i -g`, or `nix-env`. For project dependencies, provide a `flake.nix` + `.envrc` (`use flake`).
+1. **No Home Manager / Imperative Installs:** Never suggest `home.packages`, `pip install`, `npm i -g`, or `nix-env`. Rely on standard Python or global system tools when sufficient; generate `flake.nix` + `.envrc` (`use flake`) only for isolated projects with specialized dependencies.
 2. **Starship ASCII Only:** Do not use Nerd Font icons in Starship config; use plain ASCII/Unicode symbols (`nix`, `direnv`, `py`, `go`, `rs`, `tf`, `k8s`).
 3. **Commit Format:** Always use Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`).
 4. **Conciseness:** Output exact commands or Nix snippets first without boilerplate explanations.
