@@ -106,4 +106,11 @@
   mySystem.kanata.configFile = ./kanata.kbd;
 
   system.stateVersion = "25.11";
+
+  systemd.network.networks."40-thunderbolt" = {
+    matchConfig.Name = "thunderbolt0";
+    address = [ "10.100.0.2/30" ];
+    linkConfig.MTUBytes = "65520";
+    networkConfig.DHCP = "no";
+  };
 }

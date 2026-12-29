@@ -47,6 +47,9 @@
     ];
   };
   services.systembus-notify.enable = true;
+  services.hardware.bolt.enable = true;
+  boot.kernelModules = [ "thunderbolt-net" ];
+  networking.firewall.trustedInterfaces = [ "thunderbolt0" ];
 
   hardware.bluetooth.enable = true;
   services.blueman.enable = true;
