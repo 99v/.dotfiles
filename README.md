@@ -63,6 +63,9 @@
 
 ```text
 .dotfiles/
+├── .github/
+│   ├── workflows/
+│   │   └── ci.yml
 └── .gitignore
 └── AGENTS.md
 └── AI.md

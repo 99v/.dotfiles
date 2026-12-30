@@ -74,6 +74,7 @@ docs/wallpaper/art_magnetar.go
 docs/wallpaper/art_pulsar_hud.go
 docs/wallpaper/art_voyager.go
 docs/wallpaper/PROMPT.md
+.github/workflows/ci.yml
 .gitignore
 nixos/flake.lock
 nixos/flake.nix
@@ -122,7 +123,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 2b2c2c0 (HEAD -> refactor) docs(ai): expand AGENTS.md, add hardware-map.md and refactor-nix prompt
+* 2680179 (HEAD -> refactor) feat(ai): add keybind extraction, ctx-slice, aif, and assert guards
+* 2b2c2c0 docs(ai): expand AGENTS.md, add hardware-map.md and refactor-nix prompt
 * 92d2cba (origin/refactor) feat(ai): add AGENTS.md, CLAUDE.md symlink, and .aipack profile for pack.sh
 * d012129 docs(readme): link standalone kanata-homerow project
 * 1230ac4 Revert "refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input"
@@ -1890,10 +1892,10 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
 > **ТОЛЬКО БЭКЛОГ (НЕ РЕАЛИЗОВАНО).** Всё, что описано в этом файле (кроме отмеченных `[x]`), является планами на будущее. Не ссылайся на эти пункты как на существующий код или активные модули.
 
 ## 1. Качество кода и CI (`GitHub Actions`)
-- [ ] Добавить базовый workflow при каждом пуше в репозиторий:
-  - Проверка оценки и структуры флейка (`nix flake check`).
-  - Единое форматирование кода (`nixfmt-rfc-style` или `alejandra`).
-  - Статический анализ для поиска неиспользуемых аргументов функций и устаревших конструкций Nix (`statix`, `deadnix`).
+- [x] Добавить базовый workflow при каждом пуше в репозиторий (`.github/workflows/ci.yml`):
+  - Проверка оценки и структуры флейка (`nix flake check ./nixos --no-build`).
+  - Единое форматирование кода (`nixfmt-rfc-style`).
+  - Статический анализ (`statix`, `deadnix`).
 
 ## 2. Масштабирование под несколько хостов
 - [ ] **Модульный флейк (`flake-parts` или `snowfall-lib`):** при добавлении второго хоста (сервер или десктоп) уйти от ручного проброса `inputs` и `specialArgs` в пользу независимых модулей флейка.
@@ -2080,6 +2082,41 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
 
 ## 4. Media & Viewers (`mpv`, `swayimg`, `zathura`)
 - **`mpv`:** `h/l` (±10с), `j/k` (-4/+1с), `[/]` (скорость ±0.05), `{/}` (0.5x / 2.0x), `x/X` (поворот видео), `|` (отзеркалить), `'` (A-B петля), `L` (зациклить файл), `Alt+hjkl` (сдвиг кадра), `Alt+=/-` (зум), `F` (OSD).
+
+```
+
+## `.github/workflows/ci.yml`
+```yml
+name: NixOS Flake CI
+
+on:
+  push:
+    branches: [ main, master, refactor ]
+  pull_request:
+
+jobs:
+  lint-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Setup Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Check formatting (nixfmt)
+        run: nix run nixpkgs#nixfmt-rfc-style -- --check ./nixos
+
+      - name: Static analysis (statix & deadnix)
+        run: |
+          nix run nixpkgs#statix -- check ./nixos
+          nix run nixpkgs#deadnix -- --fail ./nixos
+
+      - name: Evaluate NixOS configurations (flake check)
+        run: nix flake check ./nixos --no-build
 
 ```
 
@@ -7158,6 +7195,9 @@ in
 
 ```text
 .dotfiles/
+├── .github/
+│   ├── workflows/
+│   │   └── ci.yml
 └── .gitignore
 └── AGENTS.md
 └── AI.md

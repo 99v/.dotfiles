@@ -1,0 +1,30 @@
+name: NixOS Flake CI
+
+on:
+  push:
+    branches: [ main, master, refactor ]
+  pull_request:
+
+jobs:
+  lint-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Setup Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Check formatting (nixfmt)
+        run: nix run nixpkgs#nixfmt-rfc-style -- --check ./nixos
+
+      - name: Static analysis (statix & deadnix)
+        run: |
+          nix run nixpkgs#statix -- check ./nixos
+          nix run nixpkgs#deadnix -- --fail ./nixos
+
+      - name: Evaluate NixOS configurations (flake check)
+        run: nix flake check ./nixos --no-build
