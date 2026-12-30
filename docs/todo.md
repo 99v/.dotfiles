@@ -71,12 +71,6 @@
 - [ ] **Сверить `docs/tools.md` с актуальными биндами:** актуализировать описание хоткеев `sway`, `niri`, `imv` и `yazi`.
 - [ ] **Синхронизация окружения D-Bus в `config/niri/config.kdl`:** добавить `spawn-at-startup "dbus-update-activation-environment" "--systemd" "DISPLAY" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri" "QT_QPA_PLATFORM=wayland"` для корректной работы `xdg-desktop-portal` на едином `dbus-broker` при переключении со Sway.
 
-## 15. Инкубатор проектов (`~/ai/projects`)
-- [ ] **`nix-dock` (`~/ai/projects/nix-dock`):** self-hosted PaaS на базе NixOS + `systemd` sandboxing + `Caddy` для деплоя на слабых российских VPS без Docker-оверхеда.
-
-## 9. Обучение и практика
-- [ ] **Сетевой трек:** программа и прогресс вынесены в [`docs/learn-net.md`](learn-net.md).
-
 ## 10. Усиление AI-контекста и документации репозитория
 - [x] **Единый стандарт `AGENTS.md` и `.aipack`:** создан корневой `AGENTS.md` (+ симлинк `CLAUDE.md -> AGENTS.md`) и профиль `.aipack` для быстрой сборки контекста через `~/ai/pack.sh`.
 - [x] **Расширить правила в `AGENTS.md`:** добавлены карта двух хостов (`thin`/`fat`), Anti-Hallucination опции Nixpkgs, `assert`-гарды, Flake Git-Index и карта быстрого релоада.

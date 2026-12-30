@@ -150,7 +150,6 @@
 │   └── handoff-config.md
 │   └── handoff.md
 │   └── hardware-map.md
-│   └── learn-net.md
 │   ├── prompts/
 │   │   └── code.md
 │   │   └── default.md
@@ -162,14 +161,6 @@
 │   └── system-dump.md
 │   └── todo.md
 │   └── tools.md
-│   ├── wallpaper/
-│   │   └── PROMPT.md
-│   │   └── art_cmb.go
-│   │   └── art_gw150914.go
-│   │   └── art_m87.go
-│   │   └── art_magnetar.go
-│   │   └── art_pulsar_hud.go
-│   │   └── art_voyager.go
 └── flake.lock
 └── flake.nix
 ├── nixos/

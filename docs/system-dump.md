@@ -56,7 +56,6 @@ docs/context.md
 docs/handoff-config.md
 docs/handoff.md
 docs/hardware-map.md
-docs/learn-net.md
 docs/prompts/code.md
 docs/prompts/default.md
 docs/prompts/git.md
@@ -67,13 +66,6 @@ docs/runtime-thin-dump.md
 docs/system-dump.md
 docs/todo.md
 docs/tools.md
-docs/wallpaper/art_cmb.go
-docs/wallpaper/art_gw150914.go
-docs/wallpaper/art_m87.go
-docs/wallpaper/art_magnetar.go
-docs/wallpaper/art_pulsar_hud.go
-docs/wallpaper/art_voyager.go
-docs/wallpaper/PROMPT.md
 flake.lock
 flake.nix
 .github/workflows/ci.yml
@@ -123,7 +115,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 3b77032 (HEAD -> refactor) docs(ai): require explicit full paths and binary-safe reads
+* 342a124 (HEAD -> refactor) docs(todo): add x250 home-server and router-booster plan
+* 3b77032 docs(ai): require explicit full paths and binary-safe reads
 * 23a5315 docs(todo): add nix-dock PaaS project to incubator roadmap
 * 323bad8 refactor(flake): move flake.nix and flake.lock to repository root
 * eae19e7 ci(github): add flake check, nixfmt, statix, and deadnix workflow
@@ -1534,30 +1527,6 @@ https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/runtime
 
 ```
 
-## `docs/learn-net.md`
-```md
-# Network Engineering & Linux NetStack Roadmap
-
-> Практический трек обучения на базе NixOS (`systemd-networkd`, `nftables`, `tcpdump`, `net-lab` / GNS3).
-
-## 1. Linux NetStack и чтение трафика
-- [ ] **Анализ пакетов (`tcpdump` / `termshark`):** чтение флагов TCP (`SYN`, `ACK`, `RST`, `FIN`), рукопожатие, диагностика дропов и блокировок провайдера (пример: `port 853` -> `Flags [R.]`).
-- [ ] **Сокеты и маршрутизация (`ss`, `iproute2`):** таблица маршрутизации (`ip r`), ARP/NDP (`ip neigh`), прослушиваемые порты и состояния соединений (`ss -tunap`).
-
-## 2. DNS, шифрование и туннелирование
-- [ ] **Современный DNS (`systemd-resolved`):** как работают split-DNS, `DNSOverTLS` (`opportunistic` vs `yes`), DNSSEC и обход DNS-hijacking.
-- [ ] **VPN и Policy-Based Routing:** как устроены `WireGuard` / `vortix`, таблицы маршрутизации (`ip rule`), `fwmark` и выборочный роутинг трафика.
-
-## 3. Фаервол, NAT и виртуальные сети Linux
-- [ ] **`nftables` на практике:** семейства (`inet`), хуки (`input`, `forward`, `postrouting`), stateful-правила, NAT (`masquerade` / `snat` / `dnat`).
-- [ ] **Сетевые примитивы ядра:** `ip netns` (изолированные неймспейсы), `veth`-пары, Linux Bridge (`br*`) и `tap`-интерфейсы.
-
-## 4. Лабораторные работы (`mySystem.netLab` / GNS3)
-- [ ] **L2 коммутация:** VLAN (802.1Q trunk/access), Spanning Tree Protocol (STP), диагностика петель.
-- [ ] **L3 динамическая маршрутизация:** OSPF (зоны, соседи) и базовый BGP между автономными системами.
-
-```
-
 ## `docs/prompts/code.md`
 ```md
 You are a senior software engineer doing a strict code review.
@@ -1968,12 +1937,6 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
   - Добавить лимит громкости `-l 1.5` на скролл `custom/audio` в `config/waybar/config`.
 - [ ] **Сверить `docs/tools.md` с актуальными биндами:** актуализировать описание хоткеев `sway`, `niri`, `imv` и `yazi`.
 - [ ] **Синхронизация окружения D-Bus в `config/niri/config.kdl`:** добавить `spawn-at-startup "dbus-update-activation-environment" "--systemd" "DISPLAY" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri" "QT_QPA_PLATFORM=wayland"` для корректной работы `xdg-desktop-portal` на едином `dbus-broker` при переключении со Sway.
-
-## 15. Инкубатор проектов (`~/ai/projects`)
-- [ ] **`nix-dock` (`~/ai/projects/nix-dock`):** self-hosted PaaS на базе NixOS + `systemd` sandboxing + `Caddy` для деплоя на слабых российских VPS без Docker-оверхеда.
-
-## 9. Обучение и практика
-- [ ] **Сетевой трек:** программа и прогресс вынесены в [`docs/learn-net.md`](learn-net.md).
 
 ## 10. Усиление AI-контекста и документации репозитория
 - [x] **Единый стандарт `AGENTS.md` и `.aipack`:** создан корневой `AGENTS.md` (+ симлинк `CLAUDE.md -> AGENTS.md`) и профиль `.aipack` для быстрой сборки контекста через `~/ai/pack.sh`.
@@ -7302,7 +7265,6 @@ in
 │   └── handoff-config.md
 │   └── handoff.md
 │   └── hardware-map.md
-│   └── learn-net.md
 │   ├── prompts/
 │   │   └── code.md
 │   │   └── default.md
@@ -7314,14 +7276,6 @@ in
 │   └── system-dump.md
 │   └── todo.md
 │   └── tools.md
-│   ├── wallpaper/
-│   │   └── PROMPT.md
-│   │   └── art_cmb.go
-│   │   └── art_gw150914.go
-│   │   └── art_m87.go
-│   │   └── art_magnetar.go
-│   │   └── art_pulsar_hud.go
-│   │   └── art_voyager.go
 └── flake.lock
 └── flake.nix
 ├── nixos/
