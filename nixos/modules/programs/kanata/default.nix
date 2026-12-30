@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ config, lib, inputs, ... }:
 
 {
   options.mySystem.kanata = {
@@ -9,7 +9,7 @@
     };
     configFile = lib.mkOption {
       type = lib.types.path;
-      default = ./kanata.kbd;
+      default = "${inputs.kanata-homerow}/layouts/kanata.kbd";
       description = "Path to the host-specific kanata.kbd configuration";
     };
   };

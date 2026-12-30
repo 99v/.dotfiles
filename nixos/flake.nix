@@ -15,6 +15,10 @@
       url = "github:Avaneesh-Inamdar/Stream-Tube-Desktop";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    kanata-homerow = {
+      url = "https://github.com/99v/kanata-homerow/archive/refs/heads/main.tar.gz";
+      flake = false;
+    };
   };
 
   outputs = { self, nixpkgs, nixvim, ... }@inputs: {

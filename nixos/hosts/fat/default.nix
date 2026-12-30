@@ -62,7 +62,6 @@
   };
   programs.gamemode.enable = true;
 
-  mySystem.kanata.configFile = ./kanata.kbd;
 
   system.stateVersion = "25.11";
 
