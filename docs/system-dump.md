@@ -55,11 +55,13 @@ docs/config-dump.md
 docs/context.md
 docs/handoff-config.md
 docs/handoff.md
+docs/hardware-map.md
 docs/learn-net.md
 docs/prompts/code.md
 docs/prompts/default.md
 docs/prompts/git.md
 docs/prompts/nix.md
+docs/prompts/refactor-nix.md
 docs/prompts/sum.md
 docs/runtime-thin-dump.md
 docs/system-dump.md
@@ -120,8 +122,9 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* d012129 (HEAD -> refactor) docs(readme): link standalone kanata-homerow project
-* 1230ac4 (origin/refactor) Revert "refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input"
+* 92d2cba (HEAD -> refactor, origin/refactor) feat(ai): add AGENTS.md, CLAUDE.md symlink, and .aipack profile for pack.sh
+* d012129 docs(readme): link standalone kanata-homerow project
+* 1230ac4 Revert "refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input"
 * 2b86185 refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input
 * a10f356 docs(readme,todo): expand repository showcase and agent workflow roadmap
 * dc2d06e docs(todo): detail local agent architecture and guardrails for fat
@@ -532,21 +535,36 @@ scripts/tp-tui.py
 
 > Declarative NixOS configuration (`nixos-unstable`, Flakes + Lix, **No Home Manager**) for `thin` (ThinkPad X390 Intel) and `fat` (ThinkPad P14s Gen 5 AMD).
 
-## 1. Strict Architectural Guardrails
+## 1. Two-Host Topology & Placement Rules
+- **`thin`** (`nixos/hosts/thin/default.nix`): ThinkPad X390 (Intel i5/i7, `i915`, `undervolt`, `trackpoint-smooth`, `llama-server` 7B `-c 8192`, TB4 `10.100.0.2/30`).
+- **`fat`** (`nixos/hosts/fat/default.nix`): ThinkPad P14s Gen 5 AMD (Ryzen 7 PRO 8840HS + Radeon 780M, `amd_pstate=active`, `rocm`/`vulkan`, `steam`/`gamemode`, `llama-server` 14B `-c 16384`, TB4 `10.100.0.1/30`).
+- **Placement Rule:** Put all shared laptop logic in `nixos/hosts/common-laptop.nix`; keep hardware, thermal, GPU, and host-specific IP rules strictly in `nixos/hosts/{thin,fat}/default.nix`.
+
+## 2. Strict Architectural Guardrails
 - **No Home Manager / Imperative Installs:** Never suggest `home.packages`, `pip install`, `npm i -g`, or `nix-env`. Use system NixOS modules (`nixos/modules/*`), `nixos/hosts/*`, or isolated `flake.nix` + `.envrc` in `~/ai/projects/*`.
-- **Two-Host Topology:** Put shared laptop logic in `nixos/hosts/common-laptop.nix`; keep hardware/thermal/GPU specifics in `nixos/hosts/thin/default.nix` and `nixos/hosts/fat/default.nix`.
-- **Flake Git-Index Rule:** Nix Flakes only see files tracked by Git — always `git add` new files before running `nh os build` (`nrb`) or `nh os switch` (`nrs`).
+- **Flake Git-Index Rule:** Nix/Lix Flakes only see files tracked by Git — always `git add` new files before running `nh os build` (`nrb`) or `nh os switch` (`nrs`).
 - **Safe Verification:** Validate Nix changes via `nh os build -H $(hostname)` (`nrb`) before switching (`nrs`). Never touch `hardware.nix` without explicit confirmation.
+- **Python Patching Guard (`assert`):** When modifying existing files via `python3 -c`, always verify the target anchor with `assert old_block in text` before writing, and avoid unrelated refactoring.
 - **Starship ASCII Only:** Use plain ASCII/Unicode in `nixos/modules/programs/shell/default.nix` (no Nerd Font glyphs).
 - **URL Splitting:** Never write full `https://...` literals inside code snippets; split domain/path into concatenated parts.
 
-## 2. Fast Reload Map (No Reboot Required)
-- `config/*` -> symlinked to `~/.config/*` via `userActivationScripts.linkDotfiles` (reload `sway` via `Mod+Shift+c`, `waybar` via `pkill -SIGUSR2 -x .waybar-wrapped`).
+## 3. Anti-Hallucination Nixpkgs Options (`nixos-unstable`)
+- **Graphics (replaces `hardware.opengl`):** `hardware.graphics.enable = true;`, `hardware.graphics.enable32Bit = true;`, `hardware.graphics.extraPackages = [ ... ];`
+- **Display Manager (`ly`):** `services.displayManager.ly.enable = true;`
+- **Input (`libinput`):** `services.libinput.enable = true;`, `services.libinput.mouse.*`, `services.libinput.touchpad.additionalOptions`
+- **Power / TLP:** `services.tlp.enable = true;`, `services.power-profiles-daemon.enable = false;`
+
+## 4. Fast Reload Map (No Reboot Required)
+- `config/*` -> symlinked to `~/.config/*` via `userActivationScripts.linkDotfiles`:
+  - Reload `sway`: `Mod+Shift+c` (or `swaymsg reload`)
+  - Reload `waybar`: `pkill -SIGUSR2 -x .waybar-wrapped`
+  - Signal custom Waybar modules: `pkill -RTMIN+12 -x .waybar-wrapped`
 - `docs/context.md` -> full list of custom `mySystem.*` options and Zsh/AI aliases.
 - `docs/arch/{desktop,shell,thinkpad}.md` -> deep subsystem docs.
+- `docs/hardware-map.md` -> hardware device paths, interfaces, and thermals for `thin` & `fat`.
 - `docs/todo.md` -> **BACKLOG ONLY** (never treat `[ ]` items as implemented code).
 
-## 3. Commit Style
+## 5. Commit Style
 - Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`, `refactor(niri): ...`).
 
 ```
@@ -991,21 +1009,36 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 
 > Declarative NixOS configuration (`nixos-unstable`, Flakes + Lix, **No Home Manager**) for `thin` (ThinkPad X390 Intel) and `fat` (ThinkPad P14s Gen 5 AMD).
 
-## 1. Strict Architectural Guardrails
+## 1. Two-Host Topology & Placement Rules
+- **`thin`** (`nixos/hosts/thin/default.nix`): ThinkPad X390 (Intel i5/i7, `i915`, `undervolt`, `trackpoint-smooth`, `llama-server` 7B `-c 8192`, TB4 `10.100.0.2/30`).
+- **`fat`** (`nixos/hosts/fat/default.nix`): ThinkPad P14s Gen 5 AMD (Ryzen 7 PRO 8840HS + Radeon 780M, `amd_pstate=active`, `rocm`/`vulkan`, `steam`/`gamemode`, `llama-server` 14B `-c 16384`, TB4 `10.100.0.1/30`).
+- **Placement Rule:** Put all shared laptop logic in `nixos/hosts/common-laptop.nix`; keep hardware, thermal, GPU, and host-specific IP rules strictly in `nixos/hosts/{thin,fat}/default.nix`.
+
+## 2. Strict Architectural Guardrails
 - **No Home Manager / Imperative Installs:** Never suggest `home.packages`, `pip install`, `npm i -g`, or `nix-env`. Use system NixOS modules (`nixos/modules/*`), `nixos/hosts/*`, or isolated `flake.nix` + `.envrc` in `~/ai/projects/*`.
-- **Two-Host Topology:** Put shared laptop logic in `nixos/hosts/common-laptop.nix`; keep hardware/thermal/GPU specifics in `nixos/hosts/thin/default.nix` and `nixos/hosts/fat/default.nix`.
-- **Flake Git-Index Rule:** Nix Flakes only see files tracked by Git — always `git add` new files before running `nh os build` (`nrb`) or `nh os switch` (`nrs`).
+- **Flake Git-Index Rule:** Nix/Lix Flakes only see files tracked by Git — always `git add` new files before running `nh os build` (`nrb`) or `nh os switch` (`nrs`).
 - **Safe Verification:** Validate Nix changes via `nh os build -H $(hostname)` (`nrb`) before switching (`nrs`). Never touch `hardware.nix` without explicit confirmation.
+- **Python Patching Guard (`assert`):** When modifying existing files via `python3 -c`, always verify the target anchor with `assert old_block in text` before writing, and avoid unrelated refactoring.
 - **Starship ASCII Only:** Use plain ASCII/Unicode in `nixos/modules/programs/shell/default.nix` (no Nerd Font glyphs).
 - **URL Splitting:** Never write full `https://...` literals inside code snippets; split domain/path into concatenated parts.
 
-## 2. Fast Reload Map (No Reboot Required)
-- `config/*` -> symlinked to `~/.config/*` via `userActivationScripts.linkDotfiles` (reload `sway` via `Mod+Shift+c`, `waybar` via `pkill -SIGUSR2 -x .waybar-wrapped`).
+## 3. Anti-Hallucination Nixpkgs Options (`nixos-unstable`)
+- **Graphics (replaces `hardware.opengl`):** `hardware.graphics.enable = true;`, `hardware.graphics.enable32Bit = true;`, `hardware.graphics.extraPackages = [ ... ];`
+- **Display Manager (`ly`):** `services.displayManager.ly.enable = true;`
+- **Input (`libinput`):** `services.libinput.enable = true;`, `services.libinput.mouse.*`, `services.libinput.touchpad.additionalOptions`
+- **Power / TLP:** `services.tlp.enable = true;`, `services.power-profiles-daemon.enable = false;`
+
+## 4. Fast Reload Map (No Reboot Required)
+- `config/*` -> symlinked to `~/.config/*` via `userActivationScripts.linkDotfiles`:
+  - Reload `sway`: `Mod+Shift+c` (or `swaymsg reload`)
+  - Reload `waybar`: `pkill -SIGUSR2 -x .waybar-wrapped`
+  - Signal custom Waybar modules: `pkill -RTMIN+12 -x .waybar-wrapped`
 - `docs/context.md` -> full list of custom `mySystem.*` options and Zsh/AI aliases.
 - `docs/arch/{desktop,shell,thinkpad}.md` -> deep subsystem docs.
+- `docs/hardware-map.md` -> hardware device paths, interfaces, and thermals for `thin` & `fat`.
 - `docs/todo.md` -> **BACKLOG ONLY** (never treat `[ ]` items as implemented code).
 
-## 3. Commit Style
+## 5. Commit Style
 - Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`, `refactor(niri): ...`).
 
 ```
@@ -1222,6 +1255,30 @@ https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/runtime
 
 ```
 
+## `docs/hardware-map.md`
+```md
+# Hardware Map (`thin` & `fat`)
+
+## 1. Host Comparison Matrix
+
+| Subsystem | `thin` (ThinkPad X390) | `fat` (ThinkPad P14s Gen 5 AMD) |
+| :--- | :--- | :--- |
+| **CPU / GPU** | Intel (`i915`, `undervolt` -70mV) | AMD Ryzen 7 PRO 8840HS / Radeon 780M (`amd_pstate=active`) |
+| **Keyboard (`kanata`)** | `nixos/hosts/thin/kanata.kbd` (`platform-i8042-serio-0-event-kbd` `[ПРОВЕРИТЬ]`) | `nixos/hosts/fat/kanata.kbd` (`platform-i8042-serio-0-event-kbd` `[ПРОВЕРИТЬ]`) |
+| **TrackPoint** | Elan + `trackpoint-smooth.service` (`uinput`, 240Hz) | `[ПРОВЕРИТЬ]` (libinput flat profile, `serio*` sensitivity/speed 250) |
+| **Display Output** | `eDP-1` `[ПРОВЕРИТЬ]` | `eDP-1` `[ПРОВЕРИТЬ]` (`amdgpu.sg_display=0`) |
+| **Power / RAPL** | `/sys/class/powercap/intel-rapl:0` `[ПРОВЕРИТЬ]` | AMD energy counters / `BAT0` (`watts-step.sh`) `[ПРОВЕРИТЬ]` |
+| **Thunderbolt P2P** | `thunderbolt0` -> `10.100.0.2/30` (MTU `65520`) | `thunderbolt0` -> `10.100.0.1/30` (MTU `65520`) |
+| **Local LLM** | `Qwen2.5-Coder-7B-Q4_K_M` (`4` threads, `-c 8192`) | `Qwen2.5-Coder-14B-Q4_K_M` (`8` threads, `-c 16384`) |
+
+## 2. Shared ThinkPad ACPI & LEDs (`common-laptop.nix`)
+- **Thermal Sensor:** `/proc/acpi/ibm/thermal` (`services.thinkfan`)
+- **Power LED:** `/proc/acpi/ibm/led` (`0 off` on boot; synced with RU layout & low battery via `thinkpad-daemon.go`)
+- **Mute LEDs:** `/sys/class/leds/platform::micmute/brightness`, `/sys/class/leds/platform::mute/brightness` (group `users`, mode `0664`)
+- **Battery Thresholds (TLP):** `START_CHARGE_THRESH_BAT0 = 72`, `STOP_CHARGE_THRESH_BAT0 = 82`
+
+```
+
 ## `docs/learn-net.md`
 ```md
 # Network Engineering & Linux NetStack Roadmap
@@ -1273,6 +1330,21 @@ Return ONLY the commit message in imperative lowercase English, no quotes, no ma
 You are a NixOS system architect working on the user's personal dotfiles repository.
 Follow every rule and architectural constraint in the System Context below.
 Never suggest Home Manager, pip, npm -g, or nix-env. Use declarative NixOS modules or flake.nix + .envrc.
+
+```
+
+## `docs/prompts/refactor-nix.md`
+```md
+# Prompt: NixOS Module Refactoring & Review (`~/.dotfiles`)
+
+You are reviewing or modifying NixOS modules in `~/.dotfiles` (`nixos-unstable`, Flakes + Lix).
+
+## Mandatory Checklist
+1. **No Home Manager / Imperative Hacks:** Reject `home.packages`, `nix-env`, `pip install`, `npm i -g`. Use system options (`environment.systemPackages`, `programs.*`, `services.*`) or `config/*` symlinks.
+2. **Two-Host Deduplication:** Check if logic belongs in `nixos/hosts/common-laptop.nix` rather than duplicated in `nixos/hosts/thin/default.nix` and `nixos/hosts/fat/default.nix`.
+3. **Current Nixpkgs Syntax:** Verify `hardware.graphics` (not `hardware.opengl`), `services.displayManager.ly`, and `services.libinput`.
+4. **Atomic Patching:** For edits to existing files, use `python3 -c` with explicit `assert old_block in content` checks before overwriting.
+5. **Flake Git-Index:** Remind to `git add` any newly created files before `nh os build -H $(hostname)` (`nrb`).
 
 ```
 
@@ -1643,12 +1715,9 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
 
 ## 10. Усиление AI-контекста и документации репозитория
 - [x] **Единый стандарт `AGENTS.md` и `.aipack`:** создан корневой `AGENTS.md` (+ симлинк `CLAUDE.md -> AGENTS.md`) и профиль `.aipack` для быстрой сборки контекста через `~/ai/pack.sh`.
-- [ ] **Расширить правила в `AGENTS.md`:**
-  - Карта двух хостов (`thin` = X390 Intel, `fat` = P14s Gen 5 AMD) и правило выноса общих настроек в `nixos/hosts/common-laptop.nix`.
-  - Anti-Hallucination список актуальных опций Nixpkgs (`hardware.graphics`, `services.displayManager.ly`, `services.libinput`).
-  - Протокол Flake Git-Index (`git add` перед `nrs`) и карта мгновенного перезапуска (`waybar`, `sway`) без ребута.
-- [ ] **Паспорт железа `docs/hardware-map.md`:** зафиксировать пути устройств `thin` и `fat` (`kanata` `/dev/input/by-path/*`, `/sys/class/powercap/*`, имена TrackPoint и матриц экрана).
-- [ ] **Промпт `docs/prompts/refactor-nix.md`:** шаблон для `ain`/`aic` с проверкой отсутствия дублирования между `thin` и `fat` и соблюдения правила No Home Manager.
+- [x] **Расширить правила в `AGENTS.md`:** добавлены карта двух хостов (`thin`/`fat`), Anti-Hallucination опции Nixpkgs, `assert`-гарды, Flake Git-Index и карта быстрого релоада.
+- [x] **Паспорт железа `docs/hardware-map.md`:** зафиксированы пути устройств, сенсоров, Thunderbolt P2P и LLM для `thin` и `fat`.
+- [x] **Промпт `docs/prompts/refactor-nix.md`:** создан шаблон проверки отсутствия дублей, No Home Manager и `assert`-гардов.
 
 ## 11. Архитектурные практики NixOS (No Home Manager)
 - [ ] **Единый пульт управления `nixos/settings.nix` (Nix as a variable injector):**
@@ -6896,12 +6965,14 @@ in
 │   └── context.md
 │   └── handoff-config.md
 │   └── handoff.md
+│   └── hardware-map.md
 │   └── learn-net.md
 │   ├── prompts/
 │   │   └── code.md
 │   │   └── default.md
 │   │   └── git.md
 │   │   └── nix.md
+│   │   └── refactor-nix.md
 │   │   └── sum.md
 │   └── runtime-thin-dump.md
 │   └── system-dump.md

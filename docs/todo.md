@@ -76,12 +76,9 @@
 
 ## 10. Усиление AI-контекста и документации репозитория
 - [x] **Единый стандарт `AGENTS.md` и `.aipack`:** создан корневой `AGENTS.md` (+ симлинк `CLAUDE.md -> AGENTS.md`) и профиль `.aipack` для быстрой сборки контекста через `~/ai/pack.sh`.
-- [ ] **Расширить правила в `AGENTS.md`:**
-  - Карта двух хостов (`thin` = X390 Intel, `fat` = P14s Gen 5 AMD) и правило выноса общих настроек в `nixos/hosts/common-laptop.nix`.
-  - Anti-Hallucination список актуальных опций Nixpkgs (`hardware.graphics`, `services.displayManager.ly`, `services.libinput`).
-  - Протокол Flake Git-Index (`git add` перед `nrs`) и карта мгновенного перезапуска (`waybar`, `sway`) без ребута.
-- [ ] **Паспорт железа `docs/hardware-map.md`:** зафиксировать пути устройств `thin` и `fat` (`kanata` `/dev/input/by-path/*`, `/sys/class/powercap/*`, имена TrackPoint и матриц экрана).
-- [ ] **Промпт `docs/prompts/refactor-nix.md`:** шаблон для `ain`/`aic` с проверкой отсутствия дублирования между `thin` и `fat` и соблюдения правила No Home Manager.
+- [x] **Расширить правила в `AGENTS.md`:** добавлены карта двух хостов (`thin`/`fat`), Anti-Hallucination опции Nixpkgs, `assert`-гарды, Flake Git-Index и карта быстрого релоада.
+- [x] **Паспорт железа `docs/hardware-map.md`:** зафиксированы пути устройств, сенсоров, Thunderbolt P2P и LLM для `thin` и `fat`.
+- [x] **Промпт `docs/prompts/refactor-nix.md`:** создан шаблон проверки отсутствия дублей, No Home Manager и `assert`-гардов.
 
 ## 11. Архитектурные практики NixOS (No Home Manager)
 - [ ] **Единый пульт управления `nixos/settings.nix` (Nix as a variable injector):**

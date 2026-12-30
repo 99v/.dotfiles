@@ -146,12 +146,14 @@
 │   └── context.md
 │   └── handoff-config.md
 │   └── handoff.md
+│   └── hardware-map.md
 │   └── learn-net.md
 │   ├── prompts/
 │   │   └── code.md
 │   │   └── default.md
 │   │   └── git.md
 │   │   └── nix.md
+│   │   └── refactor-nix.md
 │   │   └── sum.md
 │   └── runtime-thin-dump.md
 │   └── system-dump.md
