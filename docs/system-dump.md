@@ -123,7 +123,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* eae19e7 (HEAD -> refactor) ci(github): add flake check, nixfmt, statix, and deadnix workflow
+* 323bad8 (HEAD -> refactor) refactor(flake): move flake.nix and flake.lock to repository root
+* eae19e7 ci(github): add flake check, nixfmt, statix, and deadnix workflow
 * 2680179 feat(ai): add keybind extraction, ctx-slice, aif, and assert guards
 * 2b2c2c0 docs(ai): expand AGENTS.md, add hardware-map.md and refactor-nix prompt
 * 92d2cba (origin/refactor) feat(ai): add AGENTS.md, CLAUDE.md symlink, and .aipack profile for pack.sh
@@ -1959,6 +1960,9 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
   - Добавить лимит громкости `-l 1.5` на скролл `custom/audio` в `config/waybar/config`.
 - [ ] **Сверить `docs/tools.md` с актуальными биндами:** актуализировать описание хоткеев `sway`, `niri`, `imv` и `yazi`.
 - [ ] **Синхронизация окружения D-Bus в `config/niri/config.kdl`:** добавить `spawn-at-startup "dbus-update-activation-environment" "--systemd" "DISPLAY" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri" "QT_QPA_PLATFORM=wayland"` для корректной работы `xdg-desktop-portal` на едином `dbus-broker` при переключении со Sway.
+
+## 15. Инкубатор проектов (`~/ai/projects`)
+- [ ] **`nix-dock` (`~/ai/projects/nix-dock`):** self-hosted PaaS на базе NixOS + `systemd` sandboxing + `Caddy` для деплоя на слабых российских VPS без Docker-оверхеда.
 
 ## 9. Обучение и практика
 - [ ] **Сетевой трек:** программа и прогресс вынесены в [`docs/learn-net.md`](learn-net.md).
