@@ -41,6 +41,8 @@
   - Перейти на `Qwen2.5-Coder-14B-Instruct` / `Qwen3-30B-A3B` (MoE) как основную модель + флаг `-H` (`32B`) для тяжёлого код-ревью (`aic`).
   - Поднять `PLATFORM_PROFILE_ON_AC = "performance"` в `nixos/hosts/p14s/default.nix` для максимальных частот iGPU и контроллера памяти LPDDR5X на зарядке.
   - Протестировать локальный агентный воркфлоу (`CodeCompanion` с инструментами / `opencode` / `aider`) поверх `llama-server` (контекст `24576`, Vulkan `-ngl 99` на Radeon 780M):
+    - Вынести/увеличить лимит `max_tokens: 1024` в `_ai_query` (`nixos/modules/programs/ai.nix`), чтобы не обрезать генерацию целых Nix-модулей.
+    - Подключить `AGENTS.md` (см. раздел 10) с ролевой моделью (Архитектор / Диагност / Документалист) и guardrails: точечный поиск через `rg` вместо полного дампа, обязательная валидация через `nixfmt` + `nh os build` (`nrb`), запрет на правку `hardware.nix` и `git push` без подтверждения.
     - Снять жёсткий лимит `max_tokens: 1024` в `_ai_query` (`nixos/modules/programs/ai.nix`) для генерации полных модулей и патчей.
     - Подключить `AGENTS.md` (из `docs/context.md`) с жёсткими guardrails: агент использует `rg`/чтение файлов вместо полного дампа, проверяет правки только через `nh os build` (`nrb`) и не запускает `nh os switch` (`nrs`) без ручного подтверждения.
 
