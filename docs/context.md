@@ -9,7 +9,7 @@
 - **Local AI:** `llama-server` on `127.0.0.1:8080` (`Qwen2.5-Coder-7B` (`thin`, `-c 4096`) / `14B` (`fat`, `-c 16384`)).
 
 ## 2. Repository Structure (`~/.dotfiles`)
-- `nixos/flake.nix` — Flake inputs (`nixpkgs`, `nixvim`, `vortix`, `stream-tube`) and `thinkpad` host output.
+- `flake.nix` — Flake inputs (`nixpkgs`, `nixvim`, `vortix`, `stream-tube`) and `thinkpad` host output.
 - `nixos/hosts/` — Shared laptop profile (`common-laptop.nix`), host configs (`thin/`, `fat/`), and `scripts/`.
 - `nixos/modules/core/` — `locale.nix`, `networking.nix`, `nix.nix`, `users.nix` (user: `user`, declarative `programs.git` + `delta`, host-aware `linkDotfiles`).
 - `nixos/modules/desktop/` — `audio.nix`, `fonts.nix`, `wayland.nix`.

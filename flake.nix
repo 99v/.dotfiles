@@ -24,7 +24,7 @@
           system = "x86_64-linux";
           specialArgs = { inherit inputs; };
           modules = [
-            ./hosts/${name}
+            ./nixos/hosts/${name}
             nixvim.nixosModules.nixvim
           ];
         };

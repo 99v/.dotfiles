@@ -74,10 +74,10 @@ docs/wallpaper/art_magnetar.go
 docs/wallpaper/art_pulsar_hud.go
 docs/wallpaper/art_voyager.go
 docs/wallpaper/PROMPT.md
+flake.lock
+flake.nix
 .github/workflows/ci.yml
 .gitignore
-nixos/flake.lock
-nixos/flake.nix
 nixos/hosts/common-laptop.nix
 nixos/hosts/fat/default.nix
 nixos/hosts/fat/hardware.nix
@@ -123,7 +123,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 2680179 (HEAD -> refactor) feat(ai): add keybind extraction, ctx-slice, aif, and assert guards
+* eae19e7 (HEAD -> refactor) ci(github): add flake check, nixfmt, statix, and deadnix workflow
+* 2680179 feat(ai): add keybind extraction, ctx-slice, aif, and assert guards
 * 2b2c2c0 docs(ai): expand AGENTS.md, add hardware-map.md and refactor-nix prompt
 * 92d2cba (origin/refactor) feat(ai): add AGENTS.md, CLAUDE.md symlink, and .aipack profile for pack.sh
 * d012129 docs(readme): link standalone kanata-homerow project
@@ -1400,7 +1401,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - **Local AI:** `llama-server` on `127.0.0.1:8080` (`Qwen2.5-Coder-7B` (`thin`, `-c 4096`) / `14B` (`fat`, `-c 16384`)).
 
 ## 2. Repository Structure (`~/.dotfiles`)
-- `nixos/flake.nix` — Flake inputs (`nixpkgs`, `nixvim`, `vortix`, `stream-tube`) and `thinkpad` host output.
+- `flake.nix` — Flake inputs (`nixpkgs`, `nixvim`, `vortix`, `stream-tube`) and `thinkpad` host output.
 - `nixos/hosts/` — Shared laptop profile (`common-laptop.nix`), host configs (`thin/`, `fat/`), and `scripts/`.
 - `nixos/modules/core/` — `locale.nix`, `networking.nix`, `nix.nix`, `users.nix` (user: `user`, declarative `programs.git` + `delta`, host-aware `linkDotfiles`).
 - `nixos/modules/desktop/` — `audio.nix`, `fonts.nix`, `wayland.nix`.
@@ -2085,6 +2086,47 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
 
 ```
 
+## `flake.nix`
+```nix
+{
+  description = "NixOS Flake Configuration";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    vortix = {
+      url = "github:Harry-kp/vortix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    nixvim = {
+      url = "github:nix-community/nixvim";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    stream-tube = {
+      url = "github:Avaneesh-Inamdar/Stream-Tube-Desktop";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = { self, nixpkgs, nixvim, ... }@inputs: {
+    nixosConfigurations =
+      let
+        mkHost = name: nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./nixos/hosts/${name}
+            nixvim.nixosModules.nixvim
+          ];
+        };
+      in {
+        thin = mkHost "thin";
+        fat = mkHost "fat";
+      };
+  };
+}
+
+```
+
 ## `.github/workflows/ci.yml`
 ```yml
 name: NixOS Flake CI
@@ -2116,7 +2158,7 @@ jobs:
           nix run nixpkgs#deadnix -- --fail ./nixos
 
       - name: Evaluate NixOS configurations (flake check)
-        run: nix flake check ./nixos --no-build
+        run: nix flake check --no-build
 
 ```
 
@@ -2129,47 +2171,6 @@ config/aichat/messages.md
 __pycache__/
 .aipack
 CONTEXT_BUNDLE.md
-
-```
-
-## `nixos/flake.nix`
-```nix
-{
-  description = "NixOS Flake Configuration";
-
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    vortix = {
-      url = "github:Harry-kp/vortix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    nixvim = {
-      url = "github:nix-community/nixvim";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    stream-tube = {
-      url = "github:Avaneesh-Inamdar/Stream-Tube-Desktop";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-  };
-
-  outputs = { self, nixpkgs, nixvim, ... }@inputs: {
-    nixosConfigurations =
-      let
-        mkHost = name: nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = { inherit inputs; };
-          modules = [
-            ./hosts/${name}
-            nixvim.nixosModules.nixvim
-          ];
-        };
-      in {
-        thin = mkHost "thin";
-        fat = mkHost "fat";
-      };
-  };
-}
 
 ```
 
@@ -6991,7 +6992,7 @@ in
             zstyle ':fzf-tab:complete:(nvim|vim|cat|bat|glow|less|rm):*' fzf-preview 'bat -n --color=always --line-range :200 "$realpath" 2>/dev/null || eza -1 --icons --color=always "$realpath"'
 
           
-            export NH_FLAKE="$HOME/.dotfiles/nixos"
+            export NH_FLAKE="$HOME/.dotfiles"
             export NAVI_PATH="$HOME/.dotfiles/cheats"
             eval "$(${pkgs.navi}/bin/navi widget zsh)"
   
@@ -7302,9 +7303,9 @@ in
 │   │   └── art_magnetar.go
 │   │   └── art_pulsar_hud.go
 │   │   └── art_voyager.go
+└── flake.lock
+└── flake.nix
 ├── nixos/
-│   └── flake.lock
-│   └── flake.nix
 │   ├── hosts/
 │   │   └── common-laptop.nix
 │   │   ├── fat/

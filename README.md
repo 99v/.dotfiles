@@ -170,9 +170,9 @@
 │   │   └── art_magnetar.go
 │   │   └── art_pulsar_hud.go
 │   │   └── art_voyager.go
+└── flake.lock
+└── flake.nix
 ├── nixos/
-│   └── flake.lock
-│   └── flake.nix
 │   ├── hosts/
 │   │   └── common-laptop.nix
 │   │   ├── fat/

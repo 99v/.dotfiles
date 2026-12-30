@@ -27,4 +27,4 @@ jobs:
           nix run nixpkgs#deadnix -- --fail ./nixos
 
       - name: Evaluate NixOS configurations (flake check)
-        run: nix flake check ./nixos --no-build
+        run: nix flake check --no-build
