@@ -123,7 +123,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 23a5315 (HEAD -> refactor) docs(todo): add nix-dock PaaS project to incubator roadmap
+* 3b77032 (HEAD -> refactor) docs(ai): require explicit full paths and binary-safe reads
+* 23a5315 docs(todo): add nix-dock PaaS project to incubator roadmap
 * 323bad8 refactor(flake): move flake.nix and flake.lock to repository root
 * eae19e7 ci(github): add flake check, nixfmt, statix, and deadnix workflow
 * 2680179 feat(ai): add keybind extraction, ctx-slice, aif, and assert guards
@@ -2043,6 +2044,13 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
   - `[3] Hardware & Scroll`: `Frequency (Hz)`, `Y-Axis Ratio`, `Release Stop (ms)`, `Hi-Res Scroll` + окно среднего клика по нижней и верхней границам **`Mid-Click Min/Max (ms)`** (отсечка дребезга и случайной вставки при долгом удержании СКМ).
   - `[4] Ergonomics & Drift`: компенсация усилия пальца (**`Up Boost` / `Right Boost`**) и адаптивный **`Auto-Zero Drift`** после долгого удержания.
 - [ ] **Полное сохранение состояния TUI (`TP_TUI_STATE`):** восстановление значений всех 4 групп и позиций/режимов их морфов при перезапуске `tp-tui.py`.
+
+## 16. Домашний микро-сервер `x250` и усилитель роутера Cudy (в планах)
+- [ ] **Профиль хоста `nixos/hosts/x250/default.nix`:** развернуть ThinkPad X250 (16 ГБ RAM, 256 ГБ SSD) как headless-сервер (`192.168.1.10`) на базе общих модулей `~/.dotfiles` без GUI.
+- [ ] **Усиление роутера Cudy WR3000S:** поднять на `x250` `AdGuard Home` (DNS-фильтр для сети и Smart TV), `Caddy` (reverse-proxy) и тяжёлые туннели (при необходимости).
+- [ ] **Локальный Git-remote и Nix Binary Cache:** пользователь `git` (`/var/lib/git`) для приватных репо `~/ai` и `harmonia` / `nix-serve` для кэширования сборок `thin` и `fat`.
+- [ ] **Медиа и торренты для гостиной:** `Jellyfin` (с Intel Broadwell VA-API), `qBittorrent-nox` (перенести проброс порта `17776` на Cudy с `.176` на `.10`) и `Samba` (`/srv/media`).
+- [ ] **Автономность и режим ИБП 24/7:** пороги заряда батареи `45–55%` в `TLP`, работа с закрытой крышкой (`HandleLidSwitch=ignore`), `Wake-on-LAN` (`enp0s25`) и автосон при отключении LAN-кабеля.
 
 ```
 
