@@ -118,7 +118,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* b64a0c2 (HEAD -> refactor, origin/refactor) fix(net): rename thunderbolt network unit to 15-thunderbolt to override 30-wired
+* 4a59ef7 (HEAD -> refactor, origin/refactor) docs(todo): mark Thunderbolt 4 P2P network setup done
+* b64a0c2 fix(net): rename thunderbolt network unit to 15-thunderbolt to override 30-wired
 * 5ce0b58 fix(net): merge thunderbolt-net into existing kernelModules list
 * 4d206b0 feat(net): configure automatic Thunderbolt 4 P2P network on thin and fat
 * 1c28d3d fix(nix,docs): prioritize cache.nixos.org and enforce URL splitting rule
@@ -1549,7 +1550,9 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
   - Включить аппаратные ускорители рантайма: **Speculative Decoding** (`--model-draft` на `Qwen2.5-Coder-0.5B/1.5B` для +30–60% скорости генерации), **Flash Attention (`-fa`)** и квантизацию KV-кэша (**`-ctk q8_0 -ctv q8_0`**).
   - Перейти на `Qwen2.5-Coder-14B-Instruct` / `Qwen3-30B-A3B` (MoE) как основную модель + флаг `-H` (`32B`) для тяжёлого код-ревью (`aic`).
   - Поднять `PLATFORM_PROFILE_ON_AC = "performance"` в `nixos/hosts/p14s/default.nix` для максимальных частот iGPU и контроллера памяти LPDDR5X на зарядке.
-  - Протестировать локальный агентный воркфлоу (`CodeCompanion` с инструментами / `opencode` / `aider`) поверх `llama-server`.
+  - Протестировать локальный агентный воркфлоу (`CodeCompanion` с инструментами / `opencode` / `aider`) поверх `llama-server` (контекст `24576`, Vulkan `-ngl 99` на Radeon 780M):
+    - Снять жёсткий лимит `max_tokens: 1024` в `_ai_query` (`nixos/modules/programs/ai.nix`) для генерации полных модулей и патчей.
+    - Подключить `AGENTS.md` (из `docs/context.md`) с жёсткими guardrails: агент использует `rg`/чтение файлов вместо полного дампа, проверяет правки только через `nh os build` (`nrb`) и не запускает `nh os switch` (`nrs`) без ручного подтверждения.
 
 - [ ] **Проверить `gpuAccel = true` на `fat` (Radeon 780M):** при проблемах с ROCm переключить оверлей на `pkgs.llama-cpp.override { vulkanSupport = true; }` (работает без `HSA_OVERRIDE_GFX_VERSION` и динамически использует GTT-память при 512 МБ UMA в BIOS).
 - [ ] **Подгрузить тяжёлые модели для `fat` (`~/.local/share/llama-models/`):** `Qwen3-30B-A3B-Q4_K_M.gguf` (~18.5 ГБ) и `Gemma-3-27B-It-Q4_K_M.gguf` (~17 ГБ).
