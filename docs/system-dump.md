@@ -123,7 +123,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 323bad8 (HEAD -> refactor) refactor(flake): move flake.nix and flake.lock to repository root
+* 23a5315 (HEAD -> refactor) docs(todo): add nix-dock PaaS project to incubator roadmap
+* 323bad8 refactor(flake): move flake.nix and flake.lock to repository root
 * eae19e7 ci(github): add flake check, nixfmt, statix, and deadnix workflow
 * 2680179 feat(ai): add keybind extraction, ctx-slice, aif, and assert guards
 * 2b2c2c0 docs(ai): expand AGENTS.md, add hardware-map.md and refactor-nix prompt
@@ -693,6 +694,8 @@ scripts/tp-tui.py
 
 ## 6. Commit Style
 - Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`, `refactor(niri): ...`).
+
+- **Explicit Full Paths & Binary-Safe Reads:** Always use explicit full paths (`/home/user/.dotfiles/...`, `/home/user/ai/projects/...`) in commands instead of assuming `cwd`. When reading repository files in Python scripts, handle `UnicodeDecodeError` to skip binary archives/backups.
 
 ```
 
@@ -1290,6 +1293,8 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 ## 6. Commit Style
 - Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`, `refactor(niri): ...`).
 
+- **Explicit Full Paths & Binary-Safe Reads:** Always use explicit full paths (`/home/user/.dotfiles/...`, `/home/user/ai/projects/...`) in commands instead of assuming `cwd`. When reading repository files in Python scripts, handle `UnicodeDecodeError` to skip binary archives/backups.
+
 ```
 
 ## `docs/arch/desktop.md`
@@ -1581,6 +1586,8 @@ Follow every rule and architectural constraint in the System Context below.
 Never suggest Home Manager, pip, npm -g, or nix-env. Use declarative NixOS modules or flake.nix + .envrc.
 
 - **Assert Guards & Minimal Scope:** When editing existing files via `python3 -c`, always verify the target anchor with `assert old_block in text` before writing. Do not refactor unrelated code outside the requested task.
+
+- **Explicit Full Paths & Binary-Safe Reads:** Always use explicit full paths (`/home/user/.dotfiles/...`, `/home/user/ai/projects/...`) in commands instead of assuming `cwd`. When reading repository files in Python scripts, handle `UnicodeDecodeError` to skip binary archives/backups.
 
 ```
 
@@ -2154,7 +2161,7 @@ jobs:
         uses: DeterminateSystems/magic-nix-cache-action@main
 
       - name: Check formatting (nixfmt)
-        run: nix run nixpkgs#nixfmt-rfc-style -- --check ./nixos
+        run: nix run nixpkgs#nixfmt -- --check ./nixos
 
       - name: Static analysis (statix & deadnix)
         run: |
