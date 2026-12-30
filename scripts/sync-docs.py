@@ -64,3 +64,32 @@ for nix_file in sorted(Path("nixos").rglob("*.nix")):
 
 if opt_lines:
     replace_marker(Path("docs/context.md"), "OPTIONS", "\n".join(sorted(set(opt_lines))))
+
+
+# 4. Авто-экстракт хоткеев Sway и Niri в AGENTS.md
+kb_lines = ["### Sway (`config/sway/config`)"]
+sway_cfg = Path("config/sway/config")
+if sway_cfg.exists():
+    for line in sway_cfg.read_text().splitlines():
+        s = line.strip()
+        if s.startswith("bindsym "):
+            parts = s.split()
+            idx = 1
+            while idx < len(parts) and parts[idx].startswith("--"):
+                idx += 1
+            if idx + 1 < len(parts):
+                key, act = parts[idx], " ".join(parts[idx+1:])
+                if any(x in key for x in ["Left", "Right", "Up", "Down"]) or re.search(r"\+[0-9]$", key):
+                    continue
+                kb_lines.append(f"- `{key}` -> `{act[:75]}`")
+
+kb_lines.append("\n### Niri (`config/niri/config.kdl`)")
+niri_cfg = Path("config/niri/config.kdl")
+if niri_cfg.exists():
+    for m in re.finditer(r"^\s*((?:Mod|Print|Ctrl|Alt|XF86)[A-Za-z0-9+_-]+)\s*(?:repeat=false\s*|allow-when-locked=true\s*|allow-inhibiting=false\s*)*\{\s*([^;\}]+)", niri_cfg.read_text(), re.MULTILINE):
+        key, act = m.group(1), m.group(2).strip()
+        if any(x in key for x in ["Left", "Right", "Up", "Down"]) or re.search(r"\+[0-9]$", key):
+            continue
+        kb_lines.append(f"- `{key}` -> `{act[:75]}`")
+
+replace_marker(Path("AGENTS.md"), "KEYBINDS", "\n".join(kb_lines))

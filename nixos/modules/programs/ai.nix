@@ -161,6 +161,35 @@ in
       alias ai-on='systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
       alias ai-off='systemctl --user stop llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
 
+      ctx-slice() {
+        local root="$HOME/.dotfiles"
+        local out="# CONTEXT SLICE\n\n## AGENTS.md\n$(cat "$root/AGENTS.md")\n"
+        local f path
+        for f in "$@"; do
+          path="$f"
+          [ ! -f "$path" ] && path="$root/$f"
+          if [ -f "$path" ]; then
+            out="$out\n## FILE: $f\n$(cat "$path")\n"
+          else
+            echo "warn: file not found: $f" >&2
+          fi
+        done
+        printf "%b" "$out" | wl-copy
+        echo "Copied AGENTS.md + $# file(s) to clipboard."
+      }
+
+      aif() {
+        local log_file="/tmp/nix-build-fail.log"
+        if nh os build -H "$(hostname)" 2>"$log_file"; then
+          echo "Build succeeded — nothing to fix."
+          return 0
+        fi
+        local trace=$(tail -n 45 "$log_file")
+        local diff=$(git -C "$HOME/.dotfiles" diff -U2 | head -n 80)
+        printf "Build error trace:\n%s\n\nRecent git diff:\n%s" "$trace" "$diff" |
+          ai -n "Diagnose this NixOS/Lix build error and provide a minimal fix."
+      }
+
       ai-model() {
         local models_dir="$HOME/.local/share/llama-models"
         local env_file="${envFile}"

@@ -122,7 +122,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 92d2cba (HEAD -> refactor, origin/refactor) feat(ai): add AGENTS.md, CLAUDE.md symlink, and .aipack profile for pack.sh
+* 2b2c2c0 (HEAD -> refactor) docs(ai): expand AGENTS.md, add hardware-map.md and refactor-nix prompt
+* 92d2cba (origin/refactor) feat(ai): add AGENTS.md, CLAUDE.md symlink, and .aipack profile for pack.sh
 * d012129 docs(readme): link standalone kanata-homerow project
 * 1230ac4 Revert "refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input"
 * 2b86185 refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input
@@ -564,7 +565,129 @@ scripts/tp-tui.py
 - `docs/hardware-map.md` -> hardware device paths, interfaces, and thermals for `thin` & `fat`.
 - `docs/todo.md` -> **BACKLOG ONLY** (never treat `[ ]` items as implemented code).
 
-## 5. Commit Style
+## 5. Active Keybinds Summary (Sway & Niri)
+<!-- AUTO:KEYBINDS -->
+### Sway (`config/sway/config`)
+- `$mod+Escape` -> `mode "default"`
+- `$mod+p` -> `mode "passthrough"`
+- `i` -> `exec google-chrome --incognito --app=https://youtube.com, mode "default"`
+- `n` -> `exec google-chrome --user-data-dir="$HOME/.chrome-yt-profile" --app=https:/`
+- `Return` -> `mode "default"`
+- `Escape` -> `mode "default"`
+- `$mod+o` -> `mode "yt: [n]ormal / [i]ncognito"`
+- `$left` -> `resize shrink width 10px`
+- `$down` -> `resize grow height 10px`
+- `$up` -> `resize shrink height 10px`
+- `$right` -> `resize grow width 10px`
+- `Return` -> `mode "default"`
+- `Escape` -> `mode "default"`
+- `$mod+r` -> `mode "resize"`
+- `$mod+Return` -> `exec $term`
+- `$mod+Shift+Return` -> `exec foot`
+- `$mod+d` -> `exec $menu`
+- `Mod1+Tab` -> `workspace back_and_forth`
+- `$mod+Tab` -> `exec rofi -show window`
+- `$mod+n` -> `exec swaync-client -t -sw`
+- `$mod+Shift+n` -> `exec swaync-client -d -sw`
+- `$mod+Shift+d` -> `exec kitty --app-id="floating_clip" -e clipse`
+- `$mod+y` -> `exec kitty -e yazi`
+- `$mod+t` -> `exec kitty --app-id="btop_full" -e sudo -E btop`
+- `Print` -> `exec XDG_CURRENT_DESKTOP=sway flameshot gui`
+- `$mod+c` -> `exec sh -c 'if wl-paste --list-types | grep -q "image/"; then wl-paste | fe`
+- `$mod+Shift+q` -> `kill`
+- `$mod+Shift+c` -> `reload`
+- `$mod+Shift+e` -> `exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really wa`
+- `$mod+Shift+b` -> `exec sh -c '[ "$(swaymsg -t get_tree | jq -r ".. | select(.focused? == true`
+- `$mod+x` -> `sticky toggle`
+- `$mod+z` -> `exec pkill -SIGUSR1 -x .waybar-wrapped`
+- `$mod+$left` -> `focus left`
+- `$mod+$down` -> `focus down`
+- `$mod+$up` -> `focus up`
+- `$mod+$right` -> `focus right`
+- `$mod+Shift+$left` -> `move left`
+- `$mod+Shift+$down` -> `move down`
+- `$mod+Shift+$up` -> `move up`
+- `$mod+Shift+$right` -> `move right`
+- `$mod+v` -> `splitt`
+- `$mod+s` -> `layout stacking`
+- `$mod+w` -> `layout tabbed`
+- `$mod+e` -> `layout toggle split`
+- `$mod+f` -> `fullscreen`
+- `$mod+Shift+f` -> `floating toggle; [tiling con_id=__focused__] border pixel 2; [floating con_`
+- `$mod+b` -> `focus mode_toggle`
+- `$mod+a` -> `focus parent`
+- `$mod+Shift+a` -> `focus child`
+- `$mod+Shift+minus` -> `move scratchpad`
+- `$mod+minus` -> `scratchpad show`
+- `$mod+grave` -> `exec swaymsg "[app_id=dropdown_term] scratchpad show" || kitty --app-id="dr`
+- `XF86AudioMute` -> `exec sh -c 'wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && (wpctl get-volume`
+- `XF86AudioLowerVolume` -> `exec sh -c 'wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; [ -f /tmp/wb_vol_loc`
+- `XF86AudioRaiseVolume` -> `exec sh -c 'wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+; [ -f /tmp/wb_`
+- `XF86AudioMicMute` -> `exec sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volu`
+- `XF86Display` -> `exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -f waybar`
+
+### Niri (`config/niri/config.kdl`)
+- `Mod+Shift+Slash` -> `show-hotkey-overlay`
+- `Mod+Return` -> `spawn "kitty"`
+- `Mod+Shift+Return` -> `spawn "foot"`
+- `Mod+D` -> `spawn "rofi" "-show" "drun"`
+- `Mod+Tab` -> `focus-workspace-previous`
+- `Mod+Shift+Tab` -> `spawn "rofi" "-show" "window"`
+- `Mod+Shift+D` -> `spawn "kitty" "--app-id=floating_clip" "-e" "clipse"`
+- `Mod+Y` -> `spawn "kitty" "-e" "yazi"`
+- `Mod+T` -> `spawn "kitty" "--app-id=btop_full" "-e" "sudo" "-E" "btop"`
+- `Mod+N` -> `spawn "swaync-client" "-t" "-sw"`
+- `Mod+Shift+N` -> `spawn "swaync-client" "-d" "-sw"`
+- `Mod+Z` -> `spawn-sh "kill -SIGUSR1 $(cat /tmp/waybar-niri.pid 2>/dev/null) 2>/dev/null`
+- `Mod+Alt+C` -> `spawn-sh "if wl-paste --list-types | grep -q 'image/'`
+- `XF86AudioRaiseVolume` -> `spawn-sh "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ && kill -RTMIN+1`
+- `XF86AudioLowerVolume` -> `spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && kill -RTMIN+10 $(cat`
+- `XF86AudioMute` -> `spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && (wpctl get-volume @`
+- `XF86AudioMicMute` -> `spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volume`
+- `XF86Display` -> `spawn "niri" "msg" "output" "eDP-1" "off"`
+- `Mod+O` -> `toggle-overview`
+- `Mod+Shift+Q` -> `close-window`
+- `Mod+H` -> `focus-column-left`
+- `Mod+L` -> `focus-column-right`
+- `Mod+J` -> `focus-window-or-workspace-down`
+- `Mod+K` -> `focus-window-or-workspace-up`
+- `Mod+Shift+H` -> `move-column-left`
+- `Mod+Shift+L` -> `move-column-right`
+- `Mod+Shift+J` -> `move-window-down-or-to-workspace-down`
+- `Mod+Shift+K` -> `move-window-up-or-to-workspace-up`
+- `Mod+Home` -> `focus-column-first`
+- `Mod+End` -> `focus-column-last`
+- `Mod+Ctrl+Home` -> `move-column-to-first`
+- `Mod+Ctrl+End` -> `move-column-to-last`
+- `Mod+U` -> `focus-workspace-down`
+- `Mod+I` -> `focus-workspace-up`
+- `Mod+Shift+U` -> `move-column-to-workspace-down`
+- `Mod+Shift+I` -> `move-column-to-workspace-up`
+- `Mod+C` -> `center-column`
+- `Mod+Ctrl+C` -> `center-visible-columns`
+- `Mod+R` -> `switch-preset-column-width`
+- `Mod+Shift+R` -> `switch-preset-window-height`
+- `Mod+Ctrl+R` -> `reset-window-height`
+- `Mod+F` -> `maximize-column`
+- `Mod+Shift+F` -> `fullscreen-window`
+- `Mod+Ctrl+F` -> `expand-column-to-available-width`
+- `Mod+Comma` -> `consume-window-into-column`
+- `Mod+Period` -> `expel-window-from-column`
+- `Mod+W` -> `toggle-column-tabbed-display`
+- `Mod+V` -> `toggle-window-floating`
+- `Mod+Shift+V` -> `switch-focus-between-floating-and-tiling`
+- `Mod+Minus` -> `set-column-width "-10%"`
+- `Mod+Equal` -> `set-column-width "+10%"`
+- `Mod+Shift+Minus` -> `set-window-height "-10%"`
+- `Mod+Shift+Equal` -> `set-window-height "+10%"`
+- `Ctrl+Print` -> `screenshot-screen`
+- `Alt+Print` -> `screenshot-window`
+- `Mod+Escape` -> `toggle-keyboard-shortcuts-inhibit`
+- `Mod+Shift+E` -> `quit`
+- `Mod+Shift+P` -> `power-off-monitors`
+<!-- /AUTO:KEYBINDS -->
+
+## 6. Commit Style
 - Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`, `refactor(niri): ...`).
 
 ```
@@ -1038,7 +1161,129 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - `docs/hardware-map.md` -> hardware device paths, interfaces, and thermals for `thin` & `fat`.
 - `docs/todo.md` -> **BACKLOG ONLY** (never treat `[ ]` items as implemented code).
 
-## 5. Commit Style
+## 5. Active Keybinds Summary (Sway & Niri)
+<!-- AUTO:KEYBINDS -->
+### Sway (`config/sway/config`)
+- `$mod+Escape` -> `mode "default"`
+- `$mod+p` -> `mode "passthrough"`
+- `i` -> `exec google-chrome --incognito --app=https://youtube.com, mode "default"`
+- `n` -> `exec google-chrome --user-data-dir="$HOME/.chrome-yt-profile" --app=https:/`
+- `Return` -> `mode "default"`
+- `Escape` -> `mode "default"`
+- `$mod+o` -> `mode "yt: [n]ormal / [i]ncognito"`
+- `$left` -> `resize shrink width 10px`
+- `$down` -> `resize grow height 10px`
+- `$up` -> `resize shrink height 10px`
+- `$right` -> `resize grow width 10px`
+- `Return` -> `mode "default"`
+- `Escape` -> `mode "default"`
+- `$mod+r` -> `mode "resize"`
+- `$mod+Return` -> `exec $term`
+- `$mod+Shift+Return` -> `exec foot`
+- `$mod+d` -> `exec $menu`
+- `Mod1+Tab` -> `workspace back_and_forth`
+- `$mod+Tab` -> `exec rofi -show window`
+- `$mod+n` -> `exec swaync-client -t -sw`
+- `$mod+Shift+n` -> `exec swaync-client -d -sw`
+- `$mod+Shift+d` -> `exec kitty --app-id="floating_clip" -e clipse`
+- `$mod+y` -> `exec kitty -e yazi`
+- `$mod+t` -> `exec kitty --app-id="btop_full" -e sudo -E btop`
+- `Print` -> `exec XDG_CURRENT_DESKTOP=sway flameshot gui`
+- `$mod+c` -> `exec sh -c 'if wl-paste --list-types | grep -q "image/"; then wl-paste | fe`
+- `$mod+Shift+q` -> `kill`
+- `$mod+Shift+c` -> `reload`
+- `$mod+Shift+e` -> `exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really wa`
+- `$mod+Shift+b` -> `exec sh -c '[ "$(swaymsg -t get_tree | jq -r ".. | select(.focused? == true`
+- `$mod+x` -> `sticky toggle`
+- `$mod+z` -> `exec pkill -SIGUSR1 -x .waybar-wrapped`
+- `$mod+$left` -> `focus left`
+- `$mod+$down` -> `focus down`
+- `$mod+$up` -> `focus up`
+- `$mod+$right` -> `focus right`
+- `$mod+Shift+$left` -> `move left`
+- `$mod+Shift+$down` -> `move down`
+- `$mod+Shift+$up` -> `move up`
+- `$mod+Shift+$right` -> `move right`
+- `$mod+v` -> `splitt`
+- `$mod+s` -> `layout stacking`
+- `$mod+w` -> `layout tabbed`
+- `$mod+e` -> `layout toggle split`
+- `$mod+f` -> `fullscreen`
+- `$mod+Shift+f` -> `floating toggle; [tiling con_id=__focused__] border pixel 2; [floating con_`
+- `$mod+b` -> `focus mode_toggle`
+- `$mod+a` -> `focus parent`
+- `$mod+Shift+a` -> `focus child`
+- `$mod+Shift+minus` -> `move scratchpad`
+- `$mod+minus` -> `scratchpad show`
+- `$mod+grave` -> `exec swaymsg "[app_id=dropdown_term] scratchpad show" || kitty --app-id="dr`
+- `XF86AudioMute` -> `exec sh -c 'wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && (wpctl get-volume`
+- `XF86AudioLowerVolume` -> `exec sh -c 'wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; [ -f /tmp/wb_vol_loc`
+- `XF86AudioRaiseVolume` -> `exec sh -c 'wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+; [ -f /tmp/wb_`
+- `XF86AudioMicMute` -> `exec sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volu`
+- `XF86Display` -> `exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -f waybar`
+
+### Niri (`config/niri/config.kdl`)
+- `Mod+Shift+Slash` -> `show-hotkey-overlay`
+- `Mod+Return` -> `spawn "kitty"`
+- `Mod+Shift+Return` -> `spawn "foot"`
+- `Mod+D` -> `spawn "rofi" "-show" "drun"`
+- `Mod+Tab` -> `focus-workspace-previous`
+- `Mod+Shift+Tab` -> `spawn "rofi" "-show" "window"`
+- `Mod+Shift+D` -> `spawn "kitty" "--app-id=floating_clip" "-e" "clipse"`
+- `Mod+Y` -> `spawn "kitty" "-e" "yazi"`
+- `Mod+T` -> `spawn "kitty" "--app-id=btop_full" "-e" "sudo" "-E" "btop"`
+- `Mod+N` -> `spawn "swaync-client" "-t" "-sw"`
+- `Mod+Shift+N` -> `spawn "swaync-client" "-d" "-sw"`
+- `Mod+Z` -> `spawn-sh "kill -SIGUSR1 $(cat /tmp/waybar-niri.pid 2>/dev/null) 2>/dev/null`
+- `Mod+Alt+C` -> `spawn-sh "if wl-paste --list-types | grep -q 'image/'`
+- `XF86AudioRaiseVolume` -> `spawn-sh "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ && kill -RTMIN+1`
+- `XF86AudioLowerVolume` -> `spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && kill -RTMIN+10 $(cat`
+- `XF86AudioMute` -> `spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && (wpctl get-volume @`
+- `XF86AudioMicMute` -> `spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volume`
+- `XF86Display` -> `spawn "niri" "msg" "output" "eDP-1" "off"`
+- `Mod+O` -> `toggle-overview`
+- `Mod+Shift+Q` -> `close-window`
+- `Mod+H` -> `focus-column-left`
+- `Mod+L` -> `focus-column-right`
+- `Mod+J` -> `focus-window-or-workspace-down`
+- `Mod+K` -> `focus-window-or-workspace-up`
+- `Mod+Shift+H` -> `move-column-left`
+- `Mod+Shift+L` -> `move-column-right`
+- `Mod+Shift+J` -> `move-window-down-or-to-workspace-down`
+- `Mod+Shift+K` -> `move-window-up-or-to-workspace-up`
+- `Mod+Home` -> `focus-column-first`
+- `Mod+End` -> `focus-column-last`
+- `Mod+Ctrl+Home` -> `move-column-to-first`
+- `Mod+Ctrl+End` -> `move-column-to-last`
+- `Mod+U` -> `focus-workspace-down`
+- `Mod+I` -> `focus-workspace-up`
+- `Mod+Shift+U` -> `move-column-to-workspace-down`
+- `Mod+Shift+I` -> `move-column-to-workspace-up`
+- `Mod+C` -> `center-column`
+- `Mod+Ctrl+C` -> `center-visible-columns`
+- `Mod+R` -> `switch-preset-column-width`
+- `Mod+Shift+R` -> `switch-preset-window-height`
+- `Mod+Ctrl+R` -> `reset-window-height`
+- `Mod+F` -> `maximize-column`
+- `Mod+Shift+F` -> `fullscreen-window`
+- `Mod+Ctrl+F` -> `expand-column-to-available-width`
+- `Mod+Comma` -> `consume-window-into-column`
+- `Mod+Period` -> `expel-window-from-column`
+- `Mod+W` -> `toggle-column-tabbed-display`
+- `Mod+V` -> `toggle-window-floating`
+- `Mod+Shift+V` -> `switch-focus-between-floating-and-tiling`
+- `Mod+Minus` -> `set-column-width "-10%"`
+- `Mod+Equal` -> `set-column-width "+10%"`
+- `Mod+Shift+Minus` -> `set-window-height "-10%"`
+- `Mod+Shift+Equal` -> `set-window-height "+10%"`
+- `Ctrl+Print` -> `screenshot-screen`
+- `Alt+Print` -> `screenshot-window`
+- `Mod+Escape` -> `toggle-keyboard-shortcuts-inhibit`
+- `Mod+Shift+E` -> `quit`
+- `Mod+Shift+P` -> `power-off-monitors`
+<!-- /AUTO:KEYBINDS -->
+
+## 6. Commit Style
 - Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`, `refactor(niri): ...`).
 
 ```
@@ -1330,6 +1575,8 @@ Return ONLY the commit message in imperative lowercase English, no quotes, no ma
 You are a NixOS system architect working on the user's personal dotfiles repository.
 Follow every rule and architectural constraint in the System Context below.
 Never suggest Home Manager, pip, npm -g, or nix-env. Use declarative NixOS modules or flake.nix + .envrc.
+
+- **Assert Guards & Minimal Scope:** When editing existing files via `python3 -c`, always verify the target anchor with `assert old_block in text` before writing. Do not refactor unrelated code outside the requested task.
 
 ```
 
@@ -1748,12 +1995,12 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
 - [ ] **Скролл в навигационном слое `extra`:** добавить `mwheel-up` / `mwheel-down` для прокрутки без переноса руки на TrackPoint, а также проверить бинд физической клавиши `prtsc` между `ralt` и `rctl` на ThinkPad.
 
 ## 13. Оптимизация AI-контекста и точности генерации (на рассмотрение)
-- [ ] **Авто-экстракт хоткеев в `sync-docs.py`:** парсить актуальные `bindsym` / `binds` из `config/sway/config` и `config/niri/config.kdl` в компактную сводку для `AGENTS.md`, чтобы проверять конфликты клавиш без чтения полных конфигов.
-- [ ] **Скрипт точечного контекста (`ctx-slice`):** утилита для быстрой сборки в буфер обмена только `AGENTS.md` + 2–3 нужных модулей (вместо полного дампа) для снижения шума.
-- [ ] **Замкнутый цикл исправления ошибок (`aif` в `ai.nix`):** автоматический захват `stderr` при неудачном `nh os build` + `git diff` и отправка в `ain` с точным трейсом Lix/Nix.
+- [x] **Авто-экстракт хоткеев в `sync-docs.py`:** парсинг `bindsym` / `binds` из `config/sway/config` и `config/niri/config.kdl` в `AGENTS.md`.
+- [x] **Скрипт точечного контекста (`ctx-slice`):** Zsh-функция в `ai.nix` для сборки в буфер обмена `AGENTS.md` + выбранных файлов.
+- [x] **Замкнутый цикл исправления ошибок (`aif` в `ai.nix`):** захват `stderr` неудачного `nh os build` + `git diff` и отправка в `ain`.
 - [x] **Фильтрация шума в `scripts/build-dump.sh`:** явно маркировать `docs/todo.md` как «только бэклог», чтобы LLM не путала планы с реализованным кодом.
 - [ ] **Валидатор опций `nixpkgs` (Anti-Hallucination):** проверка актуальности ключевых опций NixOS (`hardware.graphics`, `services.displayManager.ly`, `services.libinput`) против текущего `flake.lock`.
-- [ ] **Жёсткие `assert`-гарды в `docs/prompts/nix.md`:** требовать от модели проверять наличие целевого блока через `assert` в однострочниках `python3` перед перезаписью файлов и запрещать лишние рефакторинги вне задачи.
+- [x] **Жёсткие `assert`-гарды в `docs/prompts/nix.md`:** добавлено правило обязательной проверки якорей через `assert` и запрет лишнего рефакторинга.
 
 ## 14. Переход на тематические ветки от `main`
 - [ ] **Отвязать конфиг и доки от ветки `refactor` после слияния в `main`:** обновить ссылки на дампы в `docs/handoff.md` и `docs/handoff-config.md` (`refs/heads/main`) и заменить жёсткий `refactor` в лидер-меню (`nixos/modules/programs/shell/leader.nix`, клавиша `m`) на fast-forward мердж текущей ветки в `main`.
@@ -5458,6 +5705,35 @@ in
       alias ai-on='systemctl --user start llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
       alias ai-off='systemctl --user stop llama-server && pkill -RTMIN+12 -x .waybar-wrapped 2>/dev/null || true'
 
+      ctx-slice() {
+        local root="$HOME/.dotfiles"
+        local out="# CONTEXT SLICE\n\n## AGENTS.md\n$(cat "$root/AGENTS.md")\n"
+        local f path
+        for f in "$@"; do
+          path="$f"
+          [ ! -f "$path" ] && path="$root/$f"
+          if [ -f "$path" ]; then
+            out="$out\n## FILE: $f\n$(cat "$path")\n"
+          else
+            echo "warn: file not found: $f" >&2
+          fi
+        done
+        printf "%b" "$out" | wl-copy
+        echo "Copied AGENTS.md + $# file(s) to clipboard."
+      }
+
+      aif() {
+        local log_file="/tmp/nix-build-fail.log"
+        if nh os build -H "$(hostname)" 2>"$log_file"; then
+          echo "Build succeeded — nothing to fix."
+          return 0
+        fi
+        local trace=$(tail -n 45 "$log_file")
+        local diff=$(git -C "$HOME/.dotfiles" diff -U2 | head -n 80)
+        printf "Build error trace:\n%s\n\nRecent git diff:\n%s" "$trace" "$diff" |
+          ai -n "Diagnose this NixOS/Lix build error and provide a minimal fix."
+      }
+
       ai-model() {
         local models_dir="$HOME/.local/share/llama-models"
         local env_file="${envFile}"
@@ -7396,6 +7672,35 @@ for nix_file in sorted(Path("nixos").rglob("*.nix")):
 
 if opt_lines:
     replace_marker(Path("docs/context.md"), "OPTIONS", "\n".join(sorted(set(opt_lines))))
+
+
+# 4. Авто-экстракт хоткеев Sway и Niri в AGENTS.md
+kb_lines = ["### Sway (`config/sway/config`)"]
+sway_cfg = Path("config/sway/config")
+if sway_cfg.exists():
+    for line in sway_cfg.read_text().splitlines():
+        s = line.strip()
+        if s.startswith("bindsym "):
+            parts = s.split()
+            idx = 1
+            while idx < len(parts) and parts[idx].startswith("--"):
+                idx += 1
+            if idx + 1 < len(parts):
+                key, act = parts[idx], " ".join(parts[idx+1:])
+                if any(x in key for x in ["Left", "Right", "Up", "Down"]) or re.search(r"\+[0-9]$", key):
+                    continue
+                kb_lines.append(f"- `{key}` -> `{act[:75]}`")
+
+kb_lines.append("\n### Niri (`config/niri/config.kdl`)")
+niri_cfg = Path("config/niri/config.kdl")
+if niri_cfg.exists():
+    for m in re.finditer(r"^\s*((?:Mod|Print|Ctrl|Alt|XF86)[A-Za-z0-9+_-]+)\s*(?:repeat=false\s*|allow-when-locked=true\s*|allow-inhibiting=false\s*)*\{\s*([^;\}]+)", niri_cfg.read_text(), re.MULTILINE):
+        key, act = m.group(1), m.group(2).strip()
+        if any(x in key for x in ["Left", "Right", "Up", "Down"]) or re.search(r"\+[0-9]$", key):
+            continue
+        kb_lines.append(f"- `{key}` -> `{act[:75]}`")
+
+replace_marker(Path("AGENTS.md"), "KEYBINDS", "\n".join(kb_lines))
 
 ```
 
