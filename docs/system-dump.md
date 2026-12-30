@@ -118,7 +118,10 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* dc2d06e (HEAD -> refactor, origin/refactor) docs(todo): detail local agent architecture and guardrails for fat
+* 1230ac4 (HEAD -> refactor, origin/refactor) Revert "refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input"
+* 2b86185 refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input
+* a10f356 docs(readme,todo): expand repository showcase and agent workflow roadmap
+* dc2d06e docs(todo): detail local agent architecture and guardrails for fat
 * 4a59ef7 docs(todo): mark Thunderbolt 4 P2P network setup done
 * b64a0c2 fix(net): rename thunderbolt network unit to 15-thunderbolt to override 30-wired
 * 5ce0b58 fix(net): merge thunderbolt-net into existing kernelModules list
@@ -6710,7 +6713,7 @@ in
 ## Ключевые архитектурные фичи
 
 ### 1. Сквозной Keyboard-Driven UX (`Kanata` + `Sway` / `Niri` + `Zsh`)
-* **Уровень ядра (`evdev` / `kanata`):** раскладка и слои работают независимо от графического сервера — одинаково в браузере, `Niri`/`Sway` и чистом `TTY`:
+* **Уровень ядра (`evdev` / [`kanata-homerow`](https://github.com/99v/kanata-homerow)):** раскладка и слои работают независимо от графического сервера — одинаково в браузере, `Niri`/`Sway` и чистом `TTY`:
   * `CapsLock` — короткое нажатие `Esc`, удержание активирует слой `extra` (`HJKL` → стрелки, `UIOP` → `Home/End/PgUp/PgDn`, `A/S/D/F` → `Ctrl / Space / Del / Backspace`, `E` → цифровой блок `numpad` под правой рукой).
   * `Space` — пробел при тапе, `Super` (`LMet`) при удержании; `'` — кавычка при тапе, `RCtrl` при удержании.
   * `LMet` — аппаратный переключатель в слой `disabled` (чистый passthrough для игр и ВМ).
