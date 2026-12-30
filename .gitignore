@@ -3,3 +3,5 @@ raw.links
 
 config/aichat/messages.md
 __pycache__/
+.aipack
+CONTEXT_BUNDLE.md

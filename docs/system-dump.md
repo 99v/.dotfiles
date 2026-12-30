@@ -4,6 +4,7 @@
 
 ## Repository Tree
 ```text
+AGENTS.md
 AI.md
 cheats/ai.cheat
 cheats/files.cheat
@@ -13,6 +14,7 @@ cheats/nixos.cheat
 cheats/ssh-crypto.cheat
 cheats/system.cheat
 cheats/virt.cheat
+CLAUDE.md
 config/aichat/config.yaml
 config/autostart/blueman.desktop
 config/autostart/remmina-applet.desktop
@@ -118,7 +120,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 1230ac4 (HEAD -> refactor, origin/refactor) Revert "refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input"
+* d012129 (HEAD -> refactor) docs(readme): link standalone kanata-homerow project
+* 1230ac4 (origin/refactor) Revert "refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input"
 * 2b86185 refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input
 * a10f356 docs(readme,todo): expand repository showcase and agent workflow roadmap
 * dc2d06e docs(todo): detail local agent architecture and guardrails for fat
@@ -521,6 +524,31 @@ scripts/tp-tui.py
  \ 
   * d4d919d init: nixos config
 * cefb144 CodeCompanion review baseline
+```
+
+## `AGENTS.md`
+```md
+# Project Context & Rules (`~/.dotfiles`)
+
+> Declarative NixOS configuration (`nixos-unstable`, Flakes + Lix, **No Home Manager**) for `thin` (ThinkPad X390 Intel) and `fat` (ThinkPad P14s Gen 5 AMD).
+
+## 1. Strict Architectural Guardrails
+- **No Home Manager / Imperative Installs:** Never suggest `home.packages`, `pip install`, `npm i -g`, or `nix-env`. Use system NixOS modules (`nixos/modules/*`), `nixos/hosts/*`, or isolated `flake.nix` + `.envrc` in `~/ai/projects/*`.
+- **Two-Host Topology:** Put shared laptop logic in `nixos/hosts/common-laptop.nix`; keep hardware/thermal/GPU specifics in `nixos/hosts/thin/default.nix` and `nixos/hosts/fat/default.nix`.
+- **Flake Git-Index Rule:** Nix Flakes only see files tracked by Git — always `git add` new files before running `nh os build` (`nrb`) or `nh os switch` (`nrs`).
+- **Safe Verification:** Validate Nix changes via `nh os build -H $(hostname)` (`nrb`) before switching (`nrs`). Never touch `hardware.nix` without explicit confirmation.
+- **Starship ASCII Only:** Use plain ASCII/Unicode in `nixos/modules/programs/shell/default.nix` (no Nerd Font glyphs).
+- **URL Splitting:** Never write full `https://...` literals inside code snippets; split domain/path into concatenated parts.
+
+## 2. Fast Reload Map (No Reboot Required)
+- `config/*` -> symlinked to `~/.config/*` via `userActivationScripts.linkDotfiles` (reload `sway` via `Mod+Shift+c`, `waybar` via `pkill -SIGUSR2 -x .waybar-wrapped`).
+- `docs/context.md` -> full list of custom `mySystem.*` options and Zsh/AI aliases.
+- `docs/arch/{desktop,shell,thinkpad}.md` -> deep subsystem docs.
+- `docs/todo.md` -> **BACKLOG ONLY** (never treat `[ ]` items as implemented code).
+
+## 3. Commit Style
+- Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`, `refactor(niri): ...`).
+
 ```
 
 ## `AI.md`
@@ -954,6 +982,31 @@ virsh --connect qemu:///system net-dhcp-leases default
 
 $ vm_action: echo -e "start\nshutdown\ndestroy\nreboot"
 $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
+
+```
+
+## `CLAUDE.md`
+```md
+# Project Context & Rules (`~/.dotfiles`)
+
+> Declarative NixOS configuration (`nixos-unstable`, Flakes + Lix, **No Home Manager**) for `thin` (ThinkPad X390 Intel) and `fat` (ThinkPad P14s Gen 5 AMD).
+
+## 1. Strict Architectural Guardrails
+- **No Home Manager / Imperative Installs:** Never suggest `home.packages`, `pip install`, `npm i -g`, or `nix-env`. Use system NixOS modules (`nixos/modules/*`), `nixos/hosts/*`, or isolated `flake.nix` + `.envrc` in `~/ai/projects/*`.
+- **Two-Host Topology:** Put shared laptop logic in `nixos/hosts/common-laptop.nix`; keep hardware/thermal/GPU specifics in `nixos/hosts/thin/default.nix` and `nixos/hosts/fat/default.nix`.
+- **Flake Git-Index Rule:** Nix Flakes only see files tracked by Git — always `git add` new files before running `nh os build` (`nrb`) or `nh os switch` (`nrs`).
+- **Safe Verification:** Validate Nix changes via `nh os build -H $(hostname)` (`nrb`) before switching (`nrs`). Never touch `hardware.nix` without explicit confirmation.
+- **Starship ASCII Only:** Use plain ASCII/Unicode in `nixos/modules/programs/shell/default.nix` (no Nerd Font glyphs).
+- **URL Splitting:** Never write full `https://...` literals inside code snippets; split domain/path into concatenated parts.
+
+## 2. Fast Reload Map (No Reboot Required)
+- `config/*` -> symlinked to `~/.config/*` via `userActivationScripts.linkDotfiles` (reload `sway` via `Mod+Shift+c`, `waybar` via `pkill -SIGUSR2 -x .waybar-wrapped`).
+- `docs/context.md` -> full list of custom `mySystem.*` options and Zsh/AI aliases.
+- `docs/arch/{desktop,shell,thinkpad}.md` -> deep subsystem docs.
+- `docs/todo.md` -> **BACKLOG ONLY** (never treat `[ ]` items as implemented code).
+
+## 3. Commit Style
+- Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`, `refactor(niri): ...`).
 
 ```
 
@@ -1589,7 +1642,7 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
 - [ ] **Сетевой трек:** программа и прогресс вынесены в [`docs/learn-net.md`](learn-net.md).
 
 ## 10. Усиление AI-контекста и документации репозитория
-- [ ] **Единый стандарт `AGENTS.md`:** перенести/синхронизировать `docs/context.md` в корневой `AGENTS.md` (плюс симлинк `CLAUDE.md -> AGENTS.md`) для автоматического подхвата CLI-агентами (`opencode`, `aider`, `CodeCompanion`).
+- [x] **Единый стандарт `AGENTS.md` и `.aipack`:** создан корневой `AGENTS.md` (+ симлинк `CLAUDE.md -> AGENTS.md`) и профиль `.aipack` для быстрой сборки контекста через `~/ai/pack.sh`.
 - [ ] **Расширить правила в `AGENTS.md`:**
   - Карта двух хостов (`thin` = X390 Intel, `fat` = P14s Gen 5 AMD) и правило выноса общих настроек в `nixos/hosts/common-laptop.nix`.
   - Anti-Hallucination список актуальных опций Nixpkgs (`hardware.graphics`, `services.displayManager.ly`, `services.libinput`).
@@ -1721,6 +1774,8 @@ raw.links
 
 config/aichat/messages.md
 __pycache__/
+.aipack
+CONTEXT_BUNDLE.md
 
 ```
 
@@ -6759,7 +6814,9 @@ in
 ```text
 .dotfiles/
 └── .gitignore
+└── AGENTS.md
 └── AI.md
+└── CLAUDE.md
 └── README.md
 ├── cheats/
 │   └── ai.cheat

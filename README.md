@@ -64,7 +64,9 @@
 ```text
 .dotfiles/
 └── .gitignore
+└── AGENTS.md
 └── AI.md
+└── CLAUDE.md
 └── README.md
 ├── cheats/
 │   └── ai.cheat
