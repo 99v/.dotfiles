@@ -18,7 +18,7 @@
 ## Ключевые архитектурные фичи
 
 ### 1. Сквозной Keyboard-Driven UX (`Kanata` + `Sway` / `Niri` + `Zsh`)
-* **Уровень ядра (`evdev` / [`kanata-homerow`](https://github.com)):** раскладка и слои работают независимо от графического сервера — одинаково в браузере, `Niri`/`Sway` и чистом `TTY`:
+* **Уровень ядра (`evdev` / `kanata`):** раскладка и слои работают независимо от графического сервера — одинаково в браузере, `Niri`/`Sway` и чистом `TTY`:
   * `CapsLock` — короткое нажатие `Esc`, удержание активирует слой `extra` (`HJKL` → стрелки, `UIOP` → `Home/End/PgUp/PgDn`, `A/S/D/F` → `Ctrl / Space / Del / Backspace`, `E` → цифровой блок `numpad` под правой рукой).
   * `Space` — пробел при тапе, `Super` (`LMet`) при удержании; `'` — кавычка при тапе, `RCtrl` при удержании.
   * `LMet` — аппаратный переключатель в слой `disabled` (чистый passthrough для игр и ВМ).
@@ -171,6 +171,7 @@
 │   │   ├── fat/
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix
+│   │   │   └── kanata.kbd
 │   │   ├── scripts/
 │   │   │   └── thinkpad-daemon.go
 │   │   │   └── trackpoint-smooth.c
@@ -178,6 +179,7 @@
 │   │   ├── thin/
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix
+│   │   │   └── kanata.kbd
 │   ├── modules/
 │   │   ├── core/
 │   │   │   └── locale.nix
@@ -200,6 +202,7 @@
 │   │   │   └── ai.nix
 │   │   │   ├── kanata/
 │   │   │   │   └── default.nix
+│   │   │   │   └── kanata.kbd
 │   │   │   └── net-lab.nix
 │   │   │   ├── nixvim/
 │   │   │   │   └── default.nix
@@ -217,7 +220,6 @@
 │   └── pre-commit
 │   └── sync-docs.py
 │   └── tp-tui.py
-└── vpn-dns.md
 ```
 
 </details>

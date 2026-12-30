@@ -76,11 +76,13 @@ nixos/flake.nix
 nixos/hosts/common-laptop.nix
 nixos/hosts/fat/default.nix
 nixos/hosts/fat/hardware.nix
+nixos/hosts/fat/kanata.kbd
 nixos/hosts/scripts/thinkpad-daemon.go
 nixos/hosts/scripts/trackpoint-smooth.c
 nixos/hosts/scripts/watts-step.sh
 nixos/hosts/thin/default.nix
 nixos/hosts/thin/hardware.nix
+nixos/hosts/thin/kanata.kbd
 nixos/modules/core/locale.nix
 nixos/modules/core/networking.nix
 nixos/modules/core/nix.nix
@@ -96,6 +98,7 @@ nixos/modules/packages/dev.nix
 nixos/modules/packages/gui.nix
 nixos/modules/programs/ai.nix
 nixos/modules/programs/kanata/default.nix
+nixos/modules/programs/kanata/kanata.kbd
 nixos/modules/programs/net-lab.nix
 nixos/modules/programs/nixvim/default.nix
 nixos/modules/programs/nixvim/keymaps.nix
@@ -111,13 +114,11 @@ scripts/build-runtime.sh
 scripts/pre-commit
 scripts/sync-docs.py
 scripts/tp-tui.py
-vpn-dns.md
 ```
 
 ## Commit History (all branches)
 ```text
-* a10f356 (HEAD -> refactor, origin/refactor) docs(readme,todo): expand repository showcase and agent workflow roadmap
-* dc2d06e docs(todo): detail local agent architecture and guardrails for fat
+* dc2d06e (HEAD -> refactor, origin/refactor) docs(todo): detail local agent architecture and guardrails for fat
 * 4a59ef7 docs(todo): mark Thunderbolt 4 P2P network setup done
 * b64a0c2 fix(net): rename thunderbolt network unit to 15-thunderbolt to override 30-wired
 * 5ce0b58 fix(net): merge thunderbolt-net into existing kernelModules list
@@ -1585,7 +1586,6 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
 - [ ] **Сетевой трек:** программа и прогресс вынесены в [`docs/learn-net.md`](learn-net.md).
 
 ## 10. Усиление AI-контекста и документации репозитория
-- Добавить в `AGENTS.md` секцию `Reference Exemplars`: требование перед созданием новых модулей или выносом подсистем сверяться с эталонными модулями репозитория и профилями в `~/ai/projects/*` (принцип выноса независимых утилит во внешние `flake = false` inputs, авто-валидация и `pre-commit` контроль).
 - [ ] **Единый стандарт `AGENTS.md`:** перенести/синхронизировать `docs/context.md` в корневой `AGENTS.md` (плюс симлинк `CLAUDE.md -> AGENTS.md`) для автоматического подхвата CLI-агентами (`opencode`, `aider`, `CodeCompanion`).
 - [ ] **Расширить правила в `AGENTS.md`:**
   - Карта двух хостов (`thin` = X390 Intel, `fat` = P14s Gen 5 AMD) и правило выноса общих настроек в `nixos/hosts/common-laptop.nix`.
@@ -1739,10 +1739,6 @@ __pycache__/
     stream-tube = {
       url = "github:Avaneesh-Inamdar/Stream-Tube-Desktop";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-    kanata-homerow = {
-      url = "https://github.com/99v/kanata-homerow/archive/refs/heads/main.tar.gz";
-      flake = false;
     };
   };
 
@@ -2020,6 +2016,7 @@ __pycache__/
   };
   programs.gamemode.enable = true;
 
+  mySystem.kanata.configFile = ./kanata.kbd;
 
   system.stateVersion = "25.11";
 
@@ -2063,6 +2060,80 @@ __pycache__/
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 }
+
+```
+
+## `nixos/hosts/fat/kanata.kbd`
+```kbd
+(defcfg
+  ;;danger-enable-cmd yes
+  ;;linux-x11-repeat-delay-rate 200,50
+)
+
+(defsrc
+  esc
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  caps a    s    d    f    g    h    j    k    l    ;    '    ret
+  lsft z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl lmet lalt           spc            ralt cmps rctl
+)
+
+(defalias
+  esc (tap-hold-release 200 200 esc (layer-toggle extra))
+  ;;mod (tap-hold-release 200 200 spc lmet)
+  mod (multi f13 (tap-hold-release 200 200 spc lmet))
+  ' (multi f13 (tap-hold-release 200 200 ' rctl))
+  num (layer-toggle numpad)
+  off (layer-switch disabled)
+  on  (layer-switch main)
+)
+
+(deflayer main
+  caps
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  @esc a    s    d    f    g    h    j    k    l    ;    @'   ret
+  lsft z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl @off lalt           @mod           ralt cmps rctl
+)
+
+(deflayer extra
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    @num _    _    home end  pgup pgdn _    _    _    _
+  _    lctl spc  del  bspc _    left down up   rght _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _              lsft           _    _    _
+)
+
+(deflayer numpad
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    7    8    9    0    _    _    _
+  _    _    _    _    bspc _    _    4    5    6    _    _    _
+  _    _    _    _    _    _    _    1    2    3    _    _
+  _    _    _              lsft           _    _    _
+)
+
+(deflayer disabled
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    @on  _              _              _    _    _
+)
+
+(deflayer empty
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    f    _    _    j    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _              _              _    _    _
+)
+
 
 ```
 
@@ -2909,6 +2980,7 @@ fi
     };
   };
 
+  mySystem.kanata.configFile = ./kanata.kbd;
 
   system.stateVersion = "25.11";
 
@@ -2969,6 +3041,80 @@ fi
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 }
+
+```
+
+## `nixos/hosts/thin/kanata.kbd`
+```kbd
+(defcfg
+  ;;danger-enable-cmd yes
+  ;;linux-x11-repeat-delay-rate 200,50
+)
+
+(defsrc
+  esc
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  caps a    s    d    f    g    h    j    k    l    ;    '    ret
+  lsft z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl lmet lalt           spc            ralt cmps rctl
+)
+
+(defalias
+  esc (tap-hold-release 200 200 esc (layer-toggle extra))
+  ;;mod (tap-hold-release 200 200 spc lmet)
+  mod (multi f13 (tap-hold-release 200 200 spc lmet))
+  ' (multi f13 (tap-hold-release 200 200 ' rctl))
+  num (layer-toggle numpad)
+  off (layer-switch disabled)
+  on  (layer-switch main)
+)
+
+(deflayer main
+  caps
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  @esc a    s    d    f    g    h    j    k    l    ;    @'   ret
+  lsft z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl @off lalt           @mod           ralt cmps rctl
+)
+
+(deflayer extra
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    @num _    _    home end  pgup pgdn _    _    _    _
+  _    lctl spc  del  bspc _    left down up   rght _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _              lsft           _    _    _
+)
+
+(deflayer numpad
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    7    8    9    0    _    _    _
+  _    _    _    _    bspc _    _    4    5    6    _    _    _
+  _    _    _    _    _    _    _    1    2    3    _    _
+  _    _    _              lsft           _    _    _
+)
+
+(deflayer disabled
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    @on  _              _              _    _    _
+)
+
+(deflayer empty
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    f    _    _    j    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _              _              _    _    _
+)
+
 
 ```
 
@@ -5333,7 +5479,7 @@ in
 
 ## `nixos/modules/programs/kanata/default.nix`
 ```nix
-{ config, lib, inputs, ... }:
+{ config, lib, ... }:
 
 {
   options.mySystem.kanata = {
@@ -5344,7 +5490,7 @@ in
     };
     configFile = lib.mkOption {
       type = lib.types.path;
-      default = "${inputs.kanata-homerow}/layouts/kanata.kbd";
+      default = ./kanata.kbd;
       description = "Path to the host-specific kanata.kbd configuration";
     };
   };
@@ -5365,6 +5511,81 @@ in
     };
   };
 }
+
+```
+
+## `nixos/modules/programs/kanata/kanata.kbd`
+```kbd
+(defcfg
+  linux-dev /dev/input/by-path/platform-i8042-serio-0-event-kbd
+  ;;danger-enable-cmd yes
+  ;;linux-x11-repeat-delay-rate 200,50
+)
+
+(defsrc
+  esc
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  caps a    s    d    f    g    h    j    k    l    ;    '    ret
+  lsft z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl lmet lalt           spc            ralt cmps rctl
+)
+
+(defalias
+  esc (tap-hold-release 200 200 esc (layer-toggle extra))
+  ;;mod (tap-hold-release 200 200 spc lmet)
+  mod (multi f13 (tap-hold-release 200 200 spc lmet))
+  ' (multi f13 (tap-hold-release 200 200 ' rctl))
+  num (layer-toggle numpad)
+  off (layer-switch disabled)
+  on  (layer-switch main)
+)
+
+(deflayer main
+  caps
+  grv  1    2    3    4    5    6    7    8    9    0    -    =    bspc
+  tab  q    w    e    r    t    y    u    i    o    p    [    ]    \
+  @esc a    s    d    f    g    h    j    k    l    ;    @'   ret
+  lsft z    x    c    v    b    n    m    ,    .    /    rsft
+  lctl @off lalt           @mod           ralt cmps rctl
+)
+
+(deflayer extra
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    @num _    _    home end  pgup pgdn _    _    _    _
+  _    lctl spc  del  bspc _    left down up   rght _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _              lsft           _    _    _
+)
+
+(deflayer numpad
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    7    8    9    0    _    _    _
+  _    _    _    _    bspc _    _    4    5    6    _    _    _
+  _    _    _    _    _    _    _    1    2    3    _    _
+  _    _    _              lsft           _    _    _
+)
+
+(deflayer disabled
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    @on  _              _              _    _    _
+)
+
+(deflayer empty
+  _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _    _    f    _    _    j    _    _    _    _    _
+  _    _    _    _    _    _    _    _    _    _    _    _
+  _    _    _              _              _    _    _
+)
+
 
 ```
 
@@ -6489,7 +6710,7 @@ in
 ## Ключевые архитектурные фичи
 
 ### 1. Сквозной Keyboard-Driven UX (`Kanata` + `Sway` / `Niri` + `Zsh`)
-* **Уровень ядра (`evdev` / [`kanata-homerow`](https://github.com)):** раскладка и слои работают независимо от графического сервера — одинаково в браузере, `Niri`/`Sway` и чистом `TTY`:
+* **Уровень ядра (`evdev` / `kanata`):** раскладка и слои работают независимо от графического сервера — одинаково в браузере, `Niri`/`Sway` и чистом `TTY`:
   * `CapsLock` — короткое нажатие `Esc`, удержание активирует слой `extra` (`HJKL` → стрелки, `UIOP` → `Home/End/PgUp/PgDn`, `A/S/D/F` → `Ctrl / Space / Del / Backspace`, `E` → цифровой блок `numpad` под правой рукой).
   * `Space` — пробел при тапе, `Super` (`LMet`) при удержании; `'` — кавычка при тапе, `RCtrl` при удержании.
   * `LMet` — аппаратный переключатель в слой `disabled` (чистый passthrough для игр и ВМ).
@@ -6642,6 +6863,7 @@ in
 │   │   ├── fat/
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix
+│   │   │   └── kanata.kbd
 │   │   ├── scripts/
 │   │   │   └── thinkpad-daemon.go
 │   │   │   └── trackpoint-smooth.c
@@ -6649,6 +6871,7 @@ in
 │   │   ├── thin/
 │   │   │   └── default.nix
 │   │   │   └── hardware.nix
+│   │   │   └── kanata.kbd
 │   ├── modules/
 │   │   ├── core/
 │   │   │   └── locale.nix
@@ -6671,6 +6894,7 @@ in
 │   │   │   └── ai.nix
 │   │   │   ├── kanata/
 │   │   │   │   └── default.nix
+│   │   │   │   └── kanata.kbd
 │   │   │   └── net-lab.nix
 │   │   │   ├── nixvim/
 │   │   │   │   └── default.nix
@@ -6688,7 +6912,6 @@ in
 │   └── pre-commit
 │   └── sync-docs.py
 │   └── tp-tui.py
-└── vpn-dns.md
 ```
 
 </details>
@@ -7617,31 +7840,6 @@ def main(stdscr):
 
 if __name__ == "__main__":
     curses.wrapper(main)
-
-```
-
-## `vpn-dns.md`
-```md
-# Рабочий OpenVPN и Split-DNS (`systemd-resolved`)
-
-## Суть проблемы (почему отваливалась тикетница `staff.timeweb.net`)
-1. **Сервер не пушит DNS:** OpenVPN-сервер (`vpn.timeweb.net`) не передаёт `dhcp-option DNS` в `PUSH_REPLY`, а лишь заворачивает в туннель (`tun0`) маршруты до `1.1.1.1` и `8.8.8.8` (`via 10.9.100.1 dev tun0`).
-2. **Утечка DNS (DNS Leak):** При ручном запуске `sudo openvpn` интерфейс `tun0` остаётся без привязанных DNS-серверов (`Default Route: no`). В результате `systemd-resolved` периодически переключался на глобальный `9.9.9.9` или IPv6-резолвер домашнего роутера (`wlan0`), запросы уходили мимо VPN, и внутренние домены переставали резолвиться.
-
-## Что исправлено в системе (`nixos/modules/core/networking.nix`)
-- В `networking.nameservers` и `FallbackDNS` сервер `9.9.9.9` заменён на `8.8.8.8`, чтобы оба системных DNS (`1.1.1.1` и `8.8.8.8`) всегда маршрутизировались строго через `tun0`.
-- На интерфейсах `wlan0` и `eth` отключено принятие DNS от DHCP/RA (`UseDNS = false`).
-
-## Рабочий однострочник запуска OpenVPN (с хуком `--up`)
-При поднятии `tun0` хук `--up` автоматически назначает ему DNS `1.1.1.1 8.8.8.8` и перехватывает все домены (`~.`) в туннель:
-
-```bash
-sudo openvpn --config /home/user/wrk/creds/vpn2fa/v.polischuk_udp_2fa.ovpn --auth-nocache --verb 3 --auth-user-pass /home/user/wrk/creds/vpn2fa/data.txt --script-security 2 --up '/run/current-system/sw/bin/sh -c "resolvectl dns \$1 1.1.1.1 8.8.8.8 && resolvectl domain \$1 ~." --'
-```
-
-## Быстрая диагностика при сбоях
-- `resolvectl status` — на `tun0` должно быть `DNS Servers: 1.1.1.1 8.8.8.8`, `DNS Domain: ~.`, `Default Route: yes`.
-- `dig staff.timeweb.net` — должен отдавать серый IP `192.168.4.153`.
 
 ```
 

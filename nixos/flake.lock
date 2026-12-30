@@ -72,19 +72,6 @@
         "type": "github"
       }
     },
-    "kanata-homerow": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1798665864,
-        "narHash": "sha256-U0CZmpcNPXB9wYHgILKJy2AeXSOFExBSOJknTuF4pEU=",
-        "type": "tarball",
-        "url": "https://github.com/99v/kanata-homerow/archive/refs/heads/main.tar.gz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://github.com/99v/kanata-homerow/archive/refs/heads/main.tar.gz"
-      }
-    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796541329,
@@ -125,7 +112,6 @@
     },
     "root": {
       "inputs": {
-        "kanata-homerow": "kanata-homerow",
         "nixpkgs": "nixpkgs",
         "nixvim": "nixvim",
         "stream-tube": "stream-tube",
