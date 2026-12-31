@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 95c7d57 (HEAD -> refactor, origin/refactor) fix(sway): disable shortcuts_inhibitor for Moonlight
+* e1410e7 (HEAD -> refactor, origin/refactor) feat(remote): exclude Sunshine virtual keyboard in Kanata, add fatrun helper, and document TB4 streaming
+* 95c7d57 fix(sway): disable shortcuts_inhibitor for Moonlight
 * 12d9847 fix(fat): configure Sunshine KMS capture and declarative Desktop/Steam apps
 * ec7f5cd feat(fat): enable on-demand Sunshine streaming server for Thunderbolt remote desktop
 * 167627c fix(fat): use lib.mkForce for scx_loader.toml
@@ -1907,7 +1908,9 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
 ## 4. Интеграция периферии и мультидисплея в NixOS (`XREAL 1S` + KVM)
 - [ ] **Профиль внешнего дисплея (`kanshi`):** настроить правила отключения `eDP-1` и масштабирования при подключении очков/монитора.
 - [ ] **Геймпад `8BitDo Ultimate 2` (`nixos/hosts/fat/default.nix`):** добавить `udev`-правило `hidraw` (`2dc8:6012`, `TAG+="uaccess"`).
-- [ ] **Программный KVM (`input-leap` / `waynergy`):** декларативная связка ввода `thin` -> `fat` поверх `thunderbolt0` (`10.100.0.0/30`).
+- [ ] **Программный KVM без видеостриминга (`lan-mouse` / `input-leap`) под XREAL 1S (`thin` -> `fat` поверх `10.100.0.0/30`):**
+  - Видео (`3840x1200@120Hz`) идёт напрямую с `fat` (Radeon 780M) в очки `XREAL 1S` по USB-C DP Alt Mode (`Sunshine`/`Moonlight` не требуются); `thin` (`10.100.0.2`) транслирует только ввод (клавиатура + 240Hz `trackpoint-smooth`) на `fat` (`10.100.0.1`) с опциональным отключением `eDP-1` на `thin` (`XF86Display`).
+  - Использовать нативный Wayland KVM `pkgs.lan-mouse` (или `pkgs.input-leap` через `libei`) и добавить имя его виртуальной клавиатуры в `linux-dev-names-exclude` в `nixos/hosts/fat/kanata.kbd` (детали и чек-лист — в `~/ai/projects/dual-thinkpad-xr/docs/todo.md`).
 
 ## 5. Прокачка локального AI-стека (оптимизация под 4k контекст)
 - [x] **Защита от переполнения контекста:** добавить в `_ai_query` (`nixos/modules/programs/ai.nix`) автоматическую обрезку длинных входных потоков (например, `head -c 11000` + предупреждение в `stderr`).
