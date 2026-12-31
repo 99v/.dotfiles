@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 4cf700d (HEAD -> refactor) docs(todo): note in-place GitHub rename without history reset
+* a1a758a (HEAD -> refactor) docs(todo): add self-hosted CLI pastebin on oldie for pack.sh links
+* 4cf700d docs(todo): note in-place GitHub rename without history reset
 * aa2b16c docs(todo): add migration plan from ~/.dotfiles to ~/nixos-config
 * 6e655f6 refactor(repo): extract trackpoint-smooth, generic prompts, and hardware R&D notes
 * ed1893c chore(flake): update remaining references from nixos/flake to root flake
@@ -5586,6 +5587,9 @@ in
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = with pkgs; [
+      (writeShellScriptBin "pack" ''
+        exec /home/user/ai/pack.sh "$@"
+      '')
       llama-cpp
       jq
       aichat
@@ -7067,8 +7071,13 @@ in
     virtualisation.libvirtd = {
       enable = true;
       onShutdown = "suspend";
+      qemu = {
+        swtpm.enable = true;
+        vhostUserPackages = with pkgs; [ virtiofsd ];
+      };
     };
     systemd.services.libvirtd.wantedBy = lib.mkForce [ ];
+    systemd.sockets.libvirtd.wantedBy = [ "sockets.target" ];
     systemd.services.systemd-machined.wantedBy = lib.mkForce [ ];
     programs.virt-manager.enable = true;
 
@@ -7093,6 +7102,7 @@ in
 
     environment.systemPackages = with pkgs; [
       virt-viewer
+      virtio-win
       quickemu
       distrobox
     ];

@@ -32,6 +32,9 @@ in
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = with pkgs; [
+      (writeShellScriptBin "pack" ''
+        exec /home/user/ai/pack.sh "$@"
+      '')
       llama-cpp
       jq
       aichat
