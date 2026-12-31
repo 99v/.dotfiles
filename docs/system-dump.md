@@ -115,7 +115,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 8f04c2f (HEAD -> refactor) docs(todo): add defense-in-depth threat analysis for oldie and Cudy
+* fc66857 (HEAD -> refactor) docs(todo): refine lightweight threat and health monitoring for oldie
+* 8f04c2f docs(todo): add defense-in-depth threat analysis for oldie and Cudy
 * bee2348 docs(todo): expand oldie (X250) home-server and router-booster roadmap
 * ae244b6 docs(todo): name X250 home-server host as oldie
 * b2e579b refactor(repo): extract learn-net and pulsar-wallpapers into ~/ai/projects
@@ -2036,6 +2037,12 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
   - *Сегментация сети и ACL:* запрет доступа к `oldie` из гостевой сети (`192.168.10.0/24`), отдельный ACL для `XiaomiTVBox` (`192.168.1.192` — только `8096`/`445`, без `SSH`), вынос обратного туннеля VPS в отдельную зону файрвола на Cudy (без доступа к `192.168.1.1`).
   - *Hardening доступа:* `PasswordAuthentication = false`, `PermitRootLogin = "no"`, `git-shell` для пользователя `git`, `sshguard` + `CrowdSec` (обмен репутацией IP с Cudy).
   - *Обнаружение вторжений и алерты в Telegram:* `auditd` на критичные конфиги/ключи + `pam_exec` уведомление в ТГ при каждом SSH-логине + исходящий `nftables` egress-контроль (анти-флуд и блок `25/tcp`).
+- [ ] **Дополнительные сценарии для `oldie` (на рассмотрение):**
+  - *Аварийный шлюз при блэкаутах и обрыве обоих WAN:* использование двойной АКБ (Power Bridge) как ИБП на 4–8 часов + авто-подхват USB-тетеринга со смартфона с раздачей резервного `wan3` обратно в Cudy.
+  - *Локальный staging-стенд `nix-dock` и `biz-poc`:* тестовый контур `modules/paas.nix` + `Caddy` для обкатки клиентских сайтов (`N-01`, `N-44`) до деплоя на боевые VPS.
+  - *Ночной фоновый AI-воркер (`Batch LLM`):* запуск `Qwen2.5-7B-Q4_K_M` на CPU по будильнику `rtcwake` (04:30) для ночной суммаризации дайджестов (`intel-media-analysis`) и индексации документов.
+  - *Офлайн-зеркало документации (`DevDocs`):* локальный справочник по Nix, Go, Python и Linux на случай полной потери внешнего канала.
+  - *Экстремальный энерготюнинг Broadwell (< 3 Вт в простое):* `services.undervolt` для i5/i7-5xxxU, отключение неиспользуемых контроллеров (звук/камера/кардридер/Wi-Fi) в ядре.
 
 ```
 
