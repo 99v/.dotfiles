@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* a1a758a (HEAD -> refactor) docs(todo): add self-hosted CLI pastebin on oldie for pack.sh links
+* 363f0be (HEAD -> refactor) feat(ai): expose global pack wrapper command in systemPackages
+* a1a758a docs(todo): add self-hosted CLI pastebin on oldie for pack.sh links
 * 4cf700d docs(todo): note in-place GitHub rename without history reset
 * aa2b16c docs(todo): add migration plan from ~/.dotfiles to ~/nixos-config
 * 6e655f6 refactor(repo): extract trackpoint-smooth, generic prompts, and hardware R&D notes
@@ -5587,8 +5588,84 @@ in
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = with pkgs; [
-      (writeShellScriptBin "pack" ''
-        exec /home/user/ai/pack.sh "$@"
+      (pkgs.runCommand "pack-cli" { } ''
+        mkdir -p $out/bin $out/share/man/man1
+        cat << 'EOF' > $out/bin/pack
+#!/usr/bin/env bash
+exec /home/user/ai/pack.sh "$@"
+EOF
+        chmod +x $out/bin/pack
+
+        cat << 'EOF' > $out/share/man/man1/pack.1
+.TH PACK 1 "December 2026" "context-forge" "User Commands"
+.SH NAME
+pack \- deterministic LLM context bundler, token guard & KPI tracker
+.SH SYNOPSIS
+.B pack
+[IDIRR] [ISKILLS...R] [IOPTIONSR]
+.SH DESCRIPTION
+BpackR collects project metadata, git history, IAGENTS.mdR, skills, and selected source files into ICONTEXT_BUNDLE.mdR with automatic token budget protection, secret scanning (BgitleaksR), and cloud upload.
+.SH COMMON WORKFLOWS
+.TP
+.B pack . -u
+Bundle current directory (using local I.aipackR if present) and upload to dpaste.com / paste.rs, copying the raw .txt URL to clipboard.
+.TP
+.B pack . -F -u -f IFILE1R -f IFILE2R -t I"Task"R
+Force full file inclusion (bypassing the 12k token Manifest guard) for a targeted context slice.
+.TP
+.B pack -i
+Launch interactive curses TUI to pick files, directories, skills, and task description.
+.TP
+.B pack --stats
+Show bundle KPI metrics (token savings, mode distribution, hot files) and optimization hints.
+.TP
+.B pack -S
+Upload KPI summary and last 60 runs from I~/ai/bundle-metrics.jsonlR for LLM audit.
+.SH OPTIONS
+.TP
+.BR \-d ", " \-\-dir " " IDIRR
+Target project directory (can also be passed as the first positional argument).
+.TP
+.BR \-f ", " \-\-file " " IPATHR
+Include specific file or directory (repeatable).
+.TP
+.BR \-t ", " \-\-task " " ITEXTR
+Set the active task description at the bottom of the bundle.
+.TP
+.BR \-u ", " \-\-upload
+Upload resulting bundle to dpaste.com (fallback: paste.rs) and copy URL via wl-copy.
+.TP
+.BR \-F ", " \-\-force
+Bypass the token threshold and include full file contents instead of switching to Manifest mode.
+.TP
+.BR \-\-max\-tokens " " INR
+Token budget threshold before auto-switching to Compact Manifest + Prompt mode (default: 12000).
+.TP
+.BR \-c ", " \-\-clip
+Copy raw bundle markdown directly to system clipboard.
+.TP
+.BR \-n ", " \-\-no\-snap
+Skip directory listing, git log, and sibling projects snapshot.
+.TP
+.BR \-i ", " \-\-interactive
+Open interactive TUI selector.
+.TP
+.BR \-\-stats
+Print local KPI statistics from I~/ai/bundle-metrics.jsonlR.
+.TP
+.BR \-S ", " \-\-stats\-upload
+Upload KPI report and raw telemetry for LLM review.
+.SH FILES
+.TP
+.I .aipack
+Per-project defaults: BSKILLS=(...)R, BEXTRA_FILES=(...)R, BIGNORE_PATTERNS=(...)R.
+.TP
+.I ~/ai/bundle-metrics.jsonl
+Append-only telemetry log for KPI tracking.
+.SH SEE ALSO
+.BR ctx-slice (1),
+.BR aif (1)
+EOF
       '')
       llama-cpp
       jq
