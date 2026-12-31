@@ -157,7 +157,9 @@
   - Пороги заряда АКБ `45–55%` в `TLP` (режим встроенного ИБП 24/7 без вздутия батареи) + работа с закрытой крышкой (`HandleLidSwitch=ignore`).
   - `Wake-on-LAN` (`enp0s25`) + алиас `wake-x250` на Cudy + прозрачный SSH-враппер пробуждения с `thin`/`fat`.
   - Автосон (`suspend`) при простое (нет активных SSH, закачек и стримов) и при отключении LAN-кабеля (`carrier == 0` > 60с) + ночной `rtcwake` (04:30) для бэкапов и обслуживания.
-- [ ] **Мониторинг и сбор логов роутера:** приём удалённого `syslog` с Cudy WR3000S (учёт переключений `mwan3` и аномалий) + `Uptime Kuma`.
+- [ ] **Двухконтурный лёгкий мониторинг угроз и здоровья (~45 МБ RAM, без тяжёлого Prometheus/Grafana):**
+  - *Событийная безопасность (0 МБ в простое):* `pam_exec` пуш в Telegram при каждом SSH-входе (user, IP, ключ) + шаблон `systemd OnFailure=notify-tg@%n.service` для критичных юнитов + `CrowdSec` (`nftables` bouncer, общий бан-лист с Cudy).
+  - *Здоровье и доступность:* `Uptime Kuma` (проверка `Cudy`, `wan`/`wan2`, `AdGuard`, `Jellyfin`, `qBittorrent`, `VPS`, SSL) + `Beszel` (~15 МБ Go-агент: температура CPU, `SMART` SSD, сеть `enp0s25`) + приём удалённого `syslog` с Cudy WR3000S.
 - [ ] **Анализ угроз и эшелонированная защита (`Defense-in-Depth` для `oldie` + Cudy):**
   - *Изоляция сервисов (`systemd` Hardening):* запуск `qBittorrent`, `AdGuard`, `Caddy` с `ProtectSystem=strict`, `ProtectHome=yes`, `NoNewPrivileges=yes`, `PrivateDevices=yes`.
   - *Сегментация сети и ACL:* запрет доступа к `oldie` из гостевой сети (`192.168.10.0/24`), отдельный ACL для `XiaomiTVBox` (`192.168.1.192` — только `8096`/`445`, без `SSH`), вынос обратного туннеля VPS в отдельную зону файрвола на Cudy (без доступа к `192.168.1.1`).
