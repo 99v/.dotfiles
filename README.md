@@ -225,7 +225,7 @@
 
 ## Команды управления (`nh` / `nix`)
 
-Переменная `NH_FLAKE="$HOME/.dotfiles/nixos"` экспортирована в Zsh, поэтому путь к флейку указывать не требуется:
+Переменная `NH_FLAKE="$HOME/.dotfiles"` экспортирована в Zsh, поэтому путь к флейку указывать не требуется:
 
 ```bash
 # Применить конфигурацию системы
@@ -238,13 +238,13 @@ nh os build -H $(hostname)
 nh os switch --update -H $(hostname)
 
 # Обновить только один конкретный input в flake.lock (например, nixpkgs или nixvim)
-nix flake update nixpkgs --flake ~/.dotfiles/nixos
+nix flake update nixpkgs --flake ~/.dotfiles
 
 # Развёртывание на чистой системе (без установленного nh)
-sudo nixos-rebuild switch --flake ~/.dotfiles/nixos#fat  # или #thin
+sudo nixos-rebuild switch --flake ~/.dotfiles#fat  # или #thin
 
 # Проверить синтаксис и оценку флейка без сборки
-nix flake check ~/.dotfiles/nixos --no-build
+nix flake check ~/.dotfiles --no-build
 
 # Посмотреть список всех поколений системы
 nh os info

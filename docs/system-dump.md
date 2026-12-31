@@ -115,7 +115,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* fc66857 (HEAD -> refactor) docs(todo): refine lightweight threat and health monitoring for oldie
+* c84af72 (HEAD -> refactor) docs(todo): add optional resilience, staging, and low-power ideas for oldie
+* fc66857 docs(todo): refine lightweight threat and health monitoring for oldie
 * 8f04c2f docs(todo): add defense-in-depth threat analysis for oldie and Cudy
 * bee2348 docs(todo): expand oldie (X250) home-server and router-booster roadmap
 * ae244b6 docs(todo): name X250 home-server host as oldie
@@ -963,13 +964,13 @@ nh os switch -H $(hostname) --no-nom -- --option substituters "https://sjtu.edu.
 nh os switch --update -H $(hostname)
 
 # Обновить flake.lock, пересобрать систему и закоммитить lock-файл
-cd ~/.dotfiles && nh os switch --update -H $(hostname) && git add nixos/flake.lock && git commit -m "chore: update flake.lock" && git push
+cd ~/.dotfiles && nh os switch --update -H $(hostname) && git add flake.lock && git commit -m "chore: update flake.lock" && git push
 
 # Очистить недокачанные пакеты после отмены сборки и откатить flake.lock
-nix-collect-garbage && git -C ~/.dotfiles checkout -- nixos/flake.lock
+nix-collect-garbage && git -C ~/.dotfiles checkout -- flake.lock
 
 # Проверить размер сборки до скачивания
-nix path-info -Sh ~/.dotfiles/nixos#nixosConfigurations.$(hostname).config.system.build.toplevel
+nix path-info -Sh ~/.dotfiles#nixosConfigurations.$(hostname).config.system.build.toplevel
 
 # Умная очистка старых поколений и nix store
 nh clean all --keep 3 --keep-since 7d
@@ -1953,7 +1954,7 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
 - [ ] **Единый пульт управления `nixos/settings.nix` (Nix as a variable injector):**
   - Вынести числовые параметры и пороги (таймауты `swayidle`/`swaylock`, пороги зарядки TLP, параметры `llama-server` для `thin` и `fat`) в `nixos/settings.nix` и прокинуть через `specialArgs`.
   - Генерировать `/etc/sway/vars.conf` (и переменные для Waybar) и подключать через `include /etc/sway/vars.conf` в `config/sway/config`.
-- [ ] **Фабрика хостов `mkHost` в `nixos/flake.nix`:** заменить дублирующиеся блоки `nixosConfigurations.thin` / `fat` единым хелпером `mkHost`.
+- [ ] **Фабрика хостов `mkHost` в `flake.nix`:** заменить дублирующиеся блоки `nixosConfigurations.thin` / `fat` единым хелпером `mkHost`.
 - [ ] **Единый источник тем и пресетов из `settings.nix`:**
   - Хранить словарь готовых палитр (`Tokyo Night`, `Oxocarbon`, `Gruvbox`) в `nixos/settings.nix` и генерировать набор `/etc/theme/<preset>/colors.{css,conf,rasi,yml}`.
   - Переключать активную тему на лету без пересборки (`nrs`) через переключение симлинка активного пресета и мгновенный релоад `sway`, `waybar` и `swaync`.
@@ -7369,7 +7370,7 @@ in
 
 ## Команды управления (`nh` / `nix`)
 
-Переменная `NH_FLAKE="$HOME/.dotfiles/nixos"` экспортирована в Zsh, поэтому путь к флейку указывать не требуется:
+Переменная `NH_FLAKE="$HOME/.dotfiles"` экспортирована в Zsh, поэтому путь к флейку указывать не требуется:
 
 ```bash
 # Применить конфигурацию системы
@@ -7382,13 +7383,13 @@ nh os build -H $(hostname)
 nh os switch --update -H $(hostname)
 
 # Обновить только один конкретный input в flake.lock (например, nixpkgs или nixvim)
-nix flake update nixpkgs --flake ~/.dotfiles/nixos
+nix flake update nixpkgs --flake ~/.dotfiles
 
 # Развёртывание на чистой системе (без установленного nh)
-sudo nixos-rebuild switch --flake ~/.dotfiles/nixos#fat  # или #thin
+sudo nixos-rebuild switch --flake ~/.dotfiles#fat  # или #thin
 
 # Проверить синтаксис и оценку флейка без сборки
-nix flake check ~/.dotfiles/nixos --no-build
+nix flake check ~/.dotfiles --no-build
 
 # Посмотреть список всех поколений системы
 nh os info

@@ -3,7 +3,7 @@ prepend_keymap = [
     # Быстрые переходы (Go to)
     { on = [ "g", "d" ], run = "cd ~/.dotfiles", desc = "Go to ~/.dotfiles" },
     { on = [ "g", "w" ], run = "cd ~/wrk", desc = "Go to ~/wrk" },
-    { on = [ "g", "n" ], run = "cd ~/.dotfiles/nixos", desc = "Go to NixOS config" },
+    { on = [ "g", "n" ], run = "cd ~/.dotfiles", desc = "Go to NixOS config" },
     { on = [ "g", "c" ], run = "cd ~/.dotfiles/config", desc = "Go to user configs" },
     { on = [ "g", "t" ], run = "cd /tmp", desc = "Go to /tmp" },
 
