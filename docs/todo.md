@@ -113,6 +113,7 @@
 
 - [ ] **Автопрофили экранов через `kanshi` (для XR/AR-очков и внешних мониторов):**
   - Подключить `kanshi` (`exec_always kanshi` в Sway или `systemd.user.services.kanshi`) и описать профили `docked` / `glasses` / `mobile` в `config/kanshi/config` (разрешение, частота, масштаб, отключение `eDP-1` при подключении очков по USB-C DisplayPort Alt Mode).
+- [ ] **Баланс энергоэффективности и производительности на `fat` (Ryzen 7 PRO 8840HS + Radeon 780M):** развести профили TLP/EPP и `PLATFORM_PROFILE` между `AC` (`performance` / игровой/сборочный режим) и `BAT` (`low-power` / `power` без буста), протестировать `scx_lavd --autopower` и кривые кулера `thinkfan` под длительной 3D-нагрузкой.
 - [ ] **Планировщик ядра `scx_lavd`, тюнинг памяти и SteamOS-оптимизации для AMD APU (`thin` и `fat`):**
   - Включить `services.scx = { enable = true; scheduler = "scx_lavd"; };` (`linuxPackages_latest` >= 6.12) для защиты UI/звука от микрофризов при сборках `nrs` и работе `llama-server`, улучшения 1% low FPS в играх и режима `autopower` на `thin`.
   - Прописать фиксированные лимиты записи в `boot.kernel.sysctl` (`vm.dirty_bytes = 268435456`, `vm.dirty_background_bytes = 67108864`, `vm.vfs_cache_pressure = 50`) для плавного I/O.

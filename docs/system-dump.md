@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 8430ec9 (HEAD -> refactor) docs(context): document pack CLI wrapper in context.md
+* 4866f2d (HEAD -> refactor) feat(virt): enable swtpm, virtiofsd, virtio-win, and libvirtd socket activation
+* 8430ec9 docs(context): document pack CLI wrapper in context.md
 * 9a78050 docs(ai): document pack CLI in cheats/ai.cheat and AGENTS.md
 * a84416b feat(ai): support -x/--exec command output capture in pack
 * d2e3887 fix(ai): clean groff formatting in pack(1) man page
@@ -1987,6 +1988,7 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
 
 - [ ] **Автопрофили экранов через `kanshi` (для XR/AR-очков и внешних мониторов):**
   - Подключить `kanshi` (`exec_always kanshi` в Sway или `systemd.user.services.kanshi`) и описать профили `docked` / `glasses` / `mobile` в `config/kanshi/config` (разрешение, частота, масштаб, отключение `eDP-1` при подключении очков по USB-C DisplayPort Alt Mode).
+- [ ] **Баланс энергоэффективности и производительности на `fat` (Ryzen 7 PRO 8840HS + Radeon 780M):** развести профили TLP/EPP и `PLATFORM_PROFILE` между `AC` (`performance` / игровой/сборочный режим) и `BAT` (`low-power` / `power` без буста), протестировать `scx_lavd --autopower` и кривые кулера `thinkfan` под длительной 3D-нагрузкой.
 - [ ] **Планировщик ядра `scx_lavd`, тюнинг памяти и SteamOS-оптимизации для AMD APU (`thin` и `fat`):**
   - Включить `services.scx = { enable = true; scheduler = "scx_lavd"; };` (`linuxPackages_latest` >= 6.12) для защиты UI/звука от микрофризов при сборках `nrs` и работе `llama-server`, улучшения 1% low FPS в играх и режима `autopower` на `thin`.
   - Прописать фиксированные лимиты записи в `boot.kernel.sysctl` (`vm.dirty_bytes = 268435456`, `vm.dirty_background_bytes = 67108864`, `vm.vfs_cache_pressure = 50`) для плавного I/O.
@@ -2385,6 +2387,13 @@ CONTEXT_BUNDLE.md
     "mem_sleep_default=s2idle"
   ];
 
+  boot.kernel.sysctl."vm.max_map_count" = 2147483642;
+
+  services.scx = {
+    enable = true;
+    scheduler = "scx_lavd";
+  };
+
   hardware.graphics = {
     enable = true;
     enable32Bit = true;
@@ -2404,7 +2413,7 @@ CONTEXT_BUNDLE.md
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
     CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
     CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-    PLATFORM_PROFILE_ON_AC = "balanced";
+    PLATFORM_PROFILE_ON_AC = "performance";
     PLATFORM_PROFILE_ON_BAT = "low-power";
   };
 
@@ -2427,8 +2436,18 @@ CONTEXT_BUNDLE.md
     gamescopeSession.enable = true;
     remotePlay.openFirewall = true;
     localNetworkGameTransfers.openFirewall = true;
+    fontPackages = with pkgs; [
+      noto-fonts
+      noto-fonts-cjk-sans
+      liberation_ttf
+    ];
   };
   programs.gamemode.enable = true;
+
+  environment.systemPackages = with pkgs; [
+    gamescope
+    mangohud
+  ];
 
   mySystem.kanata.configFile = ./kanata.kbd;
 

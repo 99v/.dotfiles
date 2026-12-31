@@ -17,6 +17,13 @@
     "mem_sleep_default=s2idle"
   ];
 
+  boot.kernel.sysctl."vm.max_map_count" = 2147483642;
+
+  services.scx = {
+    enable = true;
+    scheduler = "scx_lavd";
+  };
+
   hardware.graphics = {
     enable = true;
     enable32Bit = true;
@@ -36,7 +43,7 @@
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
     CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
     CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-    PLATFORM_PROFILE_ON_AC = "balanced";
+    PLATFORM_PROFILE_ON_AC = "performance";
     PLATFORM_PROFILE_ON_BAT = "low-power";
   };
 
@@ -59,8 +66,18 @@
     gamescopeSession.enable = true;
     remotePlay.openFirewall = true;
     localNetworkGameTransfers.openFirewall = true;
+    fontPackages = with pkgs; [
+      noto-fonts
+      noto-fonts-cjk-sans
+      liberation_ttf
+    ];
   };
   programs.gamemode.enable = true;
+
+  environment.systemPackages = with pkgs; [
+    gamescope
+    mangohud
+  ];
 
   mySystem.kanata.configFile = ./kanata.kbd;
 
