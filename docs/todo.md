@@ -152,3 +152,9 @@
   - *Ночной фоновый AI-воркер (`Batch LLM`):* запуск `Qwen2.5-7B-Q4_K_M` на CPU по будильнику `rtcwake` (04:30) для ночной суммаризации дайджестов (`intel-media-analysis`) и индексации документов.
   - *Офлайн-зеркало документации (`DevDocs`):* локальный справочник по Nix, Go, Python и Linux на случай полной потери внешнего канала.
   - *Экстремальный энерготюнинг Broadwell (< 3 Вт в простое):* `services.undervolt` для i5/i7-5xxxU, отключение неиспользуемых контроллеров (звук/камера/кардридер/Wi-Fi) в ядре.
+
+## 17. Переименование репозитория `~/.dotfiles` -> `~/nixos-config` (на свежую голову)
+- [ ] **Плавная миграция пути (`~/.dotfiles` -> `~/nixos-config`):**
+  - Переместить `/home/user/.dotfiles` -> `/home/user/nixos-config` и временно оставить страховочный симлинк `ln -s /home/user/nixos-config /home/user/.dotfiles` на время пересборки `thin` и `fat`.
+  - Обновить жестко заданные пути `~/.dotfiles` / `$HOME/.dotfiles` в `nixos/modules/programs/shell/zsh.nix` (`NH_FLAKE`), `nixos/modules/programs/ai.nix` (`ctx-slice`, `aif`), `nixos/modules/programs/shell/leader.nix`, `nixos/modules/core/users.nix` (`linkDotfiles`) и `cheats/*.cheat`.
+  - Пересоздать симлинки `~/.config/*` (через `nrs`) и обновить `git remote set-url origin` на GitHub, после чего удалить страховочный симлинк `~/.dotfiles`.
