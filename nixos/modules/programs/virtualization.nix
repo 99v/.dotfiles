@@ -15,8 +15,13 @@ in
     virtualisation.libvirtd = {
       enable = true;
       onShutdown = "suspend";
+      qemu = {
+        swtpm.enable = true;
+        vhostUserPackages = with pkgs; [ virtiofsd ];
+      };
     };
     systemd.services.libvirtd.wantedBy = lib.mkForce [ ];
+    systemd.sockets.libvirtd.wantedBy = [ "sockets.target" ];
     systemd.services.systemd-machined.wantedBy = lib.mkForce [ ];
     programs.virt-manager.enable = true;
 
@@ -41,6 +46,7 @@ in
 
     environment.systemPackages = with pkgs; [
       virt-viewer
+      virtio-win
       quickemu
       distrobox
     ];

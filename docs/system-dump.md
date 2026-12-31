@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 9a78050 (HEAD -> refactor) docs(ai): document pack CLI in cheats/ai.cheat and AGENTS.md
+* 8430ec9 (HEAD -> refactor) docs(context): document pack CLI wrapper in context.md
+* 9a78050 docs(ai): document pack CLI in cheats/ai.cheat and AGENTS.md
 * a84416b feat(ai): support -x/--exec command output capture in pack
 * d2e3887 fix(ai): clean groff formatting in pack(1) man page
 * 99ddab2 docs(ai): add runtime snapshot and cross-repo recipes to man pack
