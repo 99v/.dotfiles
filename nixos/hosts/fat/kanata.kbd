@@ -1,6 +1,7 @@
 (defcfg
   ;;danger-enable-cmd yes
   ;;linux-x11-repeat-delay-rate 200,50
+  linux-dev-names-exclude ("libvirtualhid Keyboard")
 )
 
 (defsrc

@@ -111,7 +111,15 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 97b6ea6 (HEAD -> refactor, origin/refactor) feat(fat): tune kernel, scx_lavd, fonts, and gamescope for Steam and Dota 2
+* 95c7d57 (HEAD -> refactor, origin/refactor) fix(sway): disable shortcuts_inhibitor for Moonlight
+* 12d9847 fix(fat): configure Sunshine KMS capture and declarative Desktop/Steam apps
+* ec7f5cd feat(fat): enable on-demand Sunshine streaming server for Thunderbolt remote desktop
+* 167627c fix(fat): use lib.mkForce for scx_loader.toml
+* 515ee88 fix(fat): fix Nix string quotes in scx_loader.toml
+* 5ff293b fix(fat): provide default_sched in /etc/scx_loader.toml
+* e1044fd fix(fat): use services.scx-loader.enable
+* dc452e6 fix(fat): migrate services.scx to services.scx-loader
+* 97b6ea6 feat(fat): tune kernel, scx_lavd, fonts, and gamescope for Steam and Dota 2
 * 4866f2d feat(virt): enable swtpm, virtiofsd, virtio-win, and libvirtd socket activation
 * 8430ec9 docs(context): document pack CLI wrapper in context.md
 * 9a78050 docs(ai): document pack CLI in cheats/ai.cheat and AGENTS.md
@@ -569,6 +577,7 @@ scripts/tp-tui.py
 - **Display Manager (`ly`):** `services.displayManager.ly.enable = true;`
 - **Input (`libinput`):** `services.libinput.enable = true;`, `services.libinput.mouse.*`, `services.libinput.touchpad.additionalOptions`
 - **Power / TLP:** `services.tlp.enable = true;`, `services.power-profiles-daemon.enable = false;`
+- **Sched-ext (`scx`):** `services.scx-loader.enable = true;` + `environment.etc."scx_loader.toml".text = lib.mkForce 'default_sched = "scx_lavd"';` (required because empty config fails activation)
 
 ## 4. Fast Reload Map (No Reboot Required)
 - `config/*` -> symlinked to `~/.config/*` via `userActivationScripts.linkDotfiles`:
@@ -1188,6 +1197,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - **Display Manager (`ly`):** `services.displayManager.ly.enable = true;`
 - **Input (`libinput`):** `services.libinput.enable = true;`, `services.libinput.mouse.*`, `services.libinput.touchpad.additionalOptions`
 - **Power / TLP:** `services.tlp.enable = true;`, `services.power-profiles-daemon.enable = false;`
+- **Sched-ext (`scx`):** `services.scx-loader.enable = true;` + `environment.etc."scx_loader.toml".text = lib.mkForce 'default_sched = "scx_lavd"';` (required because empty config fails activation)
 
 ## 4. Fast Reload Map (No Reboot Required)
 - `config/*` -> symlinked to `~/.config/*` via `userActivationScripts.linkDotfiles`:
@@ -2390,10 +2400,8 @@ CONTEXT_BUNDLE.md
 
   boot.kernel.sysctl."vm.max_map_count" = 2147483642;
 
-  services.scx = {
-    enable = true;
-    scheduler = "scx_lavd";
-  };
+  services.scx-loader.enable = true;
+  environment.etc."scx_loader.toml".text = lib.mkForce ''default_sched = "scx_lavd"'';
 
   hardware.graphics = {
     enable = true;
@@ -2444,6 +2452,33 @@ CONTEXT_BUNDLE.md
     ];
   };
   programs.gamemode.enable = true;
+
+  services.sunshine = {
+    enable = true;
+    autoStart = false;
+    capSysAdmin = true;
+    openFirewall = true;
+    settings = {
+      capture = "kms";
+      encoder = "vaapi";
+    };
+    applications = {
+      env = {
+        PATH = "$(PATH):$(HOME)/.local/bin:/run/current-system/sw/bin";
+      };
+      apps = [
+        {
+          name = "Desktop";
+          image-path = "desktop.png";
+        }
+        {
+          name = "Steam";
+          detached = [ "steam" ];
+          image-path = "steam.png";
+        }
+      ];
+    };
+  };
 
   environment.systemPackages = with pkgs; [
     gamescope
@@ -2502,6 +2537,7 @@ CONTEXT_BUNDLE.md
 (defcfg
   ;;danger-enable-cmd yes
   ;;linux-x11-repeat-delay-rate 200,50
+  linux-dev-names-exclude ("libvirtualhid Keyboard")
 )
 
 (defsrc
@@ -7181,6 +7217,10 @@ in
       mkdir -p "$1" && cd "$1"
     }
 
+    fatrun() {
+      ssh user@10.100.0.1 "WAYLAND_DISPLAY=wayland-1 nohup foot -e zsh -ic '$*; exec zsh' >/dev/null 2>&1 &"
+    }
+
     sys-push() {
       ~/.dotfiles/scripts/build-runtime.sh "$@" && \
       git -C ~/.dotfiles add docs/runtime-$(hostname)-dump.md && \
@@ -7318,6 +7358,14 @@ in
 * **Автосинхронизация контекста (`scripts/pre-commit`):** каждый коммит проходит проверку на секреты через `gitleaks`, автоматически обновляет дерево файлов в `README.md`, список алиасов/опций в `docs/context.md` и формирует актуальные слепки системы (`docs/system-dump.md`, `docs/config-dump.md`).
 
 ---
+
+### 5. Удалённое управление `fat` по Thunderbolt 4 и гейминг (`Sunshine` + `Moonlight` + `Steam`)
+* **Стриминг рабочего стола и 3D-игр (`10.100.0.1` ↔ `10.100.0.2`):** on-demand сервер `services.sunshine` (`capture = "kms"`, аппаратный энкодер Radeon 780M `vaapi`) на `fat` + `moonlight-qt` на `thin` (задержка `< 3 мс`).
+* **Управление фокусом и Kanata без конфликтов:**
+  * На `thin` в Sway задано `for_window [app_id="(?i).*moonlight.*"] shortcuts_inhibitor disable` — окно Moonlight не блокирует локальные хоткеи `thin` (`Mod+Shift+q`, `Mod+1..0`), а полный проброс клавиатуры в `fat` включается/выключается через `Mod+p` / `Mod+Escape` (аварийный сброс стрима — `Ctrl+Alt+Shift+Q`).
+  * На `fat` в `kanata.kbd` добавлено `linux-dev-names-exclude ("libvirtualhid Keyboard")` для исключения двойной фильтрации виртуальной клавиатуры Sunshine.
+* **Быстрый запуск команд на экране `fat` (`fatrun`):** Zsh-функция `fatrun <cmd>` открывает интерактивный `foot` внутри Wayland-сессии `fat` поверх Thunderbolt SSH без проблем с буфером обмена.
+* **Игровой стек `fat`:** `Steam` + `Gamescope` + `GameMode` + `MangoHud` + планировщик ядра `scx_lavd` (`/etc/scx_loader.toml`). Оптимальные параметры запуска Dota 2: `MANGOHUD=1 MANGOHUD_DLSYM=1 gamemoderun %command% -vulkan -nojoy -high`.
 
 ## Roadmap и развитие (в планах)
 * **Локальная агентская архитектура (`fat` / P14s Gen 5):** перевод `llama-server` на GPU-бэкенд (Vulkan `-ngl 99` на Radeon 780M с контекстом `24k` и моделями `Qwen3-30B-A3B` / `Qwen2.5-Coder-14B`), внедрение единого стандарта `AGENTS.md` и ролевой модели (Архитектор / Диагност / Документалист) с автоматической валидацией правок через `nixfmt` и `nh os build`.

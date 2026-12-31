@@ -300,6 +300,10 @@
       mkdir -p "$1" && cd "$1"
     }
 
+    fatrun() {
+      ssh user@10.100.0.1 "WAYLAND_DISPLAY=wayland-1 nohup foot -e zsh -ic '$*; exec zsh' >/dev/null 2>&1 &"
+    }
+
     sys-push() {
       ~/.dotfiles/scripts/build-runtime.sh "$@" && \
       git -C ~/.dotfiles add docs/runtime-$(hostname)-dump.md && \

@@ -48,6 +48,14 @@
 
 ---
 
+### 5. Удалённое управление `fat` по Thunderbolt 4 и гейминг (`Sunshine` + `Moonlight` + `Steam`)
+* **Стриминг рабочего стола и 3D-игр (`10.100.0.1` ↔ `10.100.0.2`):** on-demand сервер `services.sunshine` (`capture = "kms"`, аппаратный энкодер Radeon 780M `vaapi`) на `fat` + `moonlight-qt` на `thin` (задержка `< 3 мс`).
+* **Управление фокусом и Kanata без конфликтов:**
+  * На `thin` в Sway задано `for_window [app_id="(?i).*moonlight.*"] shortcuts_inhibitor disable` — окно Moonlight не блокирует локальные хоткеи `thin` (`Mod+Shift+q`, `Mod+1..0`), а полный проброс клавиатуры в `fat` включается/выключается через `Mod+p` / `Mod+Escape` (аварийный сброс стрима — `Ctrl+Alt+Shift+Q`).
+  * На `fat` в `kanata.kbd` добавлено `linux-dev-names-exclude ("libvirtualhid Keyboard")` для исключения двойной фильтрации виртуальной клавиатуры Sunshine.
+* **Быстрый запуск команд на экране `fat` (`fatrun`):** Zsh-функция `fatrun <cmd>` открывает интерактивный `foot` внутри Wayland-сессии `fat` поверх Thunderbolt SSH без проблем с буфером обмена.
+* **Игровой стек `fat`:** `Steam` + `Gamescope` + `GameMode` + `MangoHud` + планировщик ядра `scx_lavd` (`/etc/scx_loader.toml`). Оптимальные параметры запуска Dota 2: `MANGOHUD=1 MANGOHUD_DLSYM=1 gamemoderun %command% -vulkan -nojoy -high`.
+
 ## Roadmap и развитие (в планах)
 * **Локальная агентская архитектура (`fat` / P14s Gen 5):** перевод `llama-server` на GPU-бэкенд (Vulkan `-ngl 99` на Radeon 780M с контекстом `24k` и моделями `Qwen3-30B-A3B` / `Qwen2.5-Coder-14B`), внедрение единого стандарта `AGENTS.md` и ролевой модели (Архитектор / Диагност / Документалист) с автоматической валидацией правок через `nixfmt` и `nh os build`.
 * **Аппаратное рабочее место (`XREAL 1S` + Dual ThinkPad):** программный KVM (`input-leap`) с `X390` на `P14s` поверх Thunderbolt 4 P2P и автопрофили экранов через `kanshi`.
