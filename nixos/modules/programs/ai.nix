@@ -46,15 +46,26 @@ EOF
 pack \- deterministic LLM context bundler, token guard & KPI tracker
 .SH SYNOPSIS
 .B pack
-[IDIRR] [ISKILLS...R] [IOPTIONSR]
+.RI [ DIR ]
+.RI [ SKILLS... ]
+.RI [ OPTIONS ]
 .SH DESCRIPTION
-BpackR collects project metadata, git history, IAGENTS.mdR, skills, and selected source files into ICONTEXT_BUNDLE.mdR with automatic token budget protection, secret scanning (BgitleaksR), and cloud upload.
+.B pack
+collects project metadata, git history,
+.IR AGENTS.md ,
+skills, and selected source files into
+.I CONTEXT_BUNDLE.md
+with automatic token budget protection, secret scanning
+.RB ( gitleaks ),
+and cloud upload.
 .SH COMMON WORKFLOWS
 .TP
 .B pack . -u
-Bundle current directory (using local I.aipackR if present) and upload to dpaste.com / paste.rs, copying the raw .txt URL to clipboard.
+Bundle current directory (using local
+.I .aipack
+if present) and upload to dpaste.com / paste.rs, copying the raw .txt URL to clipboard.
 .TP
-.B pack . -F -u -f IFILE1R -f IFILE2R -t I"Task"R
+.B pack . -F -u -f FILE1 -f FILE2 -t "Task"
 Force full file inclusion (bypassing the 12k token Manifest guard) for a targeted context slice.
 .TP
 .B pack -i
@@ -64,7 +75,9 @@ Launch interactive curses TUI to pick files, directories, skills, and task descr
 Show bundle KPI metrics (token savings, mode distribution, hot files) and optimization hints.
 .TP
 .B pack -S
-Upload KPI summary and last 60 runs from I~/ai/bundle-metrics.jsonlR for LLM audit.
+Upload KPI summary and last 60 runs from
+.I ~/ai/bundle-metrics.jsonl
+for LLM audit.
 .TP
 .B sys-snap && pack . -F -u -f ~/.dotfiles/docs/runtime-thin-dump.md -t "Network debug"
 Capture live runtime state (interfaces, routes, services, thermals) and attach it for network/P2P troubleshooting.
@@ -73,45 +86,51 @@ Capture live runtime state (interfaces, routes, services, thermals) and attach i
 Attach a compact one-off command output without polluting the repository.
 .TP
 .B pack . -F -u -f ~/ai/ECOSYSTEM.md -f target.nix -t "Cross-repo architecture"
-Include the global ecosystem topology map (\fI~/ai/ECOSYSTEM.md\fR) for multi-project architectural decisions.
+Include the global ecosystem topology map
+.RI ( ~/ai/ECOSYSTEM.md )
+for multi-project architectural decisions.
 .SH OPTIONS
 .TP
-.BR \-d ", " \-\-dir " " IDIRR
+.BI "-d, --dir " DIR
 Target project directory (can also be passed as the first positional argument).
 .TP
-.BR \-f ", " \-\-file " " IPATHR
+.BI "-f, --file " PATH
 Include specific file or directory (repeatable).
 .TP
-.BR \-t ", " \-\-task " " ITEXTR
+.BI "-t, --task " TEXT
 Set the active task description at the bottom of the bundle.
 .TP
-.BR \-u ", " \-\-upload
+.B -u, --upload
 Upload resulting bundle to dpaste.com (fallback: paste.rs) and copy URL via wl-copy.
 .TP
-.BR \-F ", " \-\-force
+.B -F, --force
 Bypass the token threshold and include full file contents instead of switching to Manifest mode.
 .TP
-.BR \-\-max\-tokens " " INR
+.BI "--max-tokens " N
 Token budget threshold before auto-switching to Compact Manifest + Prompt mode (default: 12000).
 .TP
-.BR \-c ", " \-\-clip
+.B -c, --clip
 Copy raw bundle markdown directly to system clipboard.
 .TP
-.BR \-n ", " \-\-no\-snap
+.B -n, --no-snap
 Skip directory listing, git log, and sibling projects snapshot.
 .TP
-.BR \-i ", " \-\-interactive
+.B -i, --interactive
 Open interactive TUI selector.
 .TP
-.BR \-\-stats
-Print local KPI statistics from I~/ai/bundle-metrics.jsonlR.
+.B --stats
+Print local KPI statistics from
+.IR ~/ai/bundle-metrics.jsonl .
 .TP
-.BR \-S ", " \-\-stats\-upload
+.B -S, --stats-upload
 Upload KPI report and raw telemetry for LLM review.
 .SH FILES
 .TP
 .I .aipack
-Per-project defaults: BSKILLS=(...)R, BEXTRA_FILES=(...)R, BIGNORE_PATTERNS=(...)R.
+Per-project defaults:
+.BR SKILLS=(...) ,
+.BR EXTRA_FILES=(...) ,
+.BR IGNORE_PATTERNS=(...) .
 .TP
 .I ~/ai/bundle-metrics.jsonl
 Append-only telemetry log for KPI tracking.
