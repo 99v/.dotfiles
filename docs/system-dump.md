@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* e1410e7 (HEAD -> refactor, origin/refactor) feat(remote): exclude Sunshine virtual keyboard in Kanata, add fatrun helper, and document TB4 streaming
+* 78a1468 (HEAD -> refactor, origin/refactor) docs(todo): detail direct XREAL 1S + Wayland KVM (lan-mouse) workflow
+* e1410e7 feat(remote): exclude Sunshine virtual keyboard in Kanata, add fatrun helper, and document TB4 streaming
 * 95c7d57 fix(sway): disable shortcuts_inhibitor for Moonlight
 * 12d9847 fix(fat): configure Sunshine KMS capture and declarative Desktop/Steam apps
 * ec7f5cd feat(fat): enable on-demand Sunshine streaming server for Thunderbolt remote desktop
@@ -2423,18 +2424,19 @@ CONTEXT_BUNDLE.md
     CPU_BOOST_ON_BAT = 0;
     CPU_SCALING_GOVERNOR_ON_AC = "powersave";
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
-    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_power";
     CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-    PLATFORM_PROFILE_ON_AC = "performance";
+    PLATFORM_PROFILE_ON_AC = "balanced";
     PLATFORM_PROFILE_ON_BAT = "low-power";
   };
 
   services.thinkfan.levels = [
-    [ 0 0 62 ]
-    [ 1 55 69 ]
-    [ 3 65 76 ]
-    [ 5 72 83 ]
-    [ 7 80 32767 ]
+    [ 0 0 55 ]
+    [ 1 48 66 ]
+    [ 2 60 74 ]
+    [ 4 70 81 ]
+    [ 6 77 86 ]
+    [ 7 83 32767 ]
   ];
 
   mySystem.ai = {
@@ -3310,6 +3312,13 @@ emit(ufd, EV_SYN, SYN_REPORT, 0);
 
 ## `nixos/hosts/scripts/watts-step.sh`
 ```sh
+amd_pwr=$(ls /sys/class/drm/card*/device/hwmon/hwmon*/power1_average 2>/dev/null | head -n 1)
+if [ -n "$amd_pwr" ] && [ -r "$amd_pwr" ]; then
+  uw=$(cat "$amd_pwr" 2>/dev/null)
+  awk -v p="$uw" 'BEGIN { printf "Потребление (APU PPT): %.2f W\n", p / 1e6 }'
+  exit 0
+fi
+
 if [ -r /sys/class/powercap/intel-rapl:1/energy_uj ] || [ -e /sys/class/powercap/intel-rapl:1/energy_uj ]; then
   f="/sys/class/powercap/intel-rapl:1/energy_uj"
   lbl="Psys"
@@ -4176,6 +4185,11 @@ func truncStr(s string, maxLen int) string {
 }
 
 func readRaplWatts() (float64, bool) {
+	if matches, _ := filepath.Glob("/sys/class/drm/card*/device/hwmon/hwmon*/power1_average"); len(matches) > 0 {
+		if uw, ok := readInt64(matches[0]); ok && uw > 0 {
+			return float64(uw) / 1e6, true
+		}
+	}
 	for _, p := range []string{"/sys/class/powercap/intel-rapl:1/energy_uj", "/sys/class/powercap/intel-rapl:0/energy_uj"} {
 		cur, ok := readInt64(p)
 		if !ok {
@@ -4282,8 +4296,8 @@ func runCPU() {
 	})
 	ncpu := max(1, len(cores))
 	temp := "N/A"
-	if f := strings.Fields(readStr("/proc/acpi/ibm/thermal")); len(f) >= 2 {
-		temp = f[1] + "°C"
+	if f := strings.Fields(readStr("/proc/acpi/ibm/thermal")); len(f) >= 1 && f[0] != "-128" {
+		temp = f[0] + "°C"
 	}
 	var fSum float64
 	var fCnt int
@@ -6119,7 +6133,7 @@ EOF
 
     systemd.services."kanata-keys".serviceConfig = {
       Type = lib.mkForce "simple";
-      CPUSchedulingPolicy = "idle";
+      Nice = -10;
     };
   };
 }

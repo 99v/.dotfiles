@@ -39,18 +39,19 @@
     CPU_BOOST_ON_BAT = 0;
     CPU_SCALING_GOVERNOR_ON_AC = "powersave";
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
-    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_power";
     CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-    PLATFORM_PROFILE_ON_AC = "performance";
+    PLATFORM_PROFILE_ON_AC = "balanced";
     PLATFORM_PROFILE_ON_BAT = "low-power";
   };
 
   services.thinkfan.levels = [
-    [ 0 0 62 ]
-    [ 1 55 69 ]
-    [ 3 65 76 ]
-    [ 5 72 83 ]
-    [ 7 80 32767 ]
+    [ 0 0 55 ]
+    [ 1 48 66 ]
+    [ 2 60 74 ]
+    [ 4 70 81 ]
+    [ 6 77 86 ]
+    [ 7 83 32767 ]
   ];
 
   mySystem.ai = {

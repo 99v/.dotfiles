@@ -1,3 +1,10 @@
+amd_pwr=$(ls /sys/class/drm/card*/device/hwmon/hwmon*/power1_average 2>/dev/null | head -n 1)
+if [ -n "$amd_pwr" ] && [ -r "$amd_pwr" ]; then
+  uw=$(cat "$amd_pwr" 2>/dev/null)
+  awk -v p="$uw" 'BEGIN { printf "Потребление (APU PPT): %.2f W\n", p / 1e6 }'
+  exit 0
+fi
+
 if [ -r /sys/class/powercap/intel-rapl:1/energy_uj ] || [ -e /sys/class/powercap/intel-rapl:1/energy_uj ]; then
   f="/sys/class/powercap/intel-rapl:1/energy_uj"
   lbl="Psys"

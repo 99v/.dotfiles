@@ -100,6 +100,11 @@ func truncStr(s string, maxLen int) string {
 }
 
 func readRaplWatts() (float64, bool) {
+	if matches, _ := filepath.Glob("/sys/class/drm/card*/device/hwmon/hwmon*/power1_average"); len(matches) > 0 {
+		if uw, ok := readInt64(matches[0]); ok && uw > 0 {
+			return float64(uw) / 1e6, true
+		}
+	}
 	for _, p := range []string{"/sys/class/powercap/intel-rapl:1/energy_uj", "/sys/class/powercap/intel-rapl:0/energy_uj"} {
 		cur, ok := readInt64(p)
 		if !ok {
@@ -206,8 +211,8 @@ func runCPU() {
 	})
 	ncpu := max(1, len(cores))
 	temp := "N/A"
-	if f := strings.Fields(readStr("/proc/acpi/ibm/thermal")); len(f) >= 2 {
-		temp = f[1] + "°C"
+	if f := strings.Fields(readStr("/proc/acpi/ibm/thermal")); len(f) >= 1 && f[0] != "-128" {
+		temp = f[0] + "°C"
 	}
 	var fSum float64
 	var fCnt int

@@ -26,7 +26,7 @@
 
     systemd.services."kanata-keys".serviceConfig = {
       Type = lib.mkForce "simple";
-      CPUSchedulingPolicy = "idle";
+      Nice = -10;
     };
   };
 }
