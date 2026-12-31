@@ -26,6 +26,8 @@
 
   systemd.tmpfiles.rules = [
     "z /sys/firmware/acpi/platform_profile 0664 root users -"
+    "z /sys/class/drm/card1/device/power_dpm_force_performance_level 0664 root users -"
+    "z /sys/class/drm/card0/device/power_dpm_force_performance_level 0664 root users -"
   ];
 
   services.scx-loader.enable = true;
@@ -93,8 +95,8 @@
         pin_cores = "yes";
       };
       custom = {
-        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile || true'";
-        end = "${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile || true'";
+        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile; for f in /sys/class/drm/card*/device/power_dpm_force_performance_level; do echo high > "$f" 2>/dev/null || true; done'";
+        end = "${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile; for f in /sys/class/drm/card*/device/power_dpm_force_performance_level; do echo auto > "$f" 2>/dev/null || true; done'";
       };
     };
   };

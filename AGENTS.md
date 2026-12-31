@@ -60,7 +60,7 @@
 - `$mod+y` -> `exec kitty -e yazi`
 - `$mod+t` -> `exec kitty --app-id="btop_full" -e sudo -E btop`
 - `Print` -> `exec XDG_CURRENT_DESKTOP=sway flameshot gui`
-- `$mod+c` -> `exec sh -c 'if wl-paste --list-types | grep -q "image/"; then wl-paste | fe`
+- `$mod+c` -> `exec sh -c 'if wl-paste --list-types | grep -q "image/"; then wl-paste | sw`
 - `$mod+Shift+q` -> `kill`
 - `$mod+Shift+c` -> `reload`
 - `$mod+Shift+e` -> `exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really wa`
@@ -91,7 +91,7 @@
 - `XF86AudioLowerVolume` -> `exec sh -c 'wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; [ -f /tmp/wb_vol_loc`
 - `XF86AudioRaiseVolume` -> `exec sh -c 'wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+; [ -f /tmp/wb_`
 - `XF86AudioMicMute` -> `exec sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volu`
-- `XF86Display` -> `exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -f waybar`
+- `XF86Display` -> `exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -x .waybar-wrapped`
 
 ### Niri (`config/niri/config.kdl`)
 - `Mod+Shift+Slash` -> `show-hotkey-overlay`

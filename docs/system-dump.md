@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 7d249d1 (HEAD -> refactor, origin/refactor) fix(thermals): tune fat fan curve and fix AMD sensors
+* c307045 (HEAD -> refactor, origin/refactor) feat(opt): dynamic gamemode profile, Vulkan LLM on fat, and Waybar/Sway cleanup
+* 7d249d1 fix(thermals): tune fat fan curve and fix AMD sensors
 * 78a1468 docs(todo): detail direct XREAL 1S + Wayland KVM (lan-mouse) workflow
 * e1410e7 feat(remote): exclude Sunshine virtual keyboard in Kanata, add fatrun helper, and document TB4 streaming
 * 95c7d57 fix(sway): disable shortcuts_inhibitor for Moonlight
@@ -2412,6 +2413,8 @@ CONTEXT_BUNDLE.md
 
   systemd.tmpfiles.rules = [
     "z /sys/firmware/acpi/platform_profile 0664 root users -"
+    "z /sys/class/drm/card1/device/power_dpm_force_performance_level 0664 root users -"
+    "z /sys/class/drm/card0/device/power_dpm_force_performance_level 0664 root users -"
   ];
 
   services.scx-loader.enable = true;
@@ -2479,8 +2482,8 @@ CONTEXT_BUNDLE.md
         pin_cores = "yes";
       };
       custom = {
-        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile || true'";
-        end = "${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile || true'";
+        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile; for f in /sys/class/drm/card*/device/power_dpm_force_performance_level; do echo high > "$f" 2>/dev/null || true; done'";
+        end = "${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile; for f in /sys/class/drm/card*/device/power_dpm_force_performance_level; do echo auto > "$f" 2>/dev/null || true; done'";
       };
     };
   };
