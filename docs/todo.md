@@ -18,17 +18,10 @@
 - [ ] **Цель:** абсолютная воспроизводимость и отсутствие накопленного мусора, старых логов, кэшей и случайных правок в `/etc` и `/var`.
 - [ ] Настроить модуль `impermanence` для сохранения только явно указанных директорий (`/home`, `/var/lib/libvirt`, `/var/lib/iwd`, `/etc/ssh`).
 
-## 4. Аппаратный сетап и мобильное рабочее место (`XREAL 1S` + Dual ThinkPad)
-- [ ] **Приобретение и проверка оптики:** заказать `XREAL 1S` (чип X1, нативный 3DoF/Ultrawide без софта), проверить совместимость USB-C DP Alt Mode, IPD и читаемость шрифтов в терминале (в пределах 15 дней возврата).
-- [ ] **Профиль внешнего дисплея (`Wayland`):** настроить `kanshi` / правила мониторов для автоматического отключения встроенной матрицы ноутбука и выставления масштабирования (`scale`) при подключении очков.
-- [ ] **Геймпад `8BitDo Ultimate 2` на `fat` (`nixos/hosts/fat/default.nix`):**
-  - Добавить `udev`-правило доступа `hidraw` (`2dc8:6012`, `TAG+="uaccess"`) для работы гироскопа и задних лепестков в Steam Input (режим `DInput` на 2.4G донгле: `B + Home`).
-  - Проверить прошивку 2.4G-донгла (избегать проблемной `1.05`, использовать `1.04` или `1.06+`).
-- [ ] **Работа с закрытой крышкой (Clamshell mode):** добавить `services.logind.lidSwitchDocked = "ignore";` в базовый профиль `laptop`, чтобы убирать хост-ноутбук в сумку при подключённых очках.
-- [ ] **Связка `P14s Gen 5` (Compute/Display) + `X390` (Input/Terminal):**
-  - [x] Настроить прямое P2P-соединение по кабелю Thunderbolt 4 (`thunderbolt0`, статические IP) или локальный Wi-Fi 6/6E.
-  - Развернуть программный KVM (`input-leap` с `libei`/порталами) для проброса клавиатуры и трекпоинта с `X390` на `P14s`, к которому подключены очки в режиме `3840x1200 @ 120Hz`.
-  - Настроить резервный fallback-сценарий: подключение очков напрямую к `X390` (`60Hz` в Ultrawide) и сессию `Eternal Terminal` (`et`) / `mosh` + `tmux` до `P14s`.
+## 4. Интеграция периферии и мультидисплея в NixOS (`XREAL 1S` + KVM)
+- [ ] **Профиль внешнего дисплея (`kanshi`):** настроить правила отключения `eDP-1` и масштабирования при подключении очков/монитора.
+- [ ] **Геймпад `8BitDo Ultimate 2` (`nixos/hosts/fat/default.nix`):** добавить `udev`-правило `hidraw` (`2dc8:6012`, `TAG+="uaccess"`).
+- [ ] **Программный KVM (`input-leap` / `waynergy`):** декларативная связка ввода `thin` -> `fat` поверх `thunderbolt0` (`10.100.0.0/30`).
 
 ## 5. Прокачка локального AI-стека (оптимизация под 4k контекст)
 - [x] **Защита от переполнения контекста:** добавить в `_ai_query` (`nixos/modules/programs/ai.nix`) автоматическую обрезку длинных входных потоков (например, `head -c 11000` + предупреждение в `stderr`).
@@ -118,10 +111,6 @@
 
 ## 12. Железо и обслуживание (Hardware & Migration)
 
-- [ ] **Миграция `thin` (ThinkPad X390) на Samsung 960 (через промежуточный образ на Samsung 850 PRO по USB):**
-  - *Этап 1 (с Live-флешки):* проверить имена дисков (`lsblk -o NAME,SIZE,MODEL,TRAN`), смонтировать 2-й раздел 850 PRO (`sudo mount /dev/sdb2 /mnt/backup`) и снять сжатый образ старого SSD (`sudo dd if=/dev/sda bs=64M status=progress | zstd -T0 -3 > /mnt/backup/x390-nix.img.zst && sync && sudo umount /mnt/backup`).
-  - *Этап 2 (железо):* отключить встроенную АКБ в BIOS (`Config -> Power -> Disable Built-in Battery`), заменить старый M.2 SSD на Samsung 960 (перенести термопрокладку), подключить ЗУ и загрузиться с Live-флешки.
-  - *Этап 3 (разворачивание и расширение `ext4`):* смонтировать раздел с образом на `/mnt/backup`, залить образ на `/dev/nvme0n1` (`zstdcat /mnt/backup/x390-nix.img.zst | sudo dd of=/dev/nvme0n1 bs=64M conv=fsync status=progress`), расширить GPT и 2-й раздел (`sudo sgdisk -e /dev/nvme0n1 && sudo parted -s /dev/nvme0n1 resizepart 2 100% && sudo e2fsck -f /dev/nvme0n1p2 && sudo resize2fs /dev/nvme0n1p2`), перезагрузиться и выполнить `sudo fstrim -av`.
 - [ ] **Автопрофили экранов через `kanshi` (для XR/AR-очков и внешних мониторов):**
   - Подключить `kanshi` (`exec_always kanshi` в Sway или `systemd.user.services.kanshi`) и описать профили `docked` / `glasses` / `mobile` в `config/kanshi/config` (разрешение, частота, масштаб, отключение `eDP-1` при подключении очков по USB-C DisplayPort Alt Mode).
 - [ ] **Планировщик ядра `scx_lavd`, тюнинг памяти и SteamOS-оптимизации для AMD APU (`thin` и `fat`):**
@@ -132,14 +121,6 @@
 - [ ] **Компактные TUI и сетевые утилиты в `cli.nix` (из Garuda Sway и Kali/BlackArch):**
   - *Системные TUI для выпадающего терминала:* `dust` (анализ диска), `bluetui` (TUI для Bluetooth) и `impala` (TUI для `iwd`, если переходить с NetworkManager на iwd).
   - *Сетевая диагностика и сниффинг (под `learn-net.md`):* `bandwhich` (трафик по процессам в реальном времени), `termshark` / `tshark` (консольный Wireshark), `doggo` (цветной DNS-клиент), `gping` (графический ping) и `mitmproxy` (инспекция HTTP/HTTPS-трафика).
-
-## TrackPoint Smoother & TUI (Next Iteration)
-- [ ] **Группировка TUI (4 вкладки со своим независимым морфом `m` и описанием каждой группы):**
-  - `[1] Speed & Curve`: тяга, кривая разгона (`v1`/`v2`), двухзонный порог `Knee Threshold`, `Output Scale`.
-  - `[2] Precision & Filters`: `Vector Angle`, `Aim Damping`, `Axis Snap`, `Snapback (ms)`, `Deadzone`, попиксельный замок **`Micro-Step Lock`** (шаг строго 1 пкс на слабом старте).
-  - `[3] Hardware & Scroll`: `Frequency (Hz)`, `Y-Axis Ratio`, `Release Stop (ms)`, `Hi-Res Scroll` + окно среднего клика по нижней и верхней границам **`Mid-Click Min/Max (ms)`** (отсечка дребезга и случайной вставки при долгом удержании СКМ).
-  - `[4] Ergonomics & Drift`: компенсация усилия пальца (**`Up Boost` / `Right Boost`**) и адаптивный **`Auto-Zero Drift`** после долгого удержания.
-- [ ] **Полное сохранение состояния TUI (`TP_TUI_STATE`):** восстановление значений всех 4 групп и позиций/режимов их морфов при перезапуске `tp-tui.py`.
 
 ## 16. Домашний микро-сервер `oldie` (ThinkPad X250) и усилитель роутера Cudy (в планах)
 - [ ] **Профиль хоста `nixos/hosts/oldie/default.nix`:** развернуть ThinkPad X250 (16 ГБ RAM, 256 ГБ SSD) как headless-сервер (`192.168.1.10`, гигабит по витой паре к Cudy) на базе общих модулей `~/.dotfiles` без GUI.

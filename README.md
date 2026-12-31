@@ -151,12 +151,8 @@
 │   └── handoff.md
 │   └── hardware-map.md
 │   ├── prompts/
-│   │   └── code.md
-│   │   └── default.md
-│   │   └── git.md
 │   │   └── nix.md
 │   │   └── refactor-nix.md
-│   │   └── sum.md
 │   └── runtime-thin-dump.md
 │   └── system-dump.md
 │   └── todo.md
