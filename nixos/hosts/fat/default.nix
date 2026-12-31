@@ -77,6 +77,7 @@
       pkgs.gamemode
       pkgs.pkgsi686Linux.gamemode
       pkgs.rpcs3
+      pkgs.ryubing
     ];
     enable = true;
     gamescopeSession.enable = true;
@@ -141,6 +142,7 @@
 
   environment.systemPackages = with pkgs; [
     rpcs3
+    ryubing
     gamescope
     mangohud
   ];

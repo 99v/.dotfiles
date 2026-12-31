@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* e47b198 (HEAD -> refactor, origin/refactor) feat(fat): add rpcs3 PS3 emulator
+* c164f99 (HEAD -> refactor, origin/refactor) chore(nix): add 32-bit gamemode for steam, expose rpcs3, prune duplicate packages
+* e47b198 feat(fat): add rpcs3 PS3 emulator
 * 3adf43d feat(fat): add udev hidraw rule for 8BitDo Ultimate 2 (2dc8:6013)
 * a866f45 fix(fat): clean gamemode custom hooks
 * 8c34847 fix(fat): finalize balanced/performance gamemode setup for Steam
@@ -2469,6 +2470,7 @@ CONTEXT_BUNDLE.md
       pkgs.gamemode
       pkgs.pkgsi686Linux.gamemode
       pkgs.rpcs3
+      pkgs.ryubing
     ];
     enable = true;
     gamescopeSession.enable = true;
@@ -2533,6 +2535,7 @@ CONTEXT_BUNDLE.md
 
   environment.systemPackages = with pkgs; [
     rpcs3
+    ryubing
     gamescope
     mangohud
   ];
