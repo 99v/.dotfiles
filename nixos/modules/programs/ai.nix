@@ -82,8 +82,8 @@ for LLM audit.
 .B sys-snap && pack . -F -u -f ~/.dotfiles/docs/runtime-thin-dump.md -t "Network debug"
 Capture live runtime state (interfaces, routes, services, thermals) and attach it for network/P2P troubleshooting.
 .TP
-.B ip -br a > /tmp/net.txt && pack . -F -u -f /tmp/net.txt
-Attach a compact one-off command output without polluting the repository.
+.B pack . -F -u -x "ip -br a" -x "ip r"
+Execute one or more shell commands in place and embed their output directly into the bundle.
 .TP
 .B pack . -F -u -f ~/ai/ECOSYSTEM.md -f target.nix -t "Cross-repo architecture"
 Include the global ecosystem topology map
@@ -96,6 +96,9 @@ Target project directory (can also be passed as the first positional argument).
 .TP
 .BI "-f, --file " PATH
 Include specific file or directory (repeatable).
+.TP
+.BI "-x, --exec " CMD
+Run shell command in target directory and attach stdout/stderr to the bundle (repeatable).
 .TP
 .BI "-t, --task " TEXT
 Set the active task description at the bottom of the bundle.
