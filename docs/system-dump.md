@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* d2e3887 (HEAD -> refactor) fix(ai): clean groff formatting in pack(1) man page
+* a84416b (HEAD -> refactor) feat(ai): support -x/--exec command output capture in pack
+* d2e3887 fix(ai): clean groff formatting in pack(1) man page
 * 99ddab2 docs(ai): add runtime snapshot and cross-repo recipes to man pack
 * 6369798 docs(ai): add native man page for pack(1)
 * 363f0be feat(ai): expose global pack wrapper command in systemPackages
@@ -700,6 +701,7 @@ scripts/tp-tui.py
 ## 6. Commit Style
 - Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`, `refactor(niri): ...`).
 
+- **Context Slicing (`pack`):** Prefer `pack . -u` (auto-Manifest above 12k tokens) or targeted `pack . -F -u -f <full_path> -x "<cmd>"` (`man pack`).
 - **Explicit Full Paths & Binary-Safe Reads:** Always use explicit full paths (`/home/user/.dotfiles/...`, `/home/user/ai/projects/...`) in commands instead of assuming `cwd`. When reading repository files in Python scripts, handle `UnicodeDecodeError` to skip binary archives/backups.
 
 ```
@@ -826,6 +828,26 @@ wl-copy < ~/.dotfiles/docs/handoff.md
 
 # Скопировать стартовый промпт для рефакторинга пользовательских конфигов (config/) в буфер
 wl-copy < ~/.dotfiles/docs/handoff-config.md
+
+% ai, pack, context
+
+# Собрать контекст текущей папки и загрузить ссылку (с авто-лимитом токенов)
+pack . -u
+
+# Собрать точечный срез файлов (обойти лимит токенов) с задачей
+pack . -F -u -f <file> -t "<task>"
+
+# Собрать контекст с выводом диагностической команды
+pack . -F -u -x "<cmd>" -t "<task>"
+
+# Интерактивный выбор файлов и скиллов для бандла (TUI)
+pack -i
+
+# Показать KPI сборок бандлов и рекомендации по экономии токенов
+pack --stats
+
+# Выгрузить отчёт телеметрии бандлов для аудита LLM
+pack -S
 
 ```
 
@@ -1298,6 +1320,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 ## 6. Commit Style
 - Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`, `refactor(niri): ...`).
 
+- **Context Slicing (`pack`):** Prefer `pack . -u` (auto-Manifest above 12k tokens) or targeted `pack . -F -u -f <full_path> -x "<cmd>"` (`man pack`).
 - **Explicit Full Paths & Binary-Safe Reads:** Always use explicit full paths (`/home/user/.dotfiles/...`, `/home/user/ai/projects/...`) in commands instead of assuming `cwd`. When reading repository files in Python scripts, handle `UnicodeDecodeError` to skip binary archives/backups.
 
 ```

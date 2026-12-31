@@ -156,4 +156,5 @@
 ## 6. Commit Style
 - Conventional Commits: `<type>(<scope>): <description>` (e.g., `feat(shell): ...`, `fix(thinkpad): ...`, `refactor(niri): ...`).
 
+- **Context Slicing (`pack`):** Prefer `pack . -u` (auto-Manifest above 12k tokens) or targeted `pack . -F -u -f <full_path> -x "<cmd>"` (`man pack`).
 - **Explicit Full Paths & Binary-Safe Reads:** Always use explicit full paths (`/home/user/.dotfiles/...`, `/home/user/ai/projects/...`) in commands instead of assuming `cwd`. When reading repository files in Python scripts, handle `UnicodeDecodeError` to skip binary archives/backups.
