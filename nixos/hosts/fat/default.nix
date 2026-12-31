@@ -19,9 +19,9 @@
 
   boot.kernel.sysctl."vm.max_map_count" = 2147483642;
 
-  services.scx = {
+  services.scx-loader = {
     enable = true;
-    scheduler = "scx_lavd";
+    defaultScheduler = "scx_lavd";
   };
 
   hardware.graphics = {
