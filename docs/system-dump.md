@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* c164f99 (HEAD -> refactor, origin/refactor) chore(nix): add 32-bit gamemode for steam, expose rpcs3, prune duplicate packages
+* da36a85 (HEAD -> refactor) feat(fat): add ryubing Switch emulator
+* c164f99 (origin/refactor) chore(nix): add 32-bit gamemode for steam, expose rpcs3, prune duplicate packages
 * e47b198 feat(fat): add rpcs3 PS3 emulator
 * 3adf43d feat(fat): add udev hidraw rule for 8BitDo Ultimate 2 (2dc8:6013)
 * a866f45 fix(fat): clean gamemode custom hooks
@@ -5495,6 +5496,7 @@ func main() {
     tealdeer
     tldr
     iotop-c
+    iotop
     xh
     vim
     dnsutils
@@ -5505,10 +5507,13 @@ func main() {
     poppler
     fontconfig
     imagemagick
+    viu
     ncurses
     xdg-utils
     ncdu
     tmux
+    screen
+    byobu
     zellij
     yt-dlp
     sshuttle
@@ -5519,6 +5524,7 @@ func main() {
     lm_sensors
     viddy
     btop
+    bottom
     unzip
     p7zip
     ouch
@@ -5529,6 +5535,8 @@ func main() {
     git
     tig
     delta
+    broot
+    ranger
     android-tools
     scrcpy
     udiskie
@@ -5618,7 +5626,11 @@ func main() {
     grim
     satty
     slurp
+    ksnip
+    copyq
     clipse
+    cliphist
+    clipman
     flameshot
     swaynotificationcenter
     libnotify
@@ -5631,7 +5643,10 @@ func main() {
     nwg-look
     nwg-displays
     # Графика, медиа, CAD, GIS и звук
+    feh
+    sxiv
     swayimg
+    imv
     graphicsmagick
     ffmpegthumbnailer
     ffmpeg
