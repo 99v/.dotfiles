@@ -158,3 +158,8 @@
   - `Wake-on-LAN` (`enp0s25`) + алиас `wake-x250` на Cudy + прозрачный SSH-враппер пробуждения с `thin`/`fat`.
   - Автосон (`suspend`) при простое (нет активных SSH, закачек и стримов) и при отключении LAN-кабеля (`carrier == 0` > 60с) + ночной `rtcwake` (04:30) для бэкапов и обслуживания.
 - [ ] **Мониторинг и сбор логов роутера:** приём удалённого `syslog` с Cudy WR3000S (учёт переключений `mwan3` и аномалий) + `Uptime Kuma`.
+- [ ] **Анализ угроз и эшелонированная защита (`Defense-in-Depth` для `oldie` + Cudy):**
+  - *Изоляция сервисов (`systemd` Hardening):* запуск `qBittorrent`, `AdGuard`, `Caddy` с `ProtectSystem=strict`, `ProtectHome=yes`, `NoNewPrivileges=yes`, `PrivateDevices=yes`.
+  - *Сегментация сети и ACL:* запрет доступа к `oldie` из гостевой сети (`192.168.10.0/24`), отдельный ACL для `XiaomiTVBox` (`192.168.1.192` — только `8096`/`445`, без `SSH`), вынос обратного туннеля VPS в отдельную зону файрвола на Cudy (без доступа к `192.168.1.1`).
+  - *Hardening доступа:* `PasswordAuthentication = false`, `PermitRootLogin = "no"`, `git-shell` для пользователя `git`, `sshguard` + `CrowdSec` (обмен репутацией IP с Cudy).
+  - *Обнаружение вторжений и алерты в Telegram:* `auditd` на критичные конфиги/ключи + `pam_exec` уведомление в ТГ при каждом SSH-логине + исходящий `nftables` egress-контроль (анти-флуд и блок `25/tcp`).

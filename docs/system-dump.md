@@ -115,7 +115,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* ae244b6 (HEAD -> refactor) docs(todo): name X250 home-server host as oldie
+* bee2348 (HEAD -> refactor) docs(todo): expand oldie (X250) home-server and router-booster roadmap
+* ae244b6 docs(todo): name X250 home-server host as oldie
 * b2e579b refactor(repo): extract learn-net and pulsar-wallpapers into ~/ai/projects
 * 342a124 docs(todo): add x250 home-server and router-booster plan
 * 3b77032 docs(ai): require explicit full paths and binary-safe reads
@@ -2027,6 +2028,11 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
   - `Wake-on-LAN` (`enp0s25`) + алиас `wake-x250` на Cudy + прозрачный SSH-враппер пробуждения с `thin`/`fat`.
   - Автосон (`suspend`) при простое (нет активных SSH, закачек и стримов) и при отключении LAN-кабеля (`carrier == 0` > 60с) + ночной `rtcwake` (04:30) для бэкапов и обслуживания.
 - [ ] **Мониторинг и сбор логов роутера:** приём удалённого `syslog` с Cudy WR3000S (учёт переключений `mwan3` и аномалий) + `Uptime Kuma`.
+- [ ] **Анализ угроз и эшелонированная защита (`Defense-in-Depth` для `oldie` + Cudy):**
+  - *Изоляция сервисов (`systemd` Hardening):* запуск `qBittorrent`, `AdGuard`, `Caddy` с `ProtectSystem=strict`, `ProtectHome=yes`, `NoNewPrivileges=yes`, `PrivateDevices=yes`.
+  - *Сегментация сети и ACL:* запрет доступа к `oldie` из гостевой сети (`192.168.10.0/24`), отдельный ACL для `XiaomiTVBox` (`192.168.1.192` — только `8096`/`445`, без `SSH`), вынос обратного туннеля VPS в отдельную зону файрвола на Cudy (без доступа к `192.168.1.1`).
+  - *Hardening доступа:* `PasswordAuthentication = false`, `PermitRootLogin = "no"`, `git-shell` для пользователя `git`, `sshguard` + `CrowdSec` (обмен репутацией IP с Cudy).
+  - *Обнаружение вторжений и алерты в Telegram:* `auditd` на критичные конфиги/ключи + `pam_exec` уведомление в ТГ при каждом SSH-логине + исходящий `nftables` egress-контроль (анти-флуд и блок `25/tcp`).
 
 ```
 
