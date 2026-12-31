@@ -77,6 +77,26 @@
     autoStart = false;
     capSysAdmin = true;
     openFirewall = true;
+    settings = {
+      capture = "kms";
+      encoder = "vaapi";
+    };
+    applications = {
+      env = {
+        PATH = "$(PATH):$(HOME)/.local/bin:/run/current-system/sw/bin";
+      };
+      apps = [
+        {
+          name = "Desktop";
+          image-path = "desktop.png";
+        }
+        {
+          name = "Steam";
+          detached = [ "steam" ];
+          image-path = "steam.png";
+        }
+      ];
+    };
   };
 
   environment.systemPackages = with pkgs; [
