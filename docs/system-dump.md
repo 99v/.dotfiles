@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 8c34847 (HEAD -> refactor, origin/refactor) fix(fat): finalize balanced/performance gamemode setup for Steam
+* a866f45 (HEAD -> refactor, origin/refactor) fix(fat): clean gamemode custom hooks
+* 8c34847 fix(fat): finalize balanced/performance gamemode setup for Steam
 * 71046db feat(fat): lock amdgpu DPM to high during gamemode sessions
 * c307045 feat(opt): dynamic gamemode profile, Vulkan LLM on fat, and Waybar/Sway cleanup
 * 7d249d1 fix(thermals): tune fat fan curve and fix AMD sensors
@@ -2473,6 +2474,12 @@ CONTEXT_BUNDLE.md
       liberation_ttf
     ];
   };
+  services.udev.extraRules = ''
+    # 8BitDo Ultimate 2 Wireless (2.4G / USB hidraw access for Steam Input, gyro, paddles)
+    KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", ATTRS{idProduct}=="6013", MODE="0660", TAG+="uaccess"
+    SUBSYSTEM=="usb", ATTRS{idVendor}=="2dc8", ATTRS{idProduct}=="6013", MODE="0660", TAG+="uaccess"
+  '';
+
   programs.gamemode = {
     enable = true;
     settings = {
