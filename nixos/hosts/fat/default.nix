@@ -73,7 +73,10 @@
   };
 
   programs.steam = {
-    extraPackages = [ pkgs.gamemode ];
+    extraPackages = [
+      pkgs.gamemode
+      pkgs.rpcs3
+    ];
     enable = true;
     gamescopeSession.enable = true;
     remotePlay.openFirewall = true;

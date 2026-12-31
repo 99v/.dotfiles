@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* a866f45 (HEAD -> refactor, origin/refactor) fix(fat): clean gamemode custom hooks
+* 3adf43d (HEAD -> refactor, origin/refactor) feat(fat): add udev hidraw rule for 8BitDo Ultimate 2 (2dc8:6013)
+* a866f45 fix(fat): clean gamemode custom hooks
 * 8c34847 fix(fat): finalize balanced/performance gamemode setup for Steam
 * 71046db feat(fat): lock amdgpu DPM to high during gamemode sessions
 * c307045 feat(opt): dynamic gamemode profile, Vulkan LLM on fat, and Waybar/Sway cleanup
@@ -2463,7 +2464,10 @@ CONTEXT_BUNDLE.md
   };
 
   programs.steam = {
-    extraPackages = [ pkgs.gamemode ];
+    extraPackages = [
+      pkgs.gamemode
+      pkgs.rpcs3
+    ];
     enable = true;
     gamescopeSession.enable = true;
     remotePlay.openFirewall = true;
