@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 4866f2d (HEAD -> refactor) feat(virt): enable swtpm, virtiofsd, virtio-win, and libvirtd socket activation
+* 97b6ea6 (HEAD -> refactor, origin/refactor) feat(fat): tune kernel, scx_lavd, fonts, and gamescope for Steam and Dota 2
+* 4866f2d feat(virt): enable swtpm, virtiofsd, virtio-win, and libvirtd socket activation
 * 8430ec9 docs(context): document pack CLI wrapper in context.md
 * 9a78050 docs(ai): document pack CLI in cheats/ai.cheat and AGENTS.md
 * a84416b feat(ai): support -x/--exec command output capture in pack
@@ -137,7 +138,7 @@ scripts/tp-tui.py
 * eae19e7 ci(github): add flake check, nixfmt, statix, and deadnix workflow
 * 2680179 feat(ai): add keybind extraction, ctx-slice, aif, and assert guards
 * 2b2c2c0 docs(ai): expand AGENTS.md, add hardware-map.md and refactor-nix prompt
-* 92d2cba (origin/refactor) feat(ai): add AGENTS.md, CLAUDE.md symlink, and .aipack profile for pack.sh
+* 92d2cba feat(ai): add AGENTS.md, CLAUDE.md symlink, and .aipack profile for pack.sh
 * d012129 docs(readme): link standalone kanata-homerow project
 * 1230ac4 Revert "refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input"
 * 2b86185 refactor(kanata): pull cross-platform layout from external kanata-homerow tarball input

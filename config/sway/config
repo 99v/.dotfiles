@@ -67,7 +67,9 @@ for_window [window_role="GtkFileChooserDialog"] floating enable, resize set 900 
 for_window [app_id="dropdown_term"] floating enable, border pixel 2, resize set 1100 650, move position center, move scratchpad
 for_window [app_id="(?i)pinentry"] floating enable
 for_window [class="dota2"] inhibit_idle fullscreen
+for_window [app_id="(?i).*moonlight.*"] shortcuts_inhibitor disable
 for_window [class="gamescope"] inhibit_idle fullscreen
+for_window [app_id="(?i).*moonlight.*"] shortcuts_inhibitor disable
 
 # Modes
 mode "passthrough" {
