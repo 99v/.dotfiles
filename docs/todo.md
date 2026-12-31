@@ -128,6 +128,7 @@
   - Поднять `AdGuard Home` / `Blocky` с полными списками фильтрации (включая телеметрию Smart TV) + фоллбэк на локальный DoH роутера Cudy на случай сна `oldie`.
   - Вынести тяжёлое шифрование туннелей (`AmneziaWG` / `sing-box` / `VLESS` с аппаратным AES-NI) на `oldie` через Policy-Based Routing с Cudy.
   - Настроить `Caddy` reverse-proxy с локальными доменами (`git.home`, `dns.home`, `tv.home`, `cache.home`).
+  - Поднять приватный CLI-pastebin (`wastebin` или микро-сервис на Go с автоудалением TTL 24h и токеном на запись) за `Caddy` + обратным туннелем VPS — замена нестабильным `paste.rs` / `0x0.st` для передачи контекста в `pack.sh`.
 - [ ] **Локальный Git-remote, Nix Binary Cache и S3:**
   - Системный пользователь `git` (`/var/lib/git`) для приватных репозиториев `~/ai` и автоматический ночной бэкап Cudy (`sync-router.sh`).
   - Кэш сборок `services.harmonia` для мгновенной раздачи пакетов на `thin` и `fat` по 1 Гбит/с LAN.

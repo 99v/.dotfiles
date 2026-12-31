@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* aa2b16c (HEAD -> refactor) docs(todo): add migration plan from ~/.dotfiles to ~/nixos-config
+* 4cf700d (HEAD -> refactor) docs(todo): note in-place GitHub rename without history reset
+* aa2b16c docs(todo): add migration plan from ~/.dotfiles to ~/nixos-config
 * 6e655f6 refactor(repo): extract trackpoint-smooth, generic prompts, and hardware R&D notes
 * ed1893c chore(flake): update remaining references from nixos/flake to root flake
 * c84af72 docs(todo): add optional resilience, staging, and low-power ideas for oldie
@@ -1971,6 +1972,7 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
   - Поднять `AdGuard Home` / `Blocky` с полными списками фильтрации (включая телеметрию Smart TV) + фоллбэк на локальный DoH роутера Cudy на случай сна `oldie`.
   - Вынести тяжёлое шифрование туннелей (`AmneziaWG` / `sing-box` / `VLESS` с аппаратным AES-NI) на `oldie` через Policy-Based Routing с Cudy.
   - Настроить `Caddy` reverse-proxy с локальными доменами (`git.home`, `dns.home`, `tv.home`, `cache.home`).
+  - Поднять приватный CLI-pastebin (`wastebin` или микро-сервис на Go с автоудалением TTL 24h и токеном на запись) за `Caddy` + обратным туннелем VPS — замена нестабильным `paste.rs` / `0x0.st` для передачи контекста в `pack.sh`.
 - [ ] **Локальный Git-remote, Nix Binary Cache и S3:**
   - Системный пользователь `git` (`/var/lib/git`) для приватных репозиториев `~/ai` и автоматический ночной бэкап Cudy (`sync-router.sh`).
   - Кэш сборок `services.harmonia` для мгновенной раздачи пакетов на `thin` и `fat` по 1 Гбит/с LAN.
