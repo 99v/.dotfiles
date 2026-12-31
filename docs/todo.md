@@ -158,3 +158,4 @@
   - Переместить `/home/user/.dotfiles` -> `/home/user/nixos-config` и временно оставить страховочный симлинк `ln -s /home/user/nixos-config /home/user/.dotfiles` на время пересборки `thin` и `fat`.
   - Обновить жестко заданные пути `~/.dotfiles` / `$HOME/.dotfiles` в `nixos/modules/programs/shell/zsh.nix` (`NH_FLAKE`), `nixos/modules/programs/ai.nix` (`ctx-slice`, `aif`), `nixos/modules/programs/shell/leader.nix`, `nixos/modules/core/users.nix` (`linkDotfiles`) и `cheats/*.cheat`.
   - Пересоздать симлинки `~/.config/*` (через `nrs`) и обновить `git remote set-url origin` на GitHub, после чего удалить страховочный симлинк `~/.dotfiles`.
+  - На GitHub использовать встроенное переименование репозитория (`Settings -> General -> Repository name -> nixos-config`) без сброса Git-истории (сохраняет авто-редирект и лог архитектурных решений), предварительно влив ветку `refactor` в `main`.

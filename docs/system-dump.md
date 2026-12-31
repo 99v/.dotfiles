@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 6e655f6 (HEAD -> refactor) refactor(repo): extract trackpoint-smooth, generic prompts, and hardware R&D notes
+* aa2b16c (HEAD -> refactor) docs(todo): add migration plan from ~/.dotfiles to ~/nixos-config
+* 6e655f6 refactor(repo): extract trackpoint-smooth, generic prompts, and hardware R&D notes
 * ed1893c chore(flake): update remaining references from nixos/flake to root flake
 * c84af72 docs(todo): add optional resilience, staging, and low-power ideas for oldie
 * fc66857 docs(todo): refine lightweight threat and health monitoring for oldie
@@ -2000,6 +2001,7 @@ Versions: nix (Lix, like Nix) 2.95.4 | sway version 1.12 | NVIM v0.12.7
   - Переместить `/home/user/.dotfiles` -> `/home/user/nixos-config` и временно оставить страховочный симлинк `ln -s /home/user/nixos-config /home/user/.dotfiles` на время пересборки `thin` и `fat`.
   - Обновить жестко заданные пути `~/.dotfiles` / `$HOME/.dotfiles` в `nixos/modules/programs/shell/zsh.nix` (`NH_FLAKE`), `nixos/modules/programs/ai.nix` (`ctx-slice`, `aif`), `nixos/modules/programs/shell/leader.nix`, `nixos/modules/core/users.nix` (`linkDotfiles`) и `cheats/*.cheat`.
   - Пересоздать симлинки `~/.config/*` (через `nrs`) и обновить `git remote set-url origin` на GitHub, после чего удалить страховочный симлинк `~/.dotfiles`.
+  - На GitHub использовать встроенное переименование репозитория (`Settings -> General -> Repository name -> nixos-config`) без сброса Git-истории (сохраняет авто-редирект и лог архитектурных решений), предварительно влив ветку `refactor` в `main`.
 
 ```
 
