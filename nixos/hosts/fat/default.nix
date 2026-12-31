@@ -73,6 +73,7 @@
   };
 
   programs.steam = {
+    extraPackages = [ pkgs.gamemode ];
     enable = true;
     gamescopeSession.enable = true;
     remotePlay.openFirewall = true;

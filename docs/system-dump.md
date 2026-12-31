@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* c307045 (HEAD -> refactor, origin/refactor) feat(opt): dynamic gamemode profile, Vulkan LLM on fat, and Waybar/Sway cleanup
+* 71046db (HEAD -> refactor, origin/refactor) feat(fat): lock amdgpu DPM to high during gamemode sessions
+* c307045 feat(opt): dynamic gamemode profile, Vulkan LLM on fat, and Waybar/Sway cleanup
 * 7d249d1 fix(thermals): tune fat fan curve and fix AMD sensors
 * 78a1468 docs(todo): detail direct XREAL 1S + Wayland KVM (lan-mouse) workflow
 * e1410e7 feat(remote): exclude Sunshine virtual keyboard in Kanata, add fatrun helper, and document TB4 streaming
@@ -2460,6 +2461,7 @@ CONTEXT_BUNDLE.md
   };
 
   programs.steam = {
+    extraPackages = [ pkgs.gamemode ];
     enable = true;
     gamescopeSession.enable = true;
     remotePlay.openFirewall = true;
