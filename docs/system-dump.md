@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 78a1468 (HEAD -> refactor, origin/refactor) docs(todo): detail direct XREAL 1S + Wayland KVM (lan-mouse) workflow
+* 7d249d1 (HEAD -> refactor, origin/refactor) fix(thermals): tune fat fan curve and fix AMD sensors
+* 78a1468 docs(todo): detail direct XREAL 1S + Wayland KVM (lan-mouse) workflow
 * e1410e7 feat(remote): exclude Sunshine virtual keyboard in Kanata, add fatrun helper, and document TB4 streaming
 * 95c7d57 fix(sway): disable shortcuts_inhibitor for Moonlight
 * 12d9847 fix(fat): configure Sunshine KMS capture and declarative Desktop/Steam apps
@@ -619,7 +620,7 @@ scripts/tp-tui.py
 - `$mod+y` -> `exec kitty -e yazi`
 - `$mod+t` -> `exec kitty --app-id="btop_full" -e sudo -E btop`
 - `Print` -> `exec XDG_CURRENT_DESKTOP=sway flameshot gui`
-- `$mod+c` -> `exec sh -c 'if wl-paste --list-types | grep -q "image/"; then wl-paste | fe`
+- `$mod+c` -> `exec sh -c 'if wl-paste --list-types | grep -q "image/"; then wl-paste | sw`
 - `$mod+Shift+q` -> `kill`
 - `$mod+Shift+c` -> `reload`
 - `$mod+Shift+e` -> `exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really wa`
@@ -650,7 +651,7 @@ scripts/tp-tui.py
 - `XF86AudioLowerVolume` -> `exec sh -c 'wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; [ -f /tmp/wb_vol_loc`
 - `XF86AudioRaiseVolume` -> `exec sh -c 'wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+; [ -f /tmp/wb_`
 - `XF86AudioMicMute` -> `exec sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volu`
-- `XF86Display` -> `exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -f waybar`
+- `XF86Display` -> `exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -x .waybar-wrapped`
 
 ### Niri (`config/niri/config.kdl`)
 - `Mod+Shift+Slash` -> `show-hotkey-overlay`
@@ -1239,7 +1240,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - `$mod+y` -> `exec kitty -e yazi`
 - `$mod+t` -> `exec kitty --app-id="btop_full" -e sudo -E btop`
 - `Print` -> `exec XDG_CURRENT_DESKTOP=sway flameshot gui`
-- `$mod+c` -> `exec sh -c 'if wl-paste --list-types | grep -q "image/"; then wl-paste | fe`
+- `$mod+c` -> `exec sh -c 'if wl-paste --list-types | grep -q "image/"; then wl-paste | sw`
 - `$mod+Shift+q` -> `kill`
 - `$mod+Shift+c` -> `reload`
 - `$mod+Shift+e` -> `exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really wa`
@@ -1270,7 +1271,7 @@ $ vm_name: virsh --connect qemu:///system list --all --name | grep -v '^$'
 - `XF86AudioLowerVolume` -> `exec sh -c 'wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; [ -f /tmp/wb_vol_loc`
 - `XF86AudioRaiseVolume` -> `exec sh -c 'wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+; [ -f /tmp/wb_`
 - `XF86AudioMicMute` -> `exec sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && (wpctl get-volu`
-- `XF86Display` -> `exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -f waybar`
+- `XF86Display` -> `exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -x .waybar-wrapped`
 
 ### Niri (`config/niri/config.kdl`)
 - `Mod+Shift+Slash` -> `show-hotkey-overlay`
@@ -2404,6 +2405,15 @@ CONTEXT_BUNDLE.md
 
   boot.kernel.sysctl."vm.max_map_count" = 2147483642;
 
+  nix.settings = {
+    cores = 0;
+    max-jobs = "auto";
+  };
+
+  systemd.tmpfiles.rules = [
+    "z /sys/firmware/acpi/platform_profile 0664 root users -"
+  ];
+
   services.scx-loader.enable = true;
   environment.etc."scx_loader.toml".text = lib.mkForce ''default_sched = "scx_lavd"'';
 
@@ -2443,6 +2453,7 @@ CONTEXT_BUNDLE.md
     modelPath = "${config.users.users.${config.mySystem.user}.home}/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
     threads = 8;
     contextSize = 16384;
+    gpuAccel = true;
   };
 
   programs.steam = {
@@ -2456,7 +2467,23 @@ CONTEXT_BUNDLE.md
       liberation_ttf
     ];
   };
-  programs.gamemode.enable = true;
+  programs.gamemode = {
+    enable = true;
+    settings = {
+      general = {
+        renice = 10;
+        ioprio = 0;
+      };
+      cpu = {
+        park_cores = "no";
+        pin_cores = "yes";
+      };
+      custom = {
+        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile || true'";
+        end = "${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile || true'";
+      };
+    };
+  };
 
   services.sunshine = {
     enable = true;
@@ -3724,7 +3751,7 @@ fi
 
 ## `nixos/modules/core/nix.nix`
 ```nix
-{ config, pkgs, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   nixpkgs.config.allowUnfree = true;
@@ -3749,8 +3776,8 @@ fi
       "flakes"
     ];
     auto-optimise-store = true;
-    cores = 4;
-    max-jobs = 1;
+    cores = lib.mkDefault 4;
+    max-jobs = lib.mkDefault 1;
     always-allow-substitutes = true;
     warn-dirty = false;
     trusted-users = [ "root" "@wheel" ];
@@ -3759,7 +3786,6 @@ fi
       "https://mirror.sjtu.edu.cn/nix-channels/store"
       "https://mirrors.ustc.edu.cn/nix-channels/store"
     ];
-    extra-sandbox-paths = [ config.programs.ccache.cacheDir ];
   };
 
   programs.ccache.enable = false;
@@ -5685,9 +5711,19 @@ in
       default = 8192;
       description = "Context window size in tokens";
     };
+    gpuAccel = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Enable Vulkan GPU offload (-ngl 99) for llama.cpp";
+    };
   };
 
   config = lib.mkIf cfg.enable {
+    nixpkgs.overlays = lib.mkIf cfg.gpuAccel [
+      (final: prev: {
+        llama-cpp = prev.llama-cpp.override { vulkanSupport = true; };
+      })
+    ];
     environment.systemPackages = with pkgs; [
       (pkgs.runCommand "pack-cli" { } ''
         mkdir -p $out/bin $out/share/man/man1
@@ -5809,7 +5845,7 @@ EOF
       serviceConfig = {
         Environment = [ "LLAMA_MODEL=${cfg.modelPath}" ];
         EnvironmentFile = [ "-${envFile}" ];
-        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m \${LLAMA_MODEL} --host 127.0.0.1 --port ${toString cfg.port} -c ${toString cfg.contextSize} -t ${toString cfg.threads} -np 1 -fa on -ctk q8_0 -ctv q8_0";
+        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m \${LLAMA_MODEL} --host 127.0.0.1 --port ${toString cfg.port} -c ${toString cfg.contextSize} -t ${toString cfg.threads} ${lib.optionalString cfg.gpuAccel "-ngl 99"} -np 1 -fa on -ctk q8_0 -ctv q8_0";
         Restart = "on-failure";
         RestartSec = 5;
       };

@@ -28,9 +28,19 @@ in
       default = 8192;
       description = "Context window size in tokens";
     };
+    gpuAccel = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Enable Vulkan GPU offload (-ngl 99) for llama.cpp";
+    };
   };
 
   config = lib.mkIf cfg.enable {
+    nixpkgs.overlays = lib.mkIf cfg.gpuAccel [
+      (final: prev: {
+        llama-cpp = prev.llama-cpp.override { vulkanSupport = true; };
+      })
+    ];
     environment.systemPackages = with pkgs; [
       (pkgs.runCommand "pack-cli" { } ''
         mkdir -p $out/bin $out/share/man/man1
@@ -152,7 +162,7 @@ EOF
       serviceConfig = {
         Environment = [ "LLAMA_MODEL=${cfg.modelPath}" ];
         EnvironmentFile = [ "-${envFile}" ];
-        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m \${LLAMA_MODEL} --host 127.0.0.1 --port ${toString cfg.port} -c ${toString cfg.contextSize} -t ${toString cfg.threads} -np 1 -fa on -ctk q8_0 -ctv q8_0";
+        ExecStart = "${pkgs.llama-cpp}/bin/llama-server -m \${LLAMA_MODEL} --host 127.0.0.1 --port ${toString cfg.port} -c ${toString cfg.contextSize} -t ${toString cfg.threads} ${lib.optionalString cfg.gpuAccel "-ngl 99"} -np 1 -fa on -ctk q8_0 -ctv q8_0";
         Restart = "on-failure";
         RestartSec = 5;
       };

@@ -15,8 +15,7 @@
         "sway/mode"
     ],
     "modules-center": [
-        "sway/window",
-        "niri/window"
+        "sway/window"
     ],
     "modules-right": [
         "custom/audio",
@@ -116,7 +115,7 @@
     "custom/sys": {
         "exec": "waybar-widgets sys",
         "return-type": "json",
-        "interval": 1,
+        "interval": 10,
         "signal": 12,
         "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server; pkill -RTMIN+12 -x .waybar-wrapped'",
         "on-click-right": "kitty --app-id=floating_clip -e systemctl-tui",
@@ -130,7 +129,6 @@
     "custom/rec": {
         "exec": "waybar-widgets rec",
         "return-type": "json",
-        "interval": 2,
         "signal": 13,
         "on-click": "sh -c 'pkill -x wf-recorder; sleep 0.2; pkill -RTMIN+13 -x .waybar-wrapped'"
     },

@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   nixpkgs.config.allowUnfree = true;
@@ -23,8 +23,8 @@
       "flakes"
     ];
     auto-optimise-store = true;
-    cores = 4;
-    max-jobs = 1;
+    cores = lib.mkDefault 4;
+    max-jobs = lib.mkDefault 1;
     always-allow-substitutes = true;
     warn-dirty = false;
     trusted-users = [ "root" "@wheel" ];
@@ -33,7 +33,6 @@
       "https://mirror.sjtu.edu.cn/nix-channels/store"
       "https://mirrors.ustc.edu.cn/nix-channels/store"
     ];
-    extra-sandbox-paths = [ config.programs.ccache.cacheDir ];
   };
 
   programs.ccache.enable = false;

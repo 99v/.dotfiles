@@ -19,6 +19,15 @@
 
   boot.kernel.sysctl."vm.max_map_count" = 2147483642;
 
+  nix.settings = {
+    cores = 0;
+    max-jobs = "auto";
+  };
+
+  systemd.tmpfiles.rules = [
+    "z /sys/firmware/acpi/platform_profile 0664 root users -"
+  ];
+
   services.scx-loader.enable = true;
   environment.etc."scx_loader.toml".text = lib.mkForce ''default_sched = "scx_lavd"'';
 
@@ -58,6 +67,7 @@
     modelPath = "${config.users.users.${config.mySystem.user}.home}/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
     threads = 8;
     contextSize = 16384;
+    gpuAccel = true;
   };
 
   programs.steam = {
@@ -71,7 +81,23 @@
       liberation_ttf
     ];
   };
-  programs.gamemode.enable = true;
+  programs.gamemode = {
+    enable = true;
+    settings = {
+      general = {
+        renice = 10;
+        ioprio = 0;
+      };
+      cpu = {
+        park_cores = "no";
+        pin_cores = "yes";
+      };
+      custom = {
+        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile || true'";
+        end = "${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile || true'";
+      };
+    };
+  };
 
   services.sunshine = {
     enable = true;

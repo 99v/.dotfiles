@@ -1746,7 +1746,6 @@ for_window [app_id="(?i)pinentry"] floating enable
 for_window [class="dota2"] inhibit_idle fullscreen
 for_window [app_id="(?i).*moonlight.*"] shortcuts_inhibitor disable
 for_window [class="gamescope"] inhibit_idle fullscreen
-for_window [app_id="(?i).*moonlight.*"] shortcuts_inhibitor disable
 
 # Modes
 mode "passthrough" {
@@ -1790,7 +1789,7 @@ bindsym --to-code $mod+Shift+d exec kitty --app-id="floating_clip" -e clipse
 bindsym --to-code $mod+y exec kitty -e yazi
 bindsym --to-code $mod+t exec kitty --app-id="btop_full" -e sudo -E btop
 bindsym Print exec XDG_CURRENT_DESKTOP=sway flameshot gui
-bindsym --to-code $mod+c exec sh -c 'if wl-paste --list-types | grep -q "image/"; then wl-paste | feh -. -; else kitty --app-id="floating_clip" -e sh -c "wl-paste | bat --paging=always --style=plain"; fi'
+bindsym --to-code $mod+c exec sh -c 'if wl-paste --list-types | grep -q "image/"; then wl-paste | swayimg -; else kitty --app-id="floating_clip" -e sh -c "wl-paste | bat --paging=always --style=plain"; fi'
 
 # Window & Bar Management
 floating_modifier $mod normal
@@ -1869,7 +1868,7 @@ bindsym --locked --no-repeat XF86AudioMicMute exec sh -c 'wpctl set-mute @DEFAUL
 
 bindsym --locked --to-code XF86MonBrightnessDown exec brightnessctl set 5%-
 bindsym --locked --to-code XF86MonBrightnessUp exec brightnessctl set 5%+
-bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -f waybar
+bindsym --locked --to-code XF86Display exec swaymsg output eDP-1 toggle && pkill -RTMIN+10 -x .waybar-wrapped
 
 include outputs
 include /etc/sway/config.d/*
@@ -2166,8 +2165,7 @@ switch slider {
         "sway/mode"
     ],
     "modules-center": [
-        "sway/window",
-        "niri/window"
+        "sway/window"
     ],
     "modules-right": [
         "custom/audio",
@@ -2267,7 +2265,7 @@ switch slider {
     "custom/sys": {
         "exec": "waybar-widgets sys",
         "return-type": "json",
-        "interval": 1,
+        "interval": 10,
         "signal": 12,
         "on-click": "sh -c 'systemctl --user is-active -q llama-server && systemctl --user stop llama-server || systemctl --user start llama-server; pkill -RTMIN+12 -x .waybar-wrapped'",
         "on-click-right": "kitty --app-id=floating_clip -e systemctl-tui",
@@ -2281,7 +2279,6 @@ switch slider {
     "custom/rec": {
         "exec": "waybar-widgets rec",
         "return-type": "json",
-        "interval": 2,
         "signal": 13,
         "on-click": "sh -c 'pkill -x wf-recorder; sleep 0.2; pkill -RTMIN+13 -x .waybar-wrapped'"
     },
