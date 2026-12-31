@@ -61,7 +61,6 @@ in
       trippy
       sniffnet
       bandwhich
-      nethogs
       iperf3
     ];
   };

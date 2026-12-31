@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 3adf43d (HEAD -> refactor, origin/refactor) feat(fat): add udev hidraw rule for 8BitDo Ultimate 2 (2dc8:6013)
+* e47b198 (HEAD -> refactor, origin/refactor) feat(fat): add rpcs3 PS3 emulator
+* 3adf43d feat(fat): add udev hidraw rule for 8BitDo Ultimate 2 (2dc8:6013)
 * a866f45 fix(fat): clean gamemode custom hooks
 * 8c34847 fix(fat): finalize balanced/performance gamemode setup for Steam
 * 71046db feat(fat): lock amdgpu DPM to high during gamemode sessions
@@ -2466,6 +2467,7 @@ CONTEXT_BUNDLE.md
   programs.steam = {
     extraPackages = [
       pkgs.gamemode
+      pkgs.pkgsi686Linux.gamemode
       pkgs.rpcs3
     ];
     enable = true;
@@ -2530,6 +2532,7 @@ CONTEXT_BUNDLE.md
   };
 
   environment.systemPackages = with pkgs; [
+    rpcs3
     gamescope
     mangohud
   ];
@@ -5489,7 +5492,6 @@ func main() {
     tealdeer
     tldr
     iotop-c
-    iotop
     xh
     vim
     dnsutils
@@ -5500,13 +5502,10 @@ func main() {
     poppler
     fontconfig
     imagemagick
-    viu
     ncurses
     xdg-utils
     ncdu
     tmux
-    screen
-    byobu
     zellij
     yt-dlp
     sshuttle
@@ -5517,7 +5516,6 @@ func main() {
     lm_sensors
     viddy
     btop
-    bottom
     unzip
     p7zip
     ouch
@@ -5528,8 +5526,6 @@ func main() {
     git
     tig
     delta
-    broot
-    ranger
     android-tools
     scrcpy
     udiskie
@@ -5619,11 +5615,7 @@ func main() {
     grim
     satty
     slurp
-    ksnip
-    copyq
     clipse
-    cliphist
-    clipman
     flameshot
     swaynotificationcenter
     libnotify
@@ -5636,10 +5628,7 @@ func main() {
     nwg-look
     nwg-displays
     # Графика, медиа, CAD, GIS и звук
-    feh
-    sxiv
     swayimg
-    imv
     graphicsmagick
     ffmpegthumbnailer
     ffmpeg
@@ -6333,7 +6322,6 @@ in
       trippy
       sniffnet
       bandwhich
-      nethogs
       iperf3
     ];
   };

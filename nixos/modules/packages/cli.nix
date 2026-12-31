@@ -17,7 +17,6 @@
     tealdeer
     tldr
     iotop-c
-    iotop
     xh
     vim
     dnsutils
@@ -28,13 +27,10 @@
     poppler
     fontconfig
     imagemagick
-    viu
     ncurses
     xdg-utils
     ncdu
     tmux
-    screen
-    byobu
     zellij
     yt-dlp
     sshuttle
@@ -45,7 +41,6 @@
     lm_sensors
     viddy
     btop
-    bottom
     unzip
     p7zip
     ouch
@@ -56,8 +51,6 @@
     git
     tig
     delta
-    broot
-    ranger
     android-tools
     scrcpy
     udiskie

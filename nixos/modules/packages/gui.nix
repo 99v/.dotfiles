@@ -26,11 +26,7 @@
     grim
     satty
     slurp
-    ksnip
-    copyq
     clipse
-    cliphist
-    clipman
     flameshot
     swaynotificationcenter
     libnotify
@@ -43,10 +39,7 @@
     nwg-look
     nwg-displays
     # Графика, медиа, CAD, GIS и звук
-    feh
-    sxiv
     swayimg
-    imv
     graphicsmagick
     ffmpegthumbnailer
     ffmpeg
