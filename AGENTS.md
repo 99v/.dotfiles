@@ -20,7 +20,7 @@
 - **Display Manager (`ly`):** `services.displayManager.ly.enable = true;`
 - **Input (`libinput`):** `services.libinput.enable = true;`, `services.libinput.mouse.*`, `services.libinput.touchpad.additionalOptions`
 - **Power / TLP:** `services.tlp.enable = true;`, `services.power-profiles-daemon.enable = false;`
-- **Sched-ext (`scx`):** `services.scx-loader.enable = true;` (replaces removed `services.scx`; switch via `scxctl`)
+- **Sched-ext (`scx`):** `services.scx-loader.enable = true;` + `environment.etc."scx_loader.toml".text = 'default_sched = "scx_lavd"';` (required because empty config fails activation)
 
 ## 4. Fast Reload Map (No Reboot Required)
 - `config/*` -> symlinked to `~/.config/*` via `userActivationScripts.linkDotfiles`:
