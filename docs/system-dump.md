@@ -111,7 +111,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 71046db (HEAD -> refactor, origin/refactor) feat(fat): lock amdgpu DPM to high during gamemode sessions
+* 8c34847 (HEAD -> refactor, origin/refactor) fix(fat): finalize balanced/performance gamemode setup for Steam
+* 71046db feat(fat): lock amdgpu DPM to high during gamemode sessions
 * c307045 feat(opt): dynamic gamemode profile, Vulkan LLM on fat, and Waybar/Sway cleanup
 * 7d249d1 fix(thermals): tune fat fan curve and fix AMD sensors
 * 78a1468 docs(todo): detail direct XREAL 1S + Wayland KVM (lan-mouse) workflow
@@ -2484,8 +2485,8 @@ CONTEXT_BUNDLE.md
         pin_cores = "yes";
       };
       custom = {
-        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile; for f in /sys/class/drm/card*/device/power_dpm_force_performance_level; do echo high > "$f" 2>/dev/null || true; done'";
-        end = "${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile; for f in /sys/class/drm/card*/device/power_dpm_force_performance_level; do echo auto > "$f" 2>/dev/null || true; done'";
+        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile || true'";
+        end = "${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile || true'";
       };
     };
   };
