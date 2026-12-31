@@ -20,7 +20,7 @@
   boot.kernel.sysctl."vm.max_map_count" = 2147483642;
 
   services.scx-loader.enable = true;
-  environment.etc."scx_loader.toml".text = ''default_sched = "scx_lavd"'';
+  environment.etc."scx_loader.toml".text = lib.mkForce ''default_sched = "scx_lavd"'';
 
   hardware.graphics = {
     enable = true;
