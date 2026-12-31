@@ -65,6 +65,15 @@ Show bundle KPI metrics (token savings, mode distribution, hot files) and optimi
 .TP
 .B pack -S
 Upload KPI summary and last 60 runs from I~/ai/bundle-metrics.jsonlR for LLM audit.
+.TP
+.B sys-snap && pack . -F -u -f ~/.dotfiles/docs/runtime-thin-dump.md -t "Network debug"
+Capture live runtime state (interfaces, routes, services, thermals) and attach it for network/P2P troubleshooting.
+.TP
+.B ip -br a > /tmp/net.txt && pack . -F -u -f /tmp/net.txt
+Attach a compact one-off command output without polluting the repository.
+.TP
+.B pack . -F -u -f ~/ai/ECOSYSTEM.md -f target.nix -t "Cross-repo architecture"
+Include the global ecosystem topology map (\fI~/ai/ECOSYSTEM.md\fR) for multi-project architectural decisions.
 .SH OPTIONS
 .TP
 .BR \-d ", " \-\-dir " " IDIRR
