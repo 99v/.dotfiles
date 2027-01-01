@@ -52,7 +52,7 @@
     CPU_SCALING_GOVERNOR_ON_AC = "powersave";
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
     CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
-    CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+    CPU_ENERGY_PERF_POLICY_ON_BAT = "performance";
   };
 
   services.thinkfan.levels = [
@@ -119,6 +119,9 @@
     # 8BitDo Ultimate 2 Wireless (2.4G / USB hidraw access for Steam Input, gyro, paddles)
     KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", ATTRS{idProduct}=="6013", MODE="0660", TAG+="uaccess"
     SUBSYSTEM=="usb", ATTRS{idVendor}=="2dc8", ATTRS{idProduct}=="6013", MODE="0660", TAG+="uaccess"
+    SUBSYSTEM=="power_supply", RUN+="${pkgs.writeShellScript "udev-power-gaming" ''
+      pgrep -x "dota2|rpcs3" >/dev/null && echo performance > /sys/firmware/acpi/platform_profile || true
+    ''}" 
   '';
 
   systemd.user.services.gamemoded.serviceConfig.NoNewPrivileges = lib.mkForce false;
