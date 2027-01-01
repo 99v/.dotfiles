@@ -112,7 +112,10 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 10a115f (HEAD -> refactor, origin/refactor) docs(hardware-map): document critical ban on ryzen_smu/ryzenadj loops due to ACPI DYTC deadlock
+* 4fde13e (HEAD -> refactor, origin/refactor) fix(fat): force enable HDMI-A-1 1080p60 via kernel parameter to bypass DP-HDMI PCON link training failure
+* c6f46b2 perf(fat): keep performance platform_profile and EPP when gaming on battery
+* 964d494 perf(fat): cap CPU boost to 4.0GHz during gamemode to reserve power budget for Radeon 780M
+* 10a115f docs(hardware-map): document critical ban on ryzen_smu/ryzenadj loops due to ACPI DYTC deadlock
 * c0678cf fix(fat): remove ryzenadj loop and ryzen_smu to prevent ACPI DYTC and amdgpu SMU deadlock
 * d930182 docs(hardware-map): record ryzenadj-gamemode loop, STT 60C override, and upower requirement
 * 983e311 fix(fat): enable upower service to prevent steamclient UPower D-Bus crash
@@ -2449,6 +2452,7 @@ CONTEXT_BUNDLE.md
   networking.hostName = "fat";
 
   boot.kernelParams = [
+    "video=HDMI-A-1:1920x1080@60e"
     "amd_pstate=active"
     "amdgpu.sg_display=0"
     "thinkpad_acpi.fan_control=1"
@@ -2486,7 +2490,7 @@ CONTEXT_BUNDLE.md
     CPU_SCALING_GOVERNOR_ON_AC = "powersave";
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
     CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
-    CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+    CPU_ENERGY_PERF_POLICY_ON_BAT = "performance";
   };
 
   services.thinkfan.levels = [
@@ -2553,6 +2557,9 @@ CONTEXT_BUNDLE.md
     # 8BitDo Ultimate 2 Wireless (2.4G / USB hidraw access for Steam Input, gyro, paddles)
     KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", ATTRS{idProduct}=="6013", MODE="0660", TAG+="uaccess"
     SUBSYSTEM=="usb", ATTRS{idVendor}=="2dc8", ATTRS{idProduct}=="6013", MODE="0660", TAG+="uaccess"
+    SUBSYSTEM=="power_supply", RUN+="${pkgs.writeShellScript "udev-power-gaming" ''
+      pgrep -x "dota2|rpcs3" >/dev/null && echo performance > /sys/firmware/acpi/platform_profile || true
+    ''}" 
   '';
 
   systemd.user.services.gamemoded.serviceConfig.NoNewPrivileges = lib.mkForce false;
@@ -5480,7 +5487,6 @@ func main() {
 {
   services.xserver.xkb.layout = "us";
   environment.variables = {
-    WLR_DRM_NO_ATOMIC = "1";
     EDITOR = "nvim";
     XCURSOR_PATH = lib.mkForce [
       "$HOME/.icons"
@@ -5514,14 +5520,16 @@ func main() {
     };
     dconf = {
       enable = true;
-      profiles.user.databases = [{
-        settings."org/gnome/desktop/interface" = {
-          color-scheme = "prefer-dark";
-          gtk-theme = "Tokyonight-Dark";
-          icon-theme = "Papirus-Dark";
-          cursor-theme = "Bibata-Modern-Classic";
-        };
-      }];
+      profiles.user.databases = [
+        {
+          settings."org/gnome/desktop/interface" = {
+            color-scheme = "prefer-dark";
+            gtk-theme = "Tokyonight-Dark";
+            icon-theme = "Papirus-Dark";
+            cursor-theme = "Bibata-Modern-Classic";
+          };
+        }
+      ];
     };
     seahorse.enable = true;
   };
@@ -5542,13 +5550,19 @@ func main() {
   };
   systemd.user.services.udiskie = {
     description = "udiskie automounter";
-    wantedBy = [ "graphical-session.target" "default.target" ];
+    wantedBy = [
+      "graphical-session.target"
+      "default.target"
+    ];
     serviceConfig.ExecStart = "${pkgs.udiskie}/bin/udiskie";
   };
 
   systemd.user.services.polkit-gnome-authentication-agent-1 = {
     description = "polkit-gnome-authentication-agent-1";
-    wantedBy = [ "graphical-session.target" "default.target" ];
+    wantedBy = [
+      "graphical-session.target"
+      "default.target"
+    ];
     wants = [ "graphical-session.target" ];
     after = [ "graphical-session.target" ];
     serviceConfig = {

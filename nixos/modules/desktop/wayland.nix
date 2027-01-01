@@ -3,7 +3,6 @@
 {
   services.xserver.xkb.layout = "us";
   environment.variables = {
-    WLR_DRM_NO_ATOMIC = "1";
     EDITOR = "nvim";
     XCURSOR_PATH = lib.mkForce [
       "$HOME/.icons"
@@ -37,14 +36,16 @@
     };
     dconf = {
       enable = true;
-      profiles.user.databases = [{
-        settings."org/gnome/desktop/interface" = {
-          color-scheme = "prefer-dark";
-          gtk-theme = "Tokyonight-Dark";
-          icon-theme = "Papirus-Dark";
-          cursor-theme = "Bibata-Modern-Classic";
-        };
-      }];
+      profiles.user.databases = [
+        {
+          settings."org/gnome/desktop/interface" = {
+            color-scheme = "prefer-dark";
+            gtk-theme = "Tokyonight-Dark";
+            icon-theme = "Papirus-Dark";
+            cursor-theme = "Bibata-Modern-Classic";
+          };
+        }
+      ];
     };
     seahorse.enable = true;
   };
@@ -65,13 +66,19 @@
   };
   systemd.user.services.udiskie = {
     description = "udiskie automounter";
-    wantedBy = [ "graphical-session.target" "default.target" ];
+    wantedBy = [
+      "graphical-session.target"
+      "default.target"
+    ];
     serviceConfig.ExecStart = "${pkgs.udiskie}/bin/udiskie";
   };
 
   systemd.user.services.polkit-gnome-authentication-agent-1 = {
     description = "polkit-gnome-authentication-agent-1";
-    wantedBy = [ "graphical-session.target" "default.target" ];
+    wantedBy = [
+      "graphical-session.target"
+      "default.target"
+    ];
     wants = [ "graphical-session.target" ];
     after = [ "graphical-session.target" ];
     serviceConfig = {

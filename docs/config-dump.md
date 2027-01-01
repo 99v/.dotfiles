@@ -580,6 +580,14 @@ output "eDP-1" {
     dpms on
 }
 
+output "HDMI-A-1" {
+    mode 1920x1080@120Hz
+    pos 1920 0
+    transform normal
+    scale 1.0
+    dpms on
+}
+
 ```
 
 ## `config/hosts/thin/sway/outputs`
