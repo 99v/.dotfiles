@@ -94,27 +94,6 @@
     ]
   ];
 
-  systemd.services.amdgpu-dpm-high = {
-    description = "Lock Radeon 780M DPM to high after GPU init and resume";
-    wantedBy = [
-      "multi-user.target"
-      "post-resume.target"
-    ];
-    after = [
-      "systemd-udev-settle.service"
-      "tlp.service"
-      "post-resume.target"
-    ];
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = pkgs.writeShellScript "amdgpu-dpm-high" ''
-        for c in /sys/class/drm/card*/device/power_dpm_force_performance_level; do
-          [ -w "$c" ] && echo high > "$c" || true
-        done
-      '';
-    };
-  };
-
   mySystem.ai = {
     modelPath = "${
       config.users.users.${config.mySystem.user}.home
@@ -145,8 +124,6 @@
     # 8BitDo Ultimate 2 Wireless (2.4G / USB hidraw access for Steam Input, gyro, paddles)
     KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", ATTRS{idProduct}=="6013", MODE="0660", TAG+="uaccess"
     SUBSYSTEM=="usb", ATTRS{idVendor}=="2dc8", ATTRS{idProduct}=="6013", MODE="0660", TAG+="uaccess"
-    # Lock Radeon 780M DPM to high permanently on PCI bind/resume
-    ACTION=="add|change", SUBSYSTEM=="pci", DRIVER=="amdgpu", ATTR{power_dpm_force_performance_level}="high"
   '';
 
   programs.gamemode = {
