@@ -21,7 +21,8 @@
 ## 3. Аппаратные инварианты `fat` (P14s Gen 5 AMD)
 - **Теплопакет и защита от EC STAPM (`nixos/hosts/fat/default.nix`):**
   - В режиме `performance` без ограничения тонкое шасси уходит в мгновенное отключение по перегреву (~54 Вт), а на батарее/пороге EC зажимает пакет в 16–24 Вт.
-  - Рабочий профиль `gamemode`: переключение `platform_profile` -> `performance` через `pkexec` (авторизовано в `security.polkit.extraConfig`, `NoNewPrivileges = false` для `gamemoded.service`) + транзиентный юнит `ryzenadj-gamemode.service`, который каждые 5 секунд обновляет `--stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85 --apu-skin-temp=60` поверх модуля ядра `ryzen_smu` (EC ThinkPad сбрасывает STT `46°C` и STAPM `24W` каждые 10–15с, если не обновлять в цикле).
+  - Рабочий профиль `gamemode`: переключение `platform_profile` -> `performance` через `pkexec` (авторизовано в `security.polkit.extraConfig`, `NoNewPrivileges = false` для `gamemoded.service`), без ручного оверрайда лимитов (~28–35 Вт под управлением штатного ACPI DYTC).
+  - **КРИТИЧЕСКИЙ ЗАПРЕТ (`ryzen_smu` / циклы `ryzenadj`):** на P14s Gen 5 AMD **нельзя** использовать `ryzen_smu` и фоновые циклы `ryzenadj` поверх активного ACPI `DYTC` — одновременная запись в регистры SMU вызывает `AE_AML_LOOP_TIMEOUT` в `\_SB.PCI0.LPC0.EC0.HKEY.DYTC` и зависание `amdgpu` (`SMU: No response` / `GPU Recovery Failed: -62`) с чёрным экраном.
   - **D-Bus / Steam (`services.upower.enable = true`):** обязателен на ноутбуке — без `org.freedesktop.UPower` на шине D-Bus современные сборки `steamwebhelper` падают с `SEGV` при опросе батареи (при этом `upower` полностью совместим с `tlp`).
   - В `services.tlp.settings` намеренно **не заданы** `PLATFORM_PROFILE_ON_AC/BAT`, чтобы TLP не сбрасывал `performance` в `balanced` при достижении порога заряда 80%.
 - **Охлаждение (`thinkfan`):** ранняя кривая `[0 0 50] .. [7 76 32767]` удерживает ~70–72 °C под 3D-нагрузкой.
