@@ -127,6 +127,8 @@
     SUBSYSTEM=="usb", ATTRS{idVendor}=="2dc8", ATTRS{idProduct}=="6013", MODE="0660", TAG+="uaccess"
   '';
 
+  systemd.user.services.gamemoded.serviceConfig.NoNewPrivileges = lib.mkForce false;
+
   programs.gamemode = {
     enable = true;
     settings = {
