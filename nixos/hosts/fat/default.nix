@@ -150,7 +150,7 @@
           /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-start-root" ''
             echo performance > /sys/firmware/acpi/platform_profile
             sleep 1
-            ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85
+            ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85 --apu-skin-temp=60
           ''}
         ''}";
         end = "${pkgs.writeShellScript "gamemode-end" ''
