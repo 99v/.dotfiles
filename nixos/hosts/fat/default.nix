@@ -33,7 +33,6 @@
     "z /sys/firmware/acpi/platform_profile 0664 root users -"
     "z /sys/class/drm/card1/device/power_dpm_force_performance_level 0664 root users -"
     "z /sys/class/drm/card0/device/power_dpm_force_performance_level 0664 root users -"
-    "w /sys/class/drm/card*/device/power_dpm_force_performance_level - - - - high"
   ];
 
   services.scx-loader.enable = true;
@@ -58,7 +57,7 @@
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
     CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
     CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-    PLATFORM_PROFILE_ON_AC = "performance";
+    PLATFORM_PROFILE_ON_AC = "balanced";
     PLATFORM_PROFILE_ON_BAT = "low-power";
   };
 
@@ -66,34 +65,55 @@
     [
       0
       0
-      55
+      50
     ]
     [
       1
-      48
-      66
+      45
+      60
     ]
     [
       2
-      60
-      74
+      56
+      68
     ]
     [
       4
-      70
-      81
+      64
+      74
     ]
     [
       6
-      77
-      86
+      70
+      79
     ]
     [
       7
-      83
+      76
       32767
     ]
   ];
+
+  systemd.services.amdgpu-dpm-high = {
+    description = "Lock Radeon 780M DPM to high after GPU init and resume";
+    wantedBy = [
+      "multi-user.target"
+      "post-resume.target"
+    ];
+    after = [
+      "systemd-udev-settle.service"
+      "tlp.service"
+      "post-resume.target"
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = pkgs.writeShellScript "amdgpu-dpm-high" ''
+        for c in /sys/class/drm/card*/device/power_dpm_force_performance_level; do
+          [ -w "$c" ] && echo high > "$c" || true
+        done
+      '';
+    };
+  };
 
   mySystem.ai = {
     modelPath = "${
