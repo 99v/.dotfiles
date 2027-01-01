@@ -149,12 +149,12 @@
         start = "${pkgs.writeShellScript "gamemode-start" ''
           /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-start-root" ''
             echo performance > /sys/firmware/acpi/platform_profile
-            sleep 1
-            ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85 --apu-skin-temp=60
+            ${pkgs.systemd}/bin/systemd-run --unit=ryzenadj-gamemode --collect ${pkgs.bash}/bin/bash -c "while true; do ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85 --apu-skin-temp=60 >/dev/null 2>&1; sleep 5; done"
           ''}
         ''}";
         end = "${pkgs.writeShellScript "gamemode-end" ''
           /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-end-root" ''
+            ${pkgs.systemd}/bin/systemctl stop ryzenadj-gamemode.service 2>/dev/null || true
             echo balanced > /sys/firmware/acpi/platform_profile
           ''}
         ''}";
