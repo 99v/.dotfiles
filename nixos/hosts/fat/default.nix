@@ -139,7 +139,7 @@
         pin_cores = "yes";
       };
       custom = {
-        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile && sleep 1 && /run/wrappers/bin/sudo ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=35000 --fast-limit=38000 --slow-limit=35000 --tctl-temp=85 || true'";
+        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile && sleep 1 && /run/wrappers/bin/sudo ${pkgs.ryzenadj}/bin//run/wrappers/bin/sudo ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=35000 --fast-limit=38000 --slow-limit=35000 --tctl-temp=85 || true'";
         end = "${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile || true'";
       };
     };
