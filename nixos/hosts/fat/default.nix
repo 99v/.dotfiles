@@ -151,8 +151,18 @@
         pin_cores = "yes";
       };
       custom = {
-        start = "/run/wrappers/bin/pkexec ${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile && sleep 1 && ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=35000 --fast-limit=38000 --slow-limit=35000 --tctl-temp=85'";
-        end = "/run/wrappers/bin/pkexec ${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile'";
+        start = "${pkgs.writeShellScript "gamemode-start" ''
+          /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-start-root" ''
+            echo performance > /sys/firmware/acpi/platform_profile
+            sleep 1
+            ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=35000 --fast-limit=38000 --slow-limit=35000 --tctl-temp=85
+          ''}
+        ''}";
+        end = "${pkgs.writeShellScript "gamemode-end" ''
+          /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-end-root" ''
+            echo balanced > /sys/firmware/acpi/platform_profile
+          ''}
+        ''}";
       };
     };
   };
