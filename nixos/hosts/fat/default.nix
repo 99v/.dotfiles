@@ -106,6 +106,7 @@
   programs.steam = {
     extraPackages = [
       pkgs.gamemode
+      pkgs.ryzenadj
       pkgs.pkgsi686Linux.gamemode
       pkgs.rpcs3
       pkgs.ryubing
@@ -138,7 +139,7 @@
         pin_cores = "yes";
       };
       custom = {
-        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile || true'";
+        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile && sleep 1 && ryzenadj --stapm-limit=35000 --fast-limit=38000 --slow-limit=35000 --tctl-temp=85 || true'";
         end = "${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile || true'";
       };
     };
