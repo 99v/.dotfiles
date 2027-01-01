@@ -21,7 +21,8 @@
 ## 3. Аппаратные инварианты `fat` (P14s Gen 5 AMD)
 - **Теплопакет и защита от EC STAPM (`nixos/hosts/fat/default.nix`):**
   - В режиме `performance` без ограничения тонкое шасси уходит в мгновенное отключение по перегреву (~54 Вт), а на батарее/пороге EC зажимает пакет в 16–24 Вт.
-  - Рабочий профиль `gamemode`: переключение `platform_profile` -> `performance` через `pkexec` (авторизовано в `security.polkit.extraConfig`, `NoNewPrivileges = false` для `gamemoded.service`) + `ryzenadj --stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85` поверх модуля ядра `ryzen_smu`.
+  - Рабочий профиль `gamemode`: переключение `platform_profile` -> `performance` через `pkexec` (авторизовано в `security.polkit.extraConfig`, `NoNewPrivileges = false` для `gamemoded.service`) + транзиентный юнит `ryzenadj-gamemode.service`, который каждые 5 секунд обновляет `--stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85 --apu-skin-temp=60` поверх модуля ядра `ryzen_smu` (EC ThinkPad сбрасывает STT `46°C` и STAPM `24W` каждые 10–15с, если не обновлять в цикле).
+  - **D-Bus / Steam (`services.upower.enable = true`):** обязателен на ноутбуке — без `org.freedesktop.UPower` на шине D-Bus современные сборки `steamwebhelper` падают с `SEGV` при опросе батареи (при этом `upower` полностью совместим с `tlp`).
   - В `services.tlp.settings` намеренно **не заданы** `PLATFORM_PROFILE_ON_AC/BAT`, чтобы TLP не сбрасывал `performance` в `balanced` при достижении порога заряда 80%.
 - **Охлаждение (`thinkfan`):** ранняя кривая `[0 0 50] .. [7 76 32767]` удерживает ~70–72 °C под 3D-нагрузкой.
 - **GPU (`Radeon 780M`):** `power_dpm_force_performance_level` оставлен в `auto` (принудительный `high` отбирает весь общий бюджет PPT у ядер CPU и роняет их частоту до 1.3 GHz).

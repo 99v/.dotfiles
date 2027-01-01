@@ -112,7 +112,11 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* f2ba994 (HEAD -> refactor, origin/refactor) perf(fat): add ryzen_smu module and ryzenadj package to override EC STAPM limit
+* 983e311 (HEAD -> refactor, origin/refactor) fix(fat): enable upower service to prevent steamclient UPower D-Bus crash
+* 2b1d393 fix(fat): keep ryzenadj 38W/60C limits enforced via transient systemd unit during gamemode
+* a42e04c perf(fat): raise STT apu-skin-temp limit to 60C in gamemode to prevent 29W STAPM cap
+* 2f71864 docs(context): configure .aipack preset and record fat thermal/SMU invariants
+* f2ba994 perf(fat): add ryzen_smu module and ryzenadj package to override EC STAPM limit
 * a6ad1bf fix(fat): stop TLP from overriding gamemode platform_profile on battery threshold events
 * af1c2cd chore(fat): remove obsolete tmpfiles rules for platform_profile and amdgpu DPM
 * 5dbae18 fix(fat): wrap gamemode custom hooks in writeShellScript for pkexec
@@ -1610,7 +1614,8 @@ https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/runtime
 ## 3. Аппаратные инварианты `fat` (P14s Gen 5 AMD)
 - **Теплопакет и защита от EC STAPM (`nixos/hosts/fat/default.nix`):**
   - В режиме `performance` без ограничения тонкое шасси уходит в мгновенное отключение по перегреву (~54 Вт), а на батарее/пороге EC зажимает пакет в 16–24 Вт.
-  - Рабочий профиль `gamemode`: переключение `platform_profile` -> `performance` через `pkexec` (авторизовано в `security.polkit.extraConfig`, `NoNewPrivileges = false` для `gamemoded.service`) + `ryzenadj --stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85` поверх модуля ядра `ryzen_smu`.
+  - Рабочий профиль `gamemode`: переключение `platform_profile` -> `performance` через `pkexec` (авторизовано в `security.polkit.extraConfig`, `NoNewPrivileges = false` для `gamemoded.service`) + транзиентный юнит `ryzenadj-gamemode.service`, который каждые 5 секунд обновляет `--stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85 --apu-skin-temp=60` поверх модуля ядра `ryzen_smu` (EC ThinkPad сбрасывает STT `46°C` и STAPM `24W` каждые 10–15с, если не обновлять в цикле).
+  - **D-Bus / Steam (`services.upower.enable = true`):** обязателен на ноутбуке — без `org.freedesktop.UPower` на шине D-Bus современные сборки `steamwebhelper` падают с `SEGV` при опросе батареи (при этом `upower` полностью совместим с `tlp`).
   - В `services.tlp.settings` намеренно **не заданы** `PLATFORM_PROFILE_ON_AC/BAT`, чтобы TLP не сбрасывал `performance` в `balanced` при достижении порога заряда 80%.
 - **Охлаждение (`thinkfan`):** ранняя кривая `[0 0 50] .. [7 76 32767]` удерживает ~70–72 °C под 3D-нагрузкой.
 - **GPU (`Radeon 780M`):** `power_dpm_force_performance_level` оставлен в `auto` (принудительный `high` отбирает весь общий бюджет PPT у ядер CPU и роняет их частоту до 1.3 GHz).
@@ -2469,6 +2474,8 @@ CONTEXT_BUNDLE.md
     ];
   };
 
+  services.upower.enable = true;
+
   services.tlp.settings = {
     CPU_BOOST_ON_AC = 1;
     CPU_BOOST_ON_BAT = 0;
@@ -2574,12 +2581,12 @@ CONTEXT_BUNDLE.md
         start = "${pkgs.writeShellScript "gamemode-start" ''
           /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-start-root" ''
             echo performance > /sys/firmware/acpi/platform_profile
-            sleep 1
-            ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85
+            ${pkgs.systemd}/bin/systemd-run --unit=ryzenadj-gamemode --collect ${pkgs.bash}/bin/bash -c "while true; do ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85 --apu-skin-temp=60 >/dev/null 2>&1; sleep 5; done"
           ''}
         ''}";
         end = "${pkgs.writeShellScript "gamemode-end" ''
           /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-end-root" ''
+            ${pkgs.systemd}/bin/systemctl stop ryzenadj-gamemode.service 2>/dev/null || true
             echo balanced > /sys/firmware/acpi/platform_profile
           ''}
         ''}";
