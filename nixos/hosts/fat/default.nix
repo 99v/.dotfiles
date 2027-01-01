@@ -15,6 +15,7 @@
   networking.hostName = "fat";
 
   boot.kernelParams = [
+    "video=HDMI-A-1:1920x1080@60e"
     "amd_pstate=active"
     "amdgpu.sg_display=0"
     "thinkpad_acpi.fan_control=1"
