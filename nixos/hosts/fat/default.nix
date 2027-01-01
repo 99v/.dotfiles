@@ -1,4 +1,9 @@
-{ config, pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 {
   imports = [
@@ -28,6 +33,7 @@
     "z /sys/firmware/acpi/platform_profile 0664 root users -"
     "z /sys/class/drm/card1/device/power_dpm_force_performance_level 0664 root users -"
     "z /sys/class/drm/card0/device/power_dpm_force_performance_level 0664 root users -"
+    "w /sys/class/drm/card*/device/power_dpm_force_performance_level - - - - high"
   ];
 
   services.scx-loader.enable = true;
@@ -50,23 +56,49 @@
     CPU_BOOST_ON_BAT = 0;
     CPU_SCALING_GOVERNOR_ON_AC = "powersave";
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
-    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_power";
+    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
     CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-    PLATFORM_PROFILE_ON_AC = "balanced";
+    PLATFORM_PROFILE_ON_AC = "performance";
     PLATFORM_PROFILE_ON_BAT = "low-power";
   };
 
   services.thinkfan.levels = [
-    [ 0 0 55 ]
-    [ 1 48 66 ]
-    [ 2 60 74 ]
-    [ 4 70 81 ]
-    [ 6 77 86 ]
-    [ 7 83 32767 ]
+    [
+      0
+      0
+      55
+    ]
+    [
+      1
+      48
+      66
+    ]
+    [
+      2
+      60
+      74
+    ]
+    [
+      4
+      70
+      81
+    ]
+    [
+      6
+      77
+      86
+    ]
+    [
+      7
+      83
+      32767
+    ]
   ];
 
   mySystem.ai = {
-    modelPath = "${config.users.users.${config.mySystem.user}.home}/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
+    modelPath = "${
+      config.users.users.${config.mySystem.user}.home
+    }/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
     threads = 8;
     contextSize = 16384;
     gpuAccel = true;
@@ -93,6 +125,8 @@
     # 8BitDo Ultimate 2 Wireless (2.4G / USB hidraw access for Steam Input, gyro, paddles)
     KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", ATTRS{idProduct}=="6013", MODE="0660", TAG+="uaccess"
     SUBSYSTEM=="usb", ATTRS{idVendor}=="2dc8", ATTRS{idProduct}=="6013", MODE="0660", TAG+="uaccess"
+    # Lock Radeon 780M DPM to high permanently on PCI bind/resume
+    ACTION=="add|change", SUBSYSTEM=="pci", DRIVER=="amdgpu", ATTR{power_dpm_force_performance_level}="high"
   '';
 
   programs.gamemode = {
