@@ -112,7 +112,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* 983e311 (HEAD -> refactor, origin/refactor) fix(fat): enable upower service to prevent steamclient UPower D-Bus crash
+* d930182 (HEAD -> refactor, origin/refactor) docs(hardware-map): record ryzenadj-gamemode loop, STT 60C override, and upower requirement
+* 983e311 fix(fat): enable upower service to prevent steamclient UPower D-Bus crash
 * 2b1d393 fix(fat): keep ryzenadj 38W/60C limits enforced via transient systemd unit during gamemode
 * a42e04c perf(fat): raise STT apu-skin-temp limit to 60C in gamemode to prevent 29W STAPM cap
 * 2f71864 docs(context): configure .aipack preset and record fat thermal/SMU invariants
@@ -2563,9 +2564,6 @@ CONTEXT_BUNDLE.md
     });
   '';
 
-  boot.extraModulePackages = [ config.boot.kernelPackages.ryzen-smu ];
-  boot.kernelModules = [ "ryzen_smu" ];
-
   programs.gamemode = {
     enable = true;
     settings = {
@@ -2581,12 +2579,10 @@ CONTEXT_BUNDLE.md
         start = "${pkgs.writeShellScript "gamemode-start" ''
           /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-start-root" ''
             echo performance > /sys/firmware/acpi/platform_profile
-            ${pkgs.systemd}/bin/systemd-run --unit=ryzenadj-gamemode --collect ${pkgs.bash}/bin/bash -c "while true; do ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85 --apu-skin-temp=60 >/dev/null 2>&1; sleep 5; done"
           ''}
         ''}";
         end = "${pkgs.writeShellScript "gamemode-end" ''
           /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-end-root" ''
-            ${pkgs.systemd}/bin/systemctl stop ryzenadj-gamemode.service 2>/dev/null || true
             echo balanced > /sys/firmware/acpi/platform_profile
           ''}
         ''}";
