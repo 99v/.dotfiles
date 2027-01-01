@@ -112,7 +112,8 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* c0678cf (HEAD -> refactor, origin/refactor) fix(fat): remove ryzenadj loop and ryzen_smu to prevent ACPI DYTC and amdgpu SMU deadlock
+* 10a115f (HEAD -> refactor, origin/refactor) docs(hardware-map): document critical ban on ryzen_smu/ryzenadj loops due to ACPI DYTC deadlock
+* c0678cf fix(fat): remove ryzenadj loop and ryzen_smu to prevent ACPI DYTC and amdgpu SMU deadlock
 * d930182 docs(hardware-map): record ryzenadj-gamemode loop, STT 60C override, and upower requirement
 * 983e311 fix(fat): enable upower service to prevent steamclient UPower D-Bus crash
 * 2b1d393 fix(fat): keep ryzenadj 38W/60C limits enforced via transient systemd unit during gamemode
@@ -2581,10 +2582,12 @@ CONTEXT_BUNDLE.md
         start = "${pkgs.writeShellScript "gamemode-start" ''
           /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-start-root" ''
             echo performance > /sys/firmware/acpi/platform_profile
+            for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_max_freq; do echo 4000000 > "$f"; done
           ''}
         ''}";
         end = "${pkgs.writeShellScript "gamemode-end" ''
           /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-end-root" ''
+            for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_max_freq; do cat /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq > "$f"; done
             echo balanced > /sys/firmware/acpi/platform_profile
           ''}
         ''}";

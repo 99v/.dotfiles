@@ -148,10 +148,12 @@
         start = "${pkgs.writeShellScript "gamemode-start" ''
           /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-start-root" ''
             echo performance > /sys/firmware/acpi/platform_profile
+            for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_max_freq; do echo 4000000 > "$f"; done
           ''}
         ''}";
         end = "${pkgs.writeShellScript "gamemode-end" ''
           /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-end-root" ''
+            for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_max_freq; do cat /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq > "$f"; done
             echo balanced > /sys/firmware/acpi/platform_profile
           ''}
         ''}";
