@@ -1,0 +1,3 @@
+SKILLS=(nix dev)
+EXTRA_FILES=(AGENTS.md docs/context.md docs/hardware-map.md flake.nix nixos/hosts/common-laptop.nix)
+IGNORE_PATTERNS=(docs/arch/* docs/handoff*.md docs/prompts/* docs/tools.md)

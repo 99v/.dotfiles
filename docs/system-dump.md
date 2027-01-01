@@ -6,6 +6,7 @@
 ```text
 AGENTS.md
 AI.md
+.aipack
 cheats/ai.cheat
 cheats/files.cheat
 cheats/git.cheat
@@ -111,8 +112,22 @@ scripts/tp-tui.py
 
 ## Commit History (all branches)
 ```text
-* da36a85 (HEAD -> refactor) feat(fat): add ryubing Switch emulator
-* c164f99 (origin/refactor) chore(nix): add 32-bit gamemode for steam, expose rpcs3, prune duplicate packages
+* f2ba994 (HEAD -> refactor, origin/refactor) perf(fat): add ryzen_smu module and ryzenadj package to override EC STAPM limit
+* a6ad1bf fix(fat): stop TLP from overriding gamemode platform_profile on battery threshold events
+* af1c2cd chore(fat): remove obsolete tmpfiles rules for platform_profile and amdgpu DPM
+* 5dbae18 fix(fat): wrap gamemode custom hooks in writeShellScript for pkexec
+* c0d88fc fix(fat): authorize gamemode and custom profile hooks via polkit
+* 96a05bb fix(fat): allow sudo inside gamemoded custom hooks
+* bf32175 fix(fat): run gamemode custom start/end hooks via sudo
+* f7b8297 fix(fat): run ryzenadj with sudo inside gamemode custom start hook
+* 449736a perf(fat): cap gamemode performance profile at 35W and 85C via ryzenadj
+* de79930 perf(fat): cap gamemode performance profile at 35W and 85C via ryzenadj
+* 03c5702 perf(fat): keep amdgpu DPM in auto for optimal CPU/GPU power balance with early fan curve
+* 94a167e fix(fat): prevent thermal shutdown via balanced AC profile, earlier fan curve, and reliable amdgpu DPM service
+* a92c14c perf(fat): permanently lock amdgpu DPM to high and set AC profile to performance
+* 1e5d1e0 revert(packages): restore pruned packages for now
+* da36a85 feat(fat): add ryubing Switch emulator
+* c164f99 chore(nix): add 32-bit gamemode for steam, expose rpcs3, prune duplicate packages
 * e47b198 feat(fat): add rpcs3 PS3 emulator
 * 3adf43d feat(fat): add udev hidraw rule for 8BitDo Ultimate 2 (2dc8:6013)
 * a866f45 fix(fat): clean gamemode custom hooks
@@ -813,6 +828,14 @@ mySystem.ai = {
   - По завершении генерации (или прерывании по `Ctrl+C`) отправляется сигнал `SIGUSR1` демону `thinkpad-daemon`, который мгновенно возвращает диод в актуальное состояние раскладки клавиатуры (`RU` — горит, `US` — погашен).
 - **Тепловой лимит (`services.undervolt`):**
   - В `nixos/hosts/thin/default.nix` (`services.undervolt`) и `nixos/hosts/common-laptop.nix` (`services.thinkfan`) задан аппаратный порог `temp = 85;`, не позволяющий процессору греться выше `85 °C` при обработке длинных промптов.
+
+```
+
+## `.aipack`
+```aipack
+SKILLS=(nix dev)
+EXTRA_FILES=(AGENTS.md docs/context.md docs/hardware-map.md flake.nix nixos/hosts/common-laptop.nix)
+IGNORE_PATTERNS=(docs/arch/* docs/handoff*.md docs/prompts/* docs/tools.md)
 
 ```
 
@@ -1583,6 +1606,14 @@ https://raw.githubusercontent.com/99v/.dotfiles/refs/heads/refactor/docs/runtime
 - **Power LED:** `/proc/acpi/ibm/led` (`0 off` on boot; synced with RU layout & low battery via `thinkpad-daemon.go`)
 - **Mute LEDs:** `/sys/class/leds/platform::micmute/brightness`, `/sys/class/leds/platform::mute/brightness` (group `users`, mode `0664`)
 - **Battery Thresholds (TLP):** `START_CHARGE_THRESH_BAT0 = 72`, `STOP_CHARGE_THRESH_BAT0 = 82`
+
+## 3. Аппаратные инварианты `fat` (P14s Gen 5 AMD)
+- **Теплопакет и защита от EC STAPM (`nixos/hosts/fat/default.nix`):**
+  - В режиме `performance` без ограничения тонкое шасси уходит в мгновенное отключение по перегреву (~54 Вт), а на батарее/пороге EC зажимает пакет в 16–24 Вт.
+  - Рабочий профиль `gamemode`: переключение `platform_profile` -> `performance` через `pkexec` (авторизовано в `security.polkit.extraConfig`, `NoNewPrivileges = false` для `gamemoded.service`) + `ryzenadj --stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85` поверх модуля ядра `ryzen_smu`.
+  - В `services.tlp.settings` намеренно **не заданы** `PLATFORM_PROFILE_ON_AC/BAT`, чтобы TLP не сбрасывал `performance` в `balanced` при достижении порога заряда 80%.
+- **Охлаждение (`thinkfan`):** ранняя кривая `[0 0 50] .. [7 76 32767]` удерживает ~70–72 °C под 3D-нагрузкой.
+- **GPU (`Radeon 780M`):** `power_dpm_force_performance_level` оставлен в `auto` (принудительный `high` отбирает весь общий бюджет PPT у ядер CPU и роняет их частоту до 1.3 GHz).
 
 ```
 
@@ -2392,7 +2423,12 @@ CONTEXT_BUNDLE.md
 
 ## `nixos/hosts/fat/default.nix`
 ```nix
-{ config, pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 {
   imports = [
@@ -2418,12 +2454,6 @@ CONTEXT_BUNDLE.md
     max-jobs = "auto";
   };
 
-  systemd.tmpfiles.rules = [
-    "z /sys/firmware/acpi/platform_profile 0664 root users -"
-    "z /sys/class/drm/card1/device/power_dpm_force_performance_level 0664 root users -"
-    "z /sys/class/drm/card0/device/power_dpm_force_performance_level 0664 root users -"
-  ];
-
   services.scx-loader.enable = true;
   environment.etc."scx_loader.toml".text = lib.mkForce ''default_sched = "scx_lavd"'';
 
@@ -2444,23 +2474,47 @@ CONTEXT_BUNDLE.md
     CPU_BOOST_ON_BAT = 0;
     CPU_SCALING_GOVERNOR_ON_AC = "powersave";
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
-    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_power";
+    CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
     CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-    PLATFORM_PROFILE_ON_AC = "balanced";
-    PLATFORM_PROFILE_ON_BAT = "low-power";
   };
 
   services.thinkfan.levels = [
-    [ 0 0 55 ]
-    [ 1 48 66 ]
-    [ 2 60 74 ]
-    [ 4 70 81 ]
-    [ 6 77 86 ]
-    [ 7 83 32767 ]
+    [
+      0
+      0
+      50
+    ]
+    [
+      1
+      45
+      60
+    ]
+    [
+      2
+      56
+      68
+    ]
+    [
+      4
+      64
+      74
+    ]
+    [
+      6
+      70
+      79
+    ]
+    [
+      7
+      76
+      32767
+    ]
   ];
 
   mySystem.ai = {
-    modelPath = "${config.users.users.${config.mySystem.user}.home}/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
+    modelPath = "${
+      config.users.users.${config.mySystem.user}.home
+    }/.local/share/llama-models/qwen2.5-coder-14b-instruct-q4_k_m.gguf";
     threads = 8;
     contextSize = 16384;
     gpuAccel = true;
@@ -2469,6 +2523,7 @@ CONTEXT_BUNDLE.md
   programs.steam = {
     extraPackages = [
       pkgs.gamemode
+      pkgs.ryzenadj
       pkgs.pkgsi686Linux.gamemode
       pkgs.rpcs3
       pkgs.ryubing
@@ -2489,6 +2544,21 @@ CONTEXT_BUNDLE.md
     SUBSYSTEM=="usb", ATTRS{idVendor}=="2dc8", ATTRS{idProduct}=="6013", MODE="0660", TAG+="uaccess"
   '';
 
+  systemd.user.services.gamemoded.serviceConfig.NoNewPrivileges = lib.mkForce false;
+
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if ((action.id.indexOf("com.feralinteractive.GameMode.") === 0 ||
+           action.id === "org.freedesktop.policykit.exec") &&
+          subject.isInGroup("users")) {
+        return polkit.Result.YES;
+      }
+    });
+  '';
+
+  boot.extraModulePackages = [ config.boot.kernelPackages.ryzen-smu ];
+  boot.kernelModules = [ "ryzen_smu" ];
+
   programs.gamemode = {
     enable = true;
     settings = {
@@ -2501,8 +2571,18 @@ CONTEXT_BUNDLE.md
         pin_cores = "yes";
       };
       custom = {
-        start = "${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile || true'";
-        end = "${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile || true'";
+        start = "${pkgs.writeShellScript "gamemode-start" ''
+          /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-start-root" ''
+            echo performance > /sys/firmware/acpi/platform_profile
+            sleep 1
+            ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=38000 --fast-limit=42000 --slow-limit=38000 --tctl-temp=85
+          ''}
+        ''}";
+        end = "${pkgs.writeShellScript "gamemode-end" ''
+          /run/wrappers/bin/pkexec ${pkgs.writeShellScript "gamemode-end-root" ''
+            echo balanced > /sys/firmware/acpi/platform_profile
+          ''}
+        ''}";
       };
     };
   };
@@ -2535,6 +2615,7 @@ CONTEXT_BUNDLE.md
   };
 
   environment.systemPackages = with pkgs; [
+    ryzenadj
     rpcs3
     ryubing
     gamescope
@@ -7458,6 +7539,7 @@ in
 
 ```text
 .dotfiles/
+└── .aipack
 ├── .github/
 │   ├── workflows/
 │   │   └── ci.yml

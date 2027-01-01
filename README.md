@@ -71,6 +71,7 @@
 
 ```text
 .dotfiles/
+└── .aipack
 ├── .github/
 │   ├── workflows/
 │   │   └── ci.yml
