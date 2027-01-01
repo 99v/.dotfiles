@@ -129,6 +129,16 @@
 
   systemd.user.services.gamemoded.serviceConfig.NoNewPrivileges = lib.mkForce false;
 
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if ((action.id.indexOf("com.feralinteractive.GameMode.") === 0 ||
+           action.id === "org.freedesktop.policykit.exec") &&
+          subject.isInGroup("users")) {
+        return polkit.Result.YES;
+      }
+    });
+  '';
+
   programs.gamemode = {
     enable = true;
     settings = {
@@ -141,8 +151,8 @@
         pin_cores = "yes";
       };
       custom = {
-        start = "/run/wrappers/bin/sudo ${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile && sleep 1 && ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=35000 --fast-limit=38000 --slow-limit=35000 --tctl-temp=85'";
-        end = "/run/wrappers/bin/sudo ${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile'";
+        start = "/run/wrappers/bin/pkexec ${pkgs.bash}/bin/bash -c 'echo performance > /sys/firmware/acpi/platform_profile && sleep 1 && ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=35000 --fast-limit=38000 --slow-limit=35000 --tctl-temp=85'";
+        end = "/run/wrappers/bin/pkexec ${pkgs.bash}/bin/bash -c 'echo balanced > /sys/firmware/acpi/platform_profile'";
       };
     };
   };
