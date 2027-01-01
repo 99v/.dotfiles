@@ -29,12 +29,6 @@
     max-jobs = "auto";
   };
 
-  systemd.tmpfiles.rules = [
-    "z /sys/firmware/acpi/platform_profile 0664 root users -"
-    "z /sys/class/drm/card1/device/power_dpm_force_performance_level 0664 root users -"
-    "z /sys/class/drm/card0/device/power_dpm_force_performance_level 0664 root users -"
-  ];
-
   services.scx-loader.enable = true;
   environment.etc."scx_loader.toml".text = lib.mkForce ''default_sched = "scx_lavd"'';
 
